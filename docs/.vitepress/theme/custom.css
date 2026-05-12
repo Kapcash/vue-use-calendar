@@ -1,0 +1,210 @@
+.calendar-demo-container {
+  margin: 2.5rem 0;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background-color: var(--vp-c-bg);
+  box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.calendar-demo-container:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px -8px rgba(0, 0, 0, 0.15);
+}
+
+.calendar-demo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  height: 40px;
+  background-color: var(--vp-c-bg-mute); /* Light tinted background for the header */
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.calendar-demo-header .mac-dots {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+.calendar-demo-header .mac-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--vp-c-divider);
+}
+.calendar-demo-header .mac-dots span:nth-child(1) { background: #ff5f56; }
+.calendar-demo-header .mac-dots span:nth-child(2) { background: #ffbd2e; }
+.calendar-demo-header .mac-dots span:nth-child(3) { background: #27c93f; }
+
+.calendar-demo-header .header-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+  flex: 2;
+  text-align: center;
+}
+
+.calendar-demo-header .spacer {
+  flex: 1;
+}
+
+.calendar-demo-body {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* Horizontally centers the calendar */
+  background: var(--vp-c-bg); /* Clean white background */
+}
+
+/* Internal Demo Elements */
+
+.calendar-demo-body > p,
+.calendar-demo-body > div:first-child:not(.nav, .grid, .month-block) {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--vp-c-text-1);
+}
+
+.calendar-demo-body .nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.calendar-demo-body .nav button {
+  padding: 6px 14px;
+  min-height: unset;
+  background: var(--vp-c-default-soft);
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background 0.1s;
+}
+.calendar-demo-body .nav button:hover:not(:disabled) {
+  background: var(--vp-c-default-2);
+}
+.calendar-demo-body .nav button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.calendar-demo-body .nav span {
+  font-weight: 600;
+}
+
+.calendar-demo-body .grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.calendar-demo-body .grid > span {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.75em;
+  padding: 8px 0;
+  color: var(--vp-c-text-2);
+  text-transform: uppercase;
+}
+
+.calendar-demo-body .grid > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 44px;
+  color: var(--vp-c-text-1);
+}
+
+.calendar-demo-body .grid > button:hover:not(:disabled):not(.selected):not(.between):not(.hovered) {
+  background-color: var(--vp-c-default-soft);
+}
+
+.calendar-demo-body .grid > button.selected {
+  background-color: var(--vp-c-brand-1);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 2px 8px -2px var(--vp-c-brand-1);
+}
+
+.calendar-demo-body .grid > button.today {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
+}
+
+.calendar-demo-body .grid > button.disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.calendar-demo-body .grid > button.other-month {
+  opacity: 0.4;
+}
+
+.calendar-demo-body .grid > button.weekend:not(.selected) {
+  color: var(--vp-c-brand-1);
+}
+
+.calendar-demo-body .grid > button.between {
+  background-color: var(--vp-c-brand-soft);
+  border-radius: 2px; /* Slight radius so it's not totally flat */
+}
+
+.calendar-demo-body .grid > button.hovered {
+  background-color: var(--vp-c-brand-soft);
+  opacity: 0.9;
+  border-radius: 8px; /* Smooth corners for hovered bound */
+}
+
+.calendar-demo-body .price {
+  font-size: 10px;
+  opacity: 0.8;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+.calendar-demo-body .grid > button.selected .price {
+  color: white; /* Contrast handling on selected */
+}
+
+.calendar-demo-body .day-num {
+  font-weight: 600;
+}
+
+.calendar-demo-body .day-month {
+  font-size: 10px;
+  opacity: 0.7;
+  margin-top: 4px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.calendar-demo-body .month-block {
+  margin-bottom: 2rem;
+  width: 100%; /* For vertically stacked months */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.calendar-demo-body .month-block h3 {
+  margin: 0 0 1rem 0;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
