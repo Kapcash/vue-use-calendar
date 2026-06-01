@@ -16,6 +16,7 @@ const {
   currentMonth,          // ComputedRef<Month<T>> — the active month object
   currentMonthAndYear,   // Reactive<{ month: number, year: number }> with setter support
   months,                // ComputedRef<Month<T>[]> — all cached months
+  visibleMonths,         // ComputedRef<Month<T>[]> — current visible month window
 
   // Days
   days,                  // ComputedRef<CalendarDay<T>[]> — all days incl. otherMonth padding
@@ -41,6 +42,8 @@ const {
 |--------|------|---------|-------------|
 | `infinite` | `boolean` | `false` | When `true`, navigation has no bounds. When `false`, bounded by `minDate`/`maxDate` from global options. |
 | `fullWeeks` | `boolean` | `true` | Pad each month with days from adjacent months to form complete 7-day rows. Those days have `otherMonth: true`. |
+| `count` | `number` | `1` | Number of consecutive months shown at once (for sibling multi-month UIs). |
+| `step` | `number` | `1` | Number of months to move per `nextMonth` / `prevMonth` navigation. |
 
 ## The `Month<T>` Object
 
@@ -87,6 +90,28 @@ This is perfect for `<select>` dropdowns:
   <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
 </select>
 ```
+
+### Show 2 sibling months and slide by 1
+
+Use `visibleMonths` instead of `currentMonth` when rendering side-by-side months:
+
+```ts
+const {
+  visibleMonths,
+  prevMonth,
+  nextMonth,
+  prevMonthEnabled,
+  nextMonthEnabled,
+  listeners,
+} = useMonthlyCalendar({
+  count: 2,
+  step: 1,
+  fullWeeks: true,
+  infinite: true,
+});
+```
+
+You can see the full example in [Date Picker (2 Sibling Months)](/examples/date-picker-two-months).
 
 ## The `fullWeeks` Option
 

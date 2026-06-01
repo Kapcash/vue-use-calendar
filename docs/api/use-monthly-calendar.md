@@ -19,6 +19,8 @@ The function is returned by `useCalendar()` and inherits the global `T` generic.
 |--------|------|---------|-------------|
 | `infinite` | `boolean` | `false` | `true` = free navigation; `false` = bounded by global `minDate`/`maxDate`. |
 | `fullWeeks` | `boolean` | `true` | Pad months with adjacent-month days to form complete 7-day rows. |
+| `count` | `number` | `1` | Number of consecutive months to render simultaneously. |
+| `step` | `number` | `1` | Number of months advanced/retreated per navigation action. |
 
 ## Return Value
 
@@ -29,6 +31,7 @@ The function is returned by `useCalendar()` and inherits the global `T` generic.
 | `currentMonth` | `ComputedRef<Month<T>>` | The currently displayed month object. |
 | `currentMonthAndYear` | `Reactive<{ month: number; year: number }>` | Reactive view of the current month/year. Supports two-way binding: setting one of its value will effectively trigger a month navigation |
 | `months` | `ComputedRef<Month<T>[]>` | All cached month objects (useful for date picker "list all" mode). |
+| `visibleMonths` | `ComputedRef<Month<T>[]>` | The currently visible consecutive month window (size controlled by `count`). |
 | `days` | `ComputedRef<CalendarDay<T>[]>` | Flat list of all days across all cached month objects (including `otherMonth` padding). |
 | `pureDays` | `ComputedRef<CalendarDay<T>[]>` | Same as `days` but without the `otherMonth` padding days. If `otherMonth === false`, the `days === pureDays` |
 
@@ -72,6 +75,7 @@ const {
   currentMonth,
   currentMonthAndYear,
   months,
+  visibleMonths,
   days,
   pureDays,
   nextMonth,
@@ -82,7 +86,27 @@ const {
   listeners,
   selectDate,
   clearSelection,
-} = useMonthlyCalendar({ infinite: true, fullWeeks: true });
+} = useMonthlyCalendar({ infinite: true, fullWeeks: true, count: 2, step: 1 });
+```
+
+## Two-Month Date Picker Window
+
+Use `visibleMonths` with `count: 2` and `step: 1` to render sibling months while sliding one month at a time:
+
+```ts
+const {
+  visibleMonths,
+  prevMonth,
+  nextMonth,
+  prevMonthEnabled,
+  nextMonthEnabled,
+  listeners,
+} = useMonthlyCalendar({
+  count: 2,
+  step: 1,
+  fullWeeks: true,
+  infinite: true,
+});
 ```
 
 ```vue

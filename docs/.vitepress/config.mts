@@ -23,6 +23,7 @@ export default defineConfig({
         items: [
           { text: 'Basic Month', link: '/examples/basic-month' },
           { text: 'Date Picker', link: '/examples/date-picker' },
+          { text: 'Date Picker (2 Months)', link: '/examples/date-picker-two-months' },
           { text: 'Date Range', link: '/examples/date-range' },
           { text: 'Multiple Selection', link: '/examples/multiple-selection' },
           { text: 'Week View', link: '/examples/week-view' },
