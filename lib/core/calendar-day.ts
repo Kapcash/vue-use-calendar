@@ -1,5 +1,5 @@
 import { shallowReactive } from "vue";
-import { addDays, startOfDay, isAfter } from "date-fns";
+import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "date-fns";
 import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider, SelectionMode } from "../types";
 import { dayIdFromDate, checkIsToday, checkIsWeekend, isDateDisabled } from "../utils/date";
 
@@ -70,12 +70,17 @@ export function generateConsecutiveDays<T>(
     );
   }
 
-  const days: CalendarDay<T>[] = [];
-  let current = start;
+  // Count the days rather than walking until a timestamp comparison stops.
+  // Where a DST transition removes local midnight, `startOfDay` returns 01:00, and that
+  // offset accumulates through `addDays` until the loop ends one day early.
+  const dayCount = differenceInCalendarDays(end, start) + 1;
 
-  while (!isAfter(current, end)) {
-    days.push(createCalendarDay(current, options, overrides, stateProvider));
-    current = addDays(current, 1);
+  // Anchor at midday so no transition can move an `addDays` result across a date boundary.
+  const anchor = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12);
+
+  const days: CalendarDay<T>[] = [];
+  for (let i = 0; i < dayCount; i++) {
+    days.push(createCalendarDay(addDays(anchor, i), options, overrides, stateProvider));
   }
 
   return days;
