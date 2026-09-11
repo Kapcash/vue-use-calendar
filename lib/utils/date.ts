@@ -1,4 +1,15 @@
 import { format, isToday as dateFnsIsToday, isSameDay } from "date-fns";
+import { DateInput } from "../types";
+
+/** Coerce a date option to a valid Date, or throw an error naming the option and the value.
+ *  Parsing itself is unchanged: this only rejects what `Date` could not make sense of. */
+export function toValidDate(value: DateInput, option: string): Date {
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new TypeError(`[vue-use-calendar] \`${option}\` is not a valid date: ${String(value)}`);
+  }
+  return date;
+}
 
 /** Generate a stable day ID string from a Date: "YYYY-MM-DD" */
 export function dayIdFromDate(date: Date): string {

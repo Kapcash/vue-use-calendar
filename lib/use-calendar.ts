@@ -6,7 +6,7 @@ import { useMonthsList } from './composables/use-months-list';
 import { useYearsList } from './composables/use-years-list';
 import { startOfDay } from 'date-fns';
 import { toValue } from 'vue';
-import { dayIdFromDate } from './utils/date';
+import { dayIdFromDate, toValidDate } from './utils/date';
 
 export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): CalendarComposables<T> {
   const options = normalizeGlobalParameters<T>(rawOptions);
@@ -29,22 +29,23 @@ export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): Calen
 export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): NormalizedCalendarOptions<T> {
   return {
     get startOn(): Date {
-      const minDate = toValue(opts.minDate) ? startOfDay(new Date(toValue(opts.minDate)!)) : undefined;
+      const minDateVal = toValue(opts.minDate);
+      const minDate = minDateVal ? startOfDay(toValidDate(minDateVal, 'minDate')) : undefined;
       const startOnVal = toValue(opts.startOn);
-      return startOnVal ? startOfDay(new Date(startOnVal)) : (minDate || startOfDay(new Date()));
+      return startOnVal ? startOfDay(toValidDate(startOnVal, 'startOn')) : (minDate || startOfDay(new Date()));
     },
     get minDate(): Date | undefined {
       const v = toValue(opts.minDate);
-      return v ? startOfDay(new Date(v)) : undefined;
+      return v ? startOfDay(toValidDate(v, 'minDate')) : undefined;
     },
     get maxDate(): Date | undefined {
       const v = toValue(opts.maxDate);
-      return v ? startOfDay(new Date(v)) : undefined;
+      return v ? startOfDay(toValidDate(v, 'maxDate')) : undefined;
     },
     get disabledIds(): Set<string> {
       const dates = resolveDisabled(opts.disabled).dates;
       return new Set(
-        dates?.map(dis => dayIdFromDate(startOfDay(new Date(dis)))) ?? [],
+        dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'disabled')))) ?? [],
       );
     },
     get disabledFn(): DisabledPredicate | undefined {
@@ -60,7 +61,7 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       const ps = toValue(opts.preSelection);
       return (Array.isArray(ps) ? ps : [ps])
         .filter(d => d != null)
-        .map(d => startOfDay(d));
+        .map(d => startOfDay(toValidDate(d, 'preSelection')));
     },
     get meta(): (date: Date) => T {
       return opts.meta ?? ((() => undefined) as unknown as (date: Date) => T);

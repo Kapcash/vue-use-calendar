@@ -136,3 +136,36 @@ describe('S2-05 — `useYearsList` validates its numeric options', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('S2-06 — invalid date input names the option that was wrong', () => {
+  it.each(['startOn', 'minDate', 'maxDate'] as const)('%s: an unparseable string', (option) => {
+    expect(() => useCalendar({ [option]: 'garbage' }).useMonthlyCalendar())
+      .toThrowError(new RegExp(`\`${option}\`.*garbage`));
+  });
+
+  it.each(['startOn', 'minDate', 'maxDate'] as const)('%s: an Invalid Date object', (option) => {
+    expect(() => useCalendar({ [option]: new Date('garbage') }).useMonthlyCalendar())
+      .toThrowError(new RegExp(`\`${option}\``));
+  });
+
+  it('disabled: an unparseable string names the option', () => {
+    expect(() => useCalendar({ disabled: ['nope'] }).useMonthlyCalendar())
+      .toThrowError(/`disabled`.*nope/);
+  });
+
+  it('preSelection: an unparseable date names the option', () => {
+    expect(() => useCalendar({ preSelection: [new Date('garbage')] }).useMonthlyCalendar())
+      .toThrowError(/`preSelection`/);
+  });
+
+  it.each([null, undefined, ''] as const)('%s stays graceful', (value) => {
+    expect(() => useCalendar({ startOn: value, minDate: value, maxDate: value }).useMonthlyCalendar())
+      .not.toThrow();
+  });
+
+  it('valid input is unaffected', () => {
+    const cal = useCalendar({ startOn: '2026-06-15' }).useMonthlyCalendar({ infinite: true });
+
+    expect(cal.currentMonthAndYear.year).toBe(2026);
+  });
+});
