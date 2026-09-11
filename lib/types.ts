@@ -6,7 +6,10 @@ type Reactive<T> = UnwrapNestedRefs<T>;
 
 // ── Date Input ──────────────────────────────────────────────────────
 
-type DateInput = Date | string;
+export type DateInput = Date | string;
+
+/** Predicate form of the `disabled` option: called per day. */
+export type DisabledPredicate = (date: Date) => boolean;
 
 // ── Format types ────────────────────────────────────────────────────
 
@@ -118,7 +121,7 @@ export interface CalendarOptions<T = unknown> {
   startOn?: MaybeRefOrGetter<DateInput | undefined>;
   minDate?: MaybeRefOrGetter<DateInput | undefined>;
   maxDate?: MaybeRefOrGetter<DateInput | undefined>;
-  disabled?: MaybeRefOrGetter<Array<DateInput> | undefined> | ((date: Date) => boolean);
+  disabled?: MaybeRefOrGetter<Array<DateInput> | DisabledPredicate | undefined> | DisabledPredicate;
   firstDayOfWeek?: MaybeRefOrGetter<FirstDayOfWeek | undefined>;
   locale?: MaybeRefOrGetter<Locale | undefined>;
   preSelection?: MaybeRefOrGetter<Array<Date> | Date | undefined>;
@@ -132,7 +135,7 @@ export interface NormalizedCalendarOptions<T = unknown> {
   /** Set of "YYYY-MM-DD" day ID strings for O(1) disabled lookup. */
   disabledIds: Set<string>;
   /** Function-based disabled predicate. Called per-day when provided. */
-  disabledFn?: (date: Date) => boolean;
+  disabledFn?: DisabledPredicate;
   firstDayOfWeek: FirstDayOfWeek;
   locale?: Locale;
   preSelection: Date[];

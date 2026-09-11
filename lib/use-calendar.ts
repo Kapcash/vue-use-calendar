@@ -1,4 +1,4 @@
-import { CalendarOptions, CalendarComposables, NormalizedCalendarOptions, FirstDayOfWeek } from './types';
+import { CalendarOptions, CalendarComposables, NormalizedCalendarOptions, FirstDayOfWeek, DateInput, DisabledPredicate } from './types';
 import { useWeekdays } from "./composables/use-weekdays";
 import { monthlyCalendar } from "./composables/use-monthly-calendar";
 import { weeklyCalendar } from "./composables/use-weekly-calendar";
@@ -42,20 +42,13 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return v ? startOfDay(new Date(v)) : undefined;
     },
     get disabledIds(): Set<string> {
-      const raw = opts.disabled;
-      // If disabled is a predicate function, disabledIds is empty (disabledFn handles it)
-      if (typeof raw === 'function' && raw.length > 0) { return new Set(); }
-      const val = toValue(raw as Exclude<typeof raw, (date: Date) => boolean>);
+      const dates = resolveDisabled(opts.disabled).dates;
       return new Set(
-        val?.map(dis => dayIdFromDate(startOfDay(new Date(dis)))) ?? [],
+        dates?.map(dis => dayIdFromDate(startOfDay(new Date(dis)))) ?? [],
       );
     },
-    get disabledFn(): ((date: Date) => boolean) | undefined {
-      const raw = opts.disabled;
-      // A disabled predicate has length > 0 (takes a date argument).
-      // MaybeRefOrGetter getters have length 0.
-      if (typeof raw === 'function' && raw.length > 0) { return raw as (date: Date) => boolean; }
-      return undefined;
+    get disabledFn(): DisabledPredicate | undefined {
+      return resolveDisabled(opts.disabled).predicate;
     },
     get firstDayOfWeek(): FirstDayOfWeek {
       return toValue(opts.firstDayOfWeek) || 0;
@@ -73,4 +66,30 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return opts.meta ?? ((() => undefined) as unknown as (date: Date) => T);
     },
   };
+}
+
+/** Probe date used to tell a bare predicate apart from a bare getter. Any date works:
+ *  a getter ignores the argument, a predicate answers with a boolean. */
+const DISABLED_PROBE_DATE = new Date(2000, 0, 1);
+
+/** Resolve the `disabled` option, which may be a date array, a ref or getter holding one,
+ *  a predicate, or a ref or getter holding a predicate.
+ *
+ *  A bare function is ambiguous — `() => dates` and `(date = today) => boolean` are
+ *  indistinguishable by arity — so it is called with a probe date and classified on what it
+ *  returns. Calling it here is also what keeps a getter reactive: this runs inside the
+ *  enclosing option getter, so the dependency is tracked as usual.
+ */
+function resolveDisabled<T>(
+  raw: CalendarOptions<T>['disabled'],
+): { dates?: Array<DateInput>; predicate?: DisabledPredicate } {
+  if (raw == null) { return {}; }
+
+  const resolved = typeof raw === 'function'
+    ? (raw as (date: Date) => unknown)(DISABLED_PROBE_DATE)
+    : toValue(raw);
+
+  if (typeof resolved === 'boolean') { return { predicate: raw as DisabledPredicate }; }
+  if (typeof resolved === 'function') { return { predicate: resolved as DisabledPredicate }; }
+  return { dates: Array.isArray(resolved) ? resolved as Array<DateInput> : undefined };
 }
