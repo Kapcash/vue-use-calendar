@@ -67,3 +67,14 @@ export function clampInt(value: number, min: number, max: number, option: string
   }
   return normalized;
 }
+
+/** Floor an option to an integer, reporting the correction. Non-finite values yield `fallback`. */
+export function normalizeInt(value: number, fallback: number, option: string): number {
+  const floored = Math.floor(value);
+  const normalized = Number.isFinite(floored) ? floored : fallback;
+
+  if (normalized !== value) {
+    warnCorrected(option, value, normalized, 'an integer');
+  }
+  return normalized;
+}

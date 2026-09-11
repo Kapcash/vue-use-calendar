@@ -96,3 +96,43 @@ describe('S2-04 — `step` is normalised to a positive integer', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('S2-05 — `useYearsList` validates its numeric options', () => {
+  function yearsList (opts: Parameters<ReturnType<typeof useCalendar>['useYearsList']>[0]) {
+    return useCalendar({}).useYearsList(opts);
+  }
+
+  it.each([-3, 2.5, Infinity, NaN])('amount: %s does not throw', (amount) => {
+    expect(() => yearsList({ amount }).value).not.toThrow();
+  });
+
+  it('amount: -3 yields no years', () => {
+    expect(yearsList({ amount: -3 }).value).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('amount: 2.5 is floored to 2 years', () => {
+    expect(yearsList({ amount: 2.5 }).value).toEqual(['2026', '2027']);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('an explicit amount: 0 yields no years rather than the default 11', () => {
+    expect(yearsList({ amount: 0 }).value).toEqual([]);
+  });
+
+  it('fromYear: 0 is honoured rather than falling back to the current year', () => {
+    // 'uuuu' is the astronomical year: 'yyyy' renders year 0 as '0001' (1 BC, era numbering)
+    expect(yearsList({ fromYear: 0, amount: 2, format: 'uuuu' }).value).toEqual(['0000', '0001']);
+  });
+
+  it('fromYear: -2, toYear: 0 does not generate thousands of entries', () => {
+    const years = yearsList({ fromYear: -2, toYear: 0 }).value;
+
+    expect(years.length).toBeLessThanOrEqual(3);
+  });
+
+  it('a valid amount is left alone and does not warn', () => {
+    expect(yearsList({ amount: 3 }).value).toEqual(['2026', '2027', '2028']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
