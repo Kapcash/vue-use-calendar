@@ -6,8 +6,8 @@ import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter 
  * @param startId        - The initial period ID
  * @param generatePeriod - Factory to create a period on cache miss
  * @param infinite        - If true, no bounds checking
- * @param minId           - Minimum period ID (for finite mode)
- * @param maxId           - Maximum period ID (for finite mode)
+ * @param minId           - Minimum period ID. Undefined means unbounded backwards.
+ * @param maxId           - Maximum period ID. Undefined means unbounded forwards.
  * @param maxCacheSize    - Maximum number of cached periods (evicts farthest from current)
  * @param canEvict        - Optional predicate; return false to pin a period in the cache.
  *                          Falls back to evicting the absolute farthest if all entries are pinned.
@@ -36,48 +36,81 @@ export function createNavigation<TId extends number, TPeriod>(
   function ensureCached(id: TId): TPeriod {
     if (!periodCache.has(id)) {
       periodCache.set(id, generatePeriod(id));
-      evictIfNeeded(id);
+      evictIfNeeded([id]);
     }
     return periodCache.get(id)!;
   }
 
-  /** Ensures all `windowSize` consecutive periods starting at `fromId` are cached. */
-  function ensureWindow(fromId: TId): void {
+  /** The ids of the window starting at `fromId`, truncated at `maxId` so the window
+   *  never extends past the upper bound. The first period is always included. */
+  function windowIdsFrom(fromId: TId): TId[] {
+    const ids: TId[] = [];
     let id = fromId;
     for (let i = 0; i < windowSize; i++) {
-      ensureCached(id);
+      if (i > 0 && !toValue(infinite) && maxId !== undefined && id > maxId) { break; }
+      ids.push(id);
       if (i < windowSize - 1) { id = _nextId(id); }
     }
+    return ids;
+  }
+
+  /** Ensures every period of the (possibly truncated) window at `fromId` is cached. */
+  function ensureWindow(fromId: TId): void {
+    const windowIds = windowIdsFrom(fromId);
+    for (const windowId of windowIds) {
+      if (!periodCache.has(windowId)) {
+        periodCache.set(windowId, generatePeriod(windowId));
+      }
+    }
+    // Evict once for the whole window, with every period of that window protected —
+    // `currentPeriodId` still points at the old window while a new one is being built.
+    evictIfNeeded(windowIds);
   }
 
   // Seed the initial window (requires _nextId to be initialized first)
   ensureWindow(startId);
 
   /**
-   * Evicts the cached period farthest from `referenceId` if cache size exceeds maxCacheSize.
-   * Periods where `canEvict(id)` returns false are skipped; if all entries are pinned the
-   * absolute farthest is evicted as a last resort so the cache never grows unboundedly.
+   * Evicts cached periods farthest from the current period until the cache is back
+   * within `maxCacheSize`.
+   *
+   * The current period, the periods of the current visible window and every id in
+   * `protectedIds` are never candidates — evicting the period being displayed is what
+   * made `currentPeriod` resolve to `undefined`. Periods where `canEvict(id)` returns
+   * false are skipped; if every remaining entry is pinned the farthest unprotected one
+   * is evicted as a last resort so the cache never grows unboundedly.
    */
-  function evictIfNeeded(referenceId: TId = currentPeriodId.value) {
+  function evictIfNeeded(protectedIds: TId[] = []) {
     if (periodCache.size <= maxCacheSize) { return; }
-    let farthestKey: TId | undefined;
-    let farthestDist = -1;
-    let farthestEvictableKey: TId | undefined;
-    let farthestEvictableDist = -1;
-    for (const key of periodCache.keys()) {
-      const dist = Math.abs(key - referenceId);
-      if (dist > farthestDist) {
-        farthestDist = dist;
-        farthestKey = key;
-      }
-      if ((!canEvict || canEvict(key)) && dist > farthestEvictableDist) {
-        farthestEvictableDist = dist;
-        farthestEvictableKey = key;
-      }
+
+    const protectedKeys = new Set<TId>(protectedIds);
+    let windowId = currentPeriodId.value;
+    for (let i = 0; i < windowSize; i++) {
+      protectedKeys.add(windowId);
+      windowId = _nextId(windowId);
     }
-    // Prefer a non-pinned entry; fall back to the absolute farthest
-    const toEvict = farthestEvictableKey ?? farthestKey;
-    if (toEvict !== undefined) {
+
+    const referenceId = currentPeriodId.value;
+    while (periodCache.size > maxCacheSize) {
+      let farthestKey: TId | undefined;
+      let farthestDist = -1;
+      let farthestEvictableKey: TId | undefined;
+      let farthestEvictableDist = -1;
+      for (const key of periodCache.keys()) {
+        if (protectedKeys.has(key)) { continue; }
+        const dist = Math.abs(key - referenceId);
+        if (dist > farthestDist) {
+          farthestDist = dist;
+          farthestKey = key;
+        }
+        if ((!canEvict || canEvict(key)) && dist > farthestEvictableDist) {
+          farthestEvictableDist = dist;
+          farthestEvictableKey = key;
+        }
+      }
+      // Prefer a non-pinned entry; fall back to the farthest unprotected one
+      const toEvict = farthestEvictableKey ?? farthestKey;
+      if (toEvict === undefined) { return; }
       periodCache.delete(toEvict);
     }
   }
@@ -89,16 +122,17 @@ export function createNavigation<TId extends number, TPeriod>(
 
   const nextEnabled = computed(() => {
     if (toValue(infinite)) { return true; }
-    if (maxId === undefined) { return false; }
-    // The last visible period after stepping forward must still be within bounds.
+    if (maxId === undefined) { return true; }
+    // The start of the window after stepping forward must still be within bounds —
+    // the window itself is truncated at `maxId` rather than blocking the move.
     let id = currentPeriodId.value;
-    for (let i = 0; i < step + windowSize - 1; i++) { id = _nextId(id); }
+    for (let i = 0; i < step; i++) { id = _nextId(id); }
     return id <= maxId;
   });
 
   const prevEnabled = computed(() => {
     if (toValue(infinite)) { return true; }
-    if (minId === undefined) { return false; }
+    if (minId === undefined) { return true; }
     // After stepping back, the new start of the window must be within bounds.
     let id = currentPeriodId.value;
     for (let i = 0; i < step; i++) { id = _prevId(id); }
@@ -108,11 +142,7 @@ export function createNavigation<TId extends number, TPeriod>(
   function next() {
     let nid = currentPeriodId.value;
     for (let i = 0; i < step; i++) { nid = _nextId(nid); }
-    if (!toValue(infinite) && maxId !== undefined) {
-      let lastVisible = nid;
-      for (let i = 0; i < windowSize - 1; i++) { lastVisible = _nextId(lastVisible); }
-      if (lastVisible > maxId) { return; }
-    }
+    if (!toValue(infinite) && maxId !== undefined && nid > maxId) { return; }
     ensureWindow(nid);
     currentPeriodId.value = nid;
   }
@@ -125,9 +155,17 @@ export function createNavigation<TId extends number, TPeriod>(
     currentPeriodId.value = pid;
   }
 
+  /** Jump to a period, clamped to `[minId, maxId]` so it cannot escape the bounds
+   *  that `next()` and `prev()` enforce. An out-of-range jump clamps silently, the
+   *  same way `next()`/`prev()` refuse silently. */
   function jumpTo(id: TId) {
-    ensureWindow(id);
-    currentPeriodId.value = id;
+    let target = id;
+    if (!toValue(infinite)) {
+      if (minId !== undefined && target < minId) { target = minId; }
+      if (maxId !== undefined && target > maxId) { target = maxId; }
+    }
+    ensureWindow(target);
+    currentPeriodId.value = target;
   }
 
   /** Clear the entire cache and re-seed only the current period. */
@@ -144,15 +182,13 @@ export function createNavigation<TId extends number, TPeriod>(
       .map(([, v]) => v);
   });
 
-  /** Get exactly `windowSize` consecutive periods starting at the current period. */
+  /** Get up to `windowSize` consecutive periods starting at the current period,
+   *  truncated at `maxId`. */
   const visiblePeriods = computed(() => {
-    void currentPeriodId.value;
     const result: TPeriod[] = [];
-    let id = currentPeriodId.value;
-    for (let i = 0; i < windowSize; i++) {
+    for (const id of windowIdsFrom(currentPeriodId.value)) {
       const period = periodCache.get(id);
       if (period !== undefined) { result.push(period); }
-      if (i < windowSize - 1) { id = _nextId(id); }
     }
     return result;
   });

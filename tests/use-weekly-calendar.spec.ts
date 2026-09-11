@@ -258,68 +258,6 @@ describe('use-weekly-calendar', () => {
   });
 
   describe('finite mode (default: infinite = false)', () => {
-    it('should disable both navigation directions when no maxDate is provided', () => {
-      const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { prevWeekEnabled, nextWeekEnabled } = useWeeklyCalendar({ infinite: false });
-
-      expect(prevWeekEnabled.value).toBeFalsy();
-      expect(nextWeekEnabled.value).toBeFalsy();
-    });
-
-    it('should enable next navigation when maxDate is in the future', () => {
-      const maxDate = addWeeks(mockToday, 3);
-      const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { prevWeekEnabled, nextWeekEnabled } = useWeeklyCalendar({ infinite: false });
-
-      expect(prevWeekEnabled.value).toBeFalsy();
-      expect(nextWeekEnabled.value).toBeTruthy();
-    });
-
-    it('should enable prev and disable next at the last week', () => {
-      const maxDate = addWeeks(mockToday, 2);
-      const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { prevWeekEnabled, nextWeekEnabled, nextWeek } = useWeeklyCalendar({ infinite: false });
-
-      expect(prevWeekEnabled.value).toBeFalsy();
-      expect(nextWeekEnabled.value).toBeTruthy();
-
-      nextWeek();
-      expect(prevWeekEnabled.value).toBeTruthy();
-      expect(nextWeekEnabled.value).toBeTruthy();
-
-      nextWeek();
-      nextWeek();
-
-      expect(prevWeekEnabled.value).toBeTruthy();
-      expect(nextWeekEnabled.value).toBeFalsy();
-    });
-
-    it('should be a no-op calling prevWeek when not enabled', () => {
-      const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { prevWeekEnabled, prevWeek, currentWeekAndYear } = useWeeklyCalendar({ infinite: false });
-
-      expect(prevWeekEnabled.value).toBeFalsy();
-      const { weekNumber, year } = currentWeekAndYear;
-
-      prevWeek();
-
-      expect(currentWeekAndYear.weekNumber).toEqual(weekNumber);
-      expect(currentWeekAndYear.year).toEqual(year);
-    });
-
-    it('should be a no-op calling nextWeek when not enabled', () => {
-      const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { nextWeekEnabled, nextWeek, currentWeekAndYear } = useWeeklyCalendar({ infinite: false });
-
-      expect(nextWeekEnabled.value).toBeFalsy();
-      const { weekNumber, year } = currentWeekAndYear;
-
-      nextWeek();
-
-      expect(currentWeekAndYear.weekNumber).toEqual(weekNumber);
-      expect(currentWeekAndYear.year).toEqual(year);
-    });
-
     it('should eagerly cache all weeks in finite mode when maxDate is set', () => {
       // addWeeks(mockToday, 3) = March 29, covering 4 distinct weeks with Sunday start
       const maxDate = addWeeks(mockToday, 3);
@@ -637,27 +575,6 @@ describe('use-weekly-calendar', () => {
       clearSelection();
       expect(selectedDates.value).toHaveLength(0);
     });
-
-    it('should store the selection for a non-cached week and show it once navigated there', async () => {
-      const farDate = addWeeks(mockToday, 10);
-      const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { weeks, selectedDates, selectDate, currentWeekAndYear } = useWeeklyCalendar(defaultWeeklyOptions);
-
-      expect(weeks.value).toHaveLength(1);
-
-      // selectDate stores the ID in selectedIds but does not cache the week
-      selectDate(farDate);
-      expect(selectedDates.value).toHaveLength(0); // not yet cached
-
-      // Navigate to the week containing farDate
-      const farWeekId = weekIdFromDate(farDate, 0);
-      currentWeekAndYear.year = yearFromWeekId(farWeekId);
-      currentWeekAndYear.weekNumber = weekFromWeekId(farWeekId);
-      await nextTick();
-
-      // Now the selection is visible
-      expect(selectedDates.value).toHaveLength(1);
-    });
   });
 
   describe('mode narrowing', () => {
@@ -740,14 +657,19 @@ describe('use-weekly-calendar', () => {
       expect(Math.abs(newFirstWeekNumber - oldFirstWeekNumber)).toEqual(2);
     });
 
-    it('nextWeekEnabled is false when the last visible period would exceed maxDate', () => {
-      // 2 weeks visible. maxDate lands in the second visible week — stepping forward
-      // would push the last visible week past maxDate.
-      const maxDate = addWeeks(mockToday, 1); // end of week 2 is the boundary
+    it('nextWeekEnabled stays true and the window truncates at maxDate', () => {
+      // 2 weeks visible. maxDate lands in the second visible week.
+      const maxDate = addWeeks(mockToday, 1);
       const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextWeekEnabled } = useWeeklyCalendar({ infinite: false, count: 2 });
+      const { nextWeekEnabled, nextWeek, visibleWeeks } = useWeeklyCalendar({ infinite: false, count: 2 });
 
-      // Currently showing week 1 + week 2. Stepping forward → week 2 + week 3 → week 3 > maxDate.
+      // Currently showing week 1 + week 2. Stepping forward keeps the start within
+      // maxDate, and the window truncates to week 2 alone.
+      expect(nextWeekEnabled.value).toBeTruthy();
+
+      nextWeek();
+
+      expect(visibleWeeks.value).toHaveLength(1);
       expect(nextWeekEnabled.value).toBeFalsy();
     });
 

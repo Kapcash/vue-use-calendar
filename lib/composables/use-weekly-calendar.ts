@@ -3,27 +3,25 @@ import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOption
 import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
+import { differenceInCalendarWeeks } from "date-fns";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId } from "../utils/week";
 import { isDateDisabled } from "../utils/date";
 
-const DEFAULT_WEEKLY_OPTS = {
-  infinite: false,
-};
-
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useWeeklyCalendar<M extends SelectionMode | undefined = undefined>(opts?: WeeklyOptions<M, T>): WeeklyCalendarComposable<T, M> {
-    const { infinite, mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = { ...DEFAULT_WEEKLY_OPTS, ...opts };
+    const { mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts ?? {};
 
     const startWeekId = weekIdFromDate(globalOptions.startOn, globalOptions.firstDayOfWeek);
 
-    let minWeekId: WeekId | undefined;
-    let maxWeekId: WeekId | undefined;
-    if (!infinite) {
-      minWeekId = startWeekId;
-      maxWeekId = globalOptions.maxDate
-        ? weekIdFromDate(globalOptions.maxDate, globalOptions.firstDayOfWeek)
-        : startWeekId;
-    }
+    // Navigation bounds come from minDate/maxDate only. An absent bound means
+    // unbounded in that direction, so a calendar built with no options navigates freely.
+    // `infinite` is deprecated and has no effect.
+    const minWeekId: WeekId | undefined = globalOptions.minDate
+      ? weekIdFromDate(globalOptions.minDate, globalOptions.firstDayOfWeek)
+      : undefined;
+    const maxWeekId: WeekId | undefined = globalOptions.maxDate
+      ? weekIdFromDate(globalOptions.maxDate, globalOptions.firstDayOfWeek)
+      : undefined;
 
     // Create selection state — getOrCreateState is needed by generateWeek
     const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, clearSelection } = createSelectionState<T, M>(
@@ -32,18 +30,24 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       { minRange, maxRange, maxSelections },
     );
 
+    // Compute required cache size based on the date range, mirroring the monthly composable.
+    const preGenerateCount = globalOptions.maxDate
+      ? differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.startOn, { weekStartsOn: globalOptions.firstDayOfWeek }) + 1
+      : 1;
+    const cacheSize = Math.max(13, preGenerateCount, count + 10);
+
     const nextWeekId = makeNextWeekId(globalOptions.firstDayOfWeek);
     const prevWeekId = makePrevWeekId(globalOptions.firstDayOfWeek);
 
     const nav = createNavigation<WeekId, Week<T>>(
       startWeekId,
       (id) => generateWeek(id, globalOptions, getOrCreateState),
-      !!infinite,
+      false,
       minWeekId,
       maxWeekId,
       nextWeekId,
       prevWeekId,
-      undefined,
+      cacheSize,
       // Pin weeks that contain a selected day so navigating away doesn't drop the selection.
       (id) => {
         for (const dayId of selectedIds) {
@@ -58,8 +62,8 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       step,
     );
 
-    // Pre-generate all weeks in finite mode
-    if (!infinite && globalOptions.maxDate) {
+    // Pre-generate all weeks up to maxDate
+    if (globalOptions.maxDate) {
       const endId = weekIdFromDate(globalOptions.maxDate, globalOptions.firstDayOfWeek);
       let id = startWeekId;
       while (id <= endId) {
@@ -74,6 +78,17 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       const id = weekIdFromDate(date, globalOptions.firstDayOfWeek);
       nav.ensureCached(id);
     }
+
+    // Keep the week owning every selected day cached, so a selection made on a week
+    // that was never navigated to still reaches `selectedDates`.
+    watch(() => Array.from(selectedIds), (dayIds) => {
+      for (const dayId of dayIds) {
+        const year = parseInt(dayId.substring(0, 4));
+        const month = parseInt(dayId.substring(5, 7)) - 1; // 0-indexed
+        const day = parseInt(dayId.substring(8, 10));
+        nav.ensureCached(weekIdFromDate(new Date(year, month, day), globalOptions.firstDayOfWeek));
+      }
+    }, { flush: 'sync' });
 
     const weeks = computed(() => nav.allPeriods.value);
 

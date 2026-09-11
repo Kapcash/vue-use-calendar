@@ -178,7 +178,7 @@ describe('use-monthly-calendar', () => {
     });
   
     it('should go to prev month from prevMonth function', async () => {
-      const { useMonthlyCalendar } = useCalendar(defaultOptions);
+      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
   
       const { currentMonth, currentMonthAndYear, prevMonth } = useMonthlyCalendar(defaultMonthlyOptions);
   
@@ -250,7 +250,7 @@ describe('use-monthly-calendar', () => {
 
   describe('auto month generation', () => {
     it('should generate previous month if not existing', async () => {
-      const { useMonthlyCalendar } = useCalendar(defaultOptions);
+      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
       const { currentMonth, prevMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
@@ -280,7 +280,7 @@ describe('use-monthly-calendar', () => {
     });
 
     it('should clean all months if jumping to a non-consecutive month', async () => {
-      const { useMonthlyCalendar } = useCalendar(defaultOptions);
+      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
       const { currentMonth, currentMonthAndYear, nextMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
@@ -368,14 +368,6 @@ describe('use-monthly-calendar', () => {
     const noAutoGenerationOptions = { ...defaultMonthlyOptions, infinite: false };
 
     describe('navigation guards', () => {
-      it('should mark previous navigation as disabled if on first month', () => {
-        const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { prevMonthEnabled, nextMonthEnabled } = useMonthlyCalendar(noAutoGenerationOptions);
-        
-        expect(prevMonthEnabled.value).toBeFalsy();
-        expect(nextMonthEnabled.value).toBeFalsy();
-      });
-      
       it('should allow next month if the next month exists', () => {
         const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate: addMonths(defaultOptions.minDate!, 3)});
         const { prevMonthEnabled, nextMonthEnabled } = useMonthlyCalendar(noAutoGenerationOptions);
@@ -416,17 +408,6 @@ describe('use-monthly-calendar', () => {
         expect(currentMonthAndYear.year).toEqual(defaultOptions.minDate!.getFullYear());
       });
   
-      it('should not do anything to call nextMonth if not allowed', () => {
-        const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { nextMonthEnabled, nextMonth, currentMonthAndYear } = useMonthlyCalendar(noAutoGenerationOptions);
-  
-        expect(nextMonthEnabled.value).toBeFalsy();
-  
-        nextMonth();
-  
-        expect(currentMonthAndYear.month).toEqual(defaultOptions.minDate!.getMonth());
-        expect(currentMonthAndYear.year).toEqual(defaultOptions.minDate!.getFullYear());
-      });
     });
   });
 
@@ -1115,25 +1096,6 @@ describe('use-monthly-calendar', () => {
       clearSelection();
       expect(selectedDates.value).toHaveLength(0);
     });
-
-    it('should store the selection for a non-cached month and show it once navigated there', async () => {
-      const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { months, selectedDates, selectDate, currentMonthAndYear } = useMonthlyCalendar(defaultMonthlyOptions);
-
-      expect(months.value).toHaveLength(1);
-
-      // selectDate stores the ID but does not cache the month
-      selectDate(new Date(2022, 6, 10)); // July — not yet cached
-      expect(selectedDates.value).toHaveLength(0);
-
-      // Navigate to July
-      currentMonthAndYear.month = 6;
-      currentMonthAndYear.year = 2022;
-      await nextTick();
-
-      // Now the selection is visible
-      expect(selectedDates.value).toHaveLength(1);
-    });
   });
 
   describe('disabled option', () => {
@@ -1624,13 +1586,19 @@ describe('use-monthly-calendar', () => {
       expect(visibleMonths.value).toHaveLength(2);
     });
 
-    it('nextMonthEnabled is false when the last visible period would exceed maxDate', () => {
+    it('nextMonthEnabled stays true and the window truncates at maxDate', () => {
       // 2 months visible: Mar + Apr 2022. maxDate is end of April.
       const maxDate = endOfMonth(addMonths(defaultOptions.minDate!, 1));
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextMonthEnabled } = useMonthlyCalendar({ infinite: false, count: 2 });
+      const { nextMonthEnabled, nextMonth, visibleMonths } = useMonthlyCalendar({ infinite: false, count: 2 });
 
-      // Currently showing Mar + Apr. Stepping forward would show Apr + May → May > maxDate.
+      // Currently showing Mar + Apr. Stepping forward keeps the start within maxDate,
+      // and the window truncates to Apr alone.
+      expect(nextMonthEnabled.value).toBeTruthy();
+
+      nextMonth();
+
+      expect(visibleMonths.value.map(m => m.month)).toEqual([3]);
       expect(nextMonthEnabled.value).toBeFalsy();
     });
 

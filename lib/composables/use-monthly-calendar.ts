@@ -8,19 +8,19 @@ import { isDateDisabled } from "../utils/date";
 
 export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useMonthlyCalendar<M extends SelectionMode | undefined = undefined>(opts: MonthlyOptions<M, T> = {}): MonthlyCalendarComposable<T, M> {
-    const { infinite = false, fullWeeks = true, mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts;
+    const { fullWeeks = true, mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts;
 
     const startMonthId: MonthId = monthIdFromDate(globalOptions.startOn);
 
-    // Determine finite bounds
-    let minMonthId: MonthId | undefined;
-    let maxMonthId: MonthId | undefined;
-    if (!infinite) {
-      minMonthId = startMonthId;
-      maxMonthId = globalOptions.maxDate
-        ? monthIdFromDate(globalOptions.maxDate) as MonthId
-        : startMonthId;
-    }
+    // Navigation bounds come from minDate/maxDate only. An absent bound means
+    // unbounded in that direction, so a calendar built with no options navigates freely.
+    // `infinite` is deprecated and has no effect.
+    const minMonthId: MonthId | undefined = globalOptions.minDate
+      ? monthIdFromDate(globalOptions.minDate) as MonthId
+      : undefined;
+    const maxMonthId: MonthId | undefined = globalOptions.maxDate
+      ? monthIdFromDate(globalOptions.maxDate) as MonthId
+      : undefined;
 
     // Compute required cache size based on the date range
     const endMonthId = globalOptions.maxDate
@@ -39,7 +39,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     const nav = createNavigation<MonthId, Month<T>>(
       startMonthId,
       (id) => generateMonth(id, globalOptions, fullWeeks, getOrCreateState),
-      infinite,
+      false,
       minMonthId,
       maxMonthId,
       undefined,
@@ -71,6 +71,17 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       const id = monthIdFromDate(date) as MonthId;
       nav.ensureCached(id);
     }
+
+    // Keep the month owning every selected day cached, so a selection made on an
+    // otherMonth padding day — or on a month that was never navigated to — still
+    // reaches `selectedDates`.
+    watch(() => Array.from(selectedIds), (dayIds) => {
+      for (const dayId of dayIds) {
+        const year = parseInt(dayId.substring(0, 4));
+        const month = parseInt(dayId.substring(5, 7)) - 1; // 0-indexed
+        nav.ensureCached(monthIdFromYearMonth(year, month) as MonthId);
+      }
+    }, { flush: 'sync' });
 
     // Flat list of all days across all cached months
     const days = computed(() => {
