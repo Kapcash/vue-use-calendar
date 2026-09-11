@@ -8,6 +8,10 @@
 
 const LOG_PREFIX = '[vue-use-calendar]';
 
+// Declared locally rather than pulling in @types/node: the library has no Node dependency,
+// and bundlers replace `process.env.NODE_ENV` at build time.
+declare const process: { env?: Record<string, string | undefined> } | undefined;
+
 /** True unless the bundle was built for production. */
 function isDev(): boolean {
   return typeof process === 'undefined' || process.env?.NODE_ENV !== 'production';

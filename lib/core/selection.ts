@@ -2,6 +2,7 @@ import { computed, reactive, shallowReactive, watchEffect } from "vue";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { CalendarDay, CalendarDayState, ModeHandlers, SelectionHandlers, SelectionMode, StateProvider } from "../types";
 import { dayIdFromDate } from "../utils/date";
+import { normalizePositiveInt } from "../utils/validate";
 
 export interface SelectionConstraints {
   minRange?: number;
@@ -31,7 +32,12 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   mode?: M,
   constraints: SelectionConstraints = {},
 ) {
-  const { minRange, maxRange, maxSelections } = constraints;
+  const { minRange, maxSelections } = constraints;
+  // A maxRange below 1 is not a meaningful configuration: the hover clamp would land on
+  // the opposite side of the anchor from the cursor.
+  const maxRange = constraints.maxRange === undefined
+    ? undefined
+    : normalizePositiveInt(constraints.maxRange, 1, 'maxRange');
   const preSelectedIds = preSelection.map(dayIdFromDate);
 
   const selectedIds = reactive(new Set<string>(preSelectedIds));

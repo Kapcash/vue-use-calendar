@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { useCalendar } from '../lib';
 import { generateWeek } from '../lib/utils/week';
 import { normalizeGlobalParameters } from '../lib/use-calendar';
@@ -14,10 +14,8 @@ const DST_MIDNIGHT_CASES = [
   { tz: 'Africa/Cairo', year: 2026, month: 3 }, // April
 ];
 
-const originalTZ = process.env.TZ;
-
 afterEach(() => {
-  process.env.TZ = originalTZ;
+  vi.unstubAllEnvs();
 });
 
 function daysInMonth (year: number, month: number): number {
@@ -27,7 +25,7 @@ function daysInMonth (year: number, month: number): number {
 describe('DST transitions at local midnight', () => {
   describe.each(DST_MIDNIGHT_CASES)('$tz', ({ tz, year, month }) => {
     it('generates every day of the month', () => {
-      process.env.TZ = tz;
+      vi.stubEnv('TZ', tz);
 
       const { pureDays, days } = useCalendar({ startOn: new Date(year, month, 15) })
         .useMonthlyCalendar({ infinite: true });
@@ -42,7 +40,7 @@ describe('DST transitions at local midnight', () => {
     });
 
     it('generates seven days for every week of the month', () => {
-      process.env.TZ = tz;
+      vi.stubEnv('TZ', tz);
 
       const options = normalizeGlobalParameters({ startOn: new Date(year, month, 1) });
       const { useWeeklyCalendar } = useCalendar({ startOn: new Date(year, month, 1) });

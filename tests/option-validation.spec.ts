@@ -160,7 +160,8 @@ describe('S2-06 — invalid date input names the option that was wrong', () => {
   });
 
   it.each([null, undefined, ''] as const)('%s stays graceful', (value) => {
-    expect(() => useCalendar({ startOn: value, minDate: value, maxDate: value }).useMonthlyCalendar())
+    const nullish = value as unknown as undefined;
+    expect(() => useCalendar({ startOn: nullish, minDate: nullish, maxDate: nullish }).useMonthlyCalendar())
       .not.toThrow();
   });
 
@@ -228,5 +229,45 @@ describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () =>
 
     expect(cal.currentWeekAndYear.year).toBe(2027);
     assertConsistent(cal);
+  });
+});
+
+describe('S2-08 — `maxRange` below one is rejected at the options boundary', () => {
+  function rangeCal (maxRange: number) {
+    const cal = useCalendar({ startOn: new Date(2026, 5, 1) })
+      .useMonthlyCalendar({ mode: 'range', maxRange, infinite: true });
+    const day = (iso: string) => cal.days.value.find(d => d.id === iso)!;
+    return { cal, day };
+  }
+
+  it.each([0, -1, 0.5])('maxRange: %s never highlights on the far side of the anchor', (maxRange) => {
+    const { cal, day } = rangeCal(maxRange);
+
+    cal.listeners.selectRange(day('2026-06-10'));
+    cal.listeners.hoverRange(day('2026-06-20'));
+
+    expect(day('2026-06-09').state.hovered).toBe(false);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('maxRange: 0 behaves as a one-day range', () => {
+    const { cal, day } = rangeCal(0);
+
+    cal.listeners.selectRange(day('2026-06-10'));
+    cal.listeners.hoverRange(day('2026-06-20'));
+
+    expect(day('2026-06-10').state.hovered).toBe(true);
+    expect(day('2026-06-11').state.hovered).toBe(false);
+  });
+
+  it('a valid maxRange is left alone and does not warn', () => {
+    const { cal, day } = rangeCal(3);
+
+    cal.listeners.selectRange(day('2026-06-10'));
+    cal.listeners.hoverRange(day('2026-06-20'));
+
+    expect(day('2026-06-12').state.hovered).toBe(true);
+    expect(day('2026-06-13').state.hovered).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
