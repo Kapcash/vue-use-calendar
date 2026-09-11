@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { getWeek, getWeekYear } from 'date-fns';
 import { useCalendar } from '../lib';
 
 const mockToday = new Date(2026, 5, 15);
@@ -167,5 +168,65 @@ describe('S2-06 — invalid date input names the option that was wrong', () => {
     const cal = useCalendar({ startOn: '2026-06-15' }).useMonthlyCalendar({ infinite: true });
 
     expect(cal.currentMonthAndYear.year).toBe(2026);
+  });
+});
+
+describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () => {
+  function weeklyCal () {
+    return useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar({ infinite: true });
+  }
+
+  /** The accessors and the rendered days must describe the same week. */
+  function assertConsistent (cal: ReturnType<typeof weeklyCal>) {
+    const firstDay = cal.currentWeek.value.days[0];
+    expect(cal.currentWeek.value.weekNumber).toBe(cal.currentWeekAndYear.weekNumber);
+    expect(getWeek(firstDay.date, { weekStartsOn: 0 })).toBe(cal.currentWeekAndYear.weekNumber);
+    expect(getWeekYear(firstDay.date, { weekStartsOn: 0 })).toBe(cal.currentWeekAndYear.year);
+  }
+
+  it.each([99, 100, 54])('weekNumber = %s clamps to the last week of the year', (weekNumber) => {
+    const cal = weeklyCal();
+    cal.currentWeekAndYear.weekNumber = weekNumber;
+
+    expect(cal.currentWeekAndYear.year).toBe(2026);
+    expect(cal.currentWeekAndYear.weekNumber).toBeLessThanOrEqual(53);
+    expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThanOrEqual(52);
+    assertConsistent(cal);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it.each([0, -5])('weekNumber = %s clamps to the first week of the year', (weekNumber) => {
+    const cal = weeklyCal();
+    cal.currentWeekAndYear.weekNumber = weekNumber;
+
+    expect(cal.currentWeekAndYear.year).toBe(2026);
+    expect(cal.currentWeekAndYear.weekNumber).toBe(1);
+    assertConsistent(cal);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('weekNumber = 2.7 is floored', () => {
+    const cal = weeklyCal();
+    cal.currentWeekAndYear.weekNumber = 2.7;
+
+    expect(cal.currentWeekAndYear.weekNumber).toBe(2);
+    assertConsistent(cal);
+  });
+
+  it('a valid weekNumber is left alone and does not warn', () => {
+    const cal = weeklyCal();
+    cal.currentWeekAndYear.weekNumber = 10;
+
+    expect(cal.currentWeekAndYear.weekNumber).toBe(10);
+    assertConsistent(cal);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('setting a year keeps the week valid for that year', () => {
+    const cal = weeklyCal();
+    cal.currentWeekAndYear.year = 2027;
+
+    expect(cal.currentWeekAndYear.year).toBe(2027);
+    assertConsistent(cal);
   });
 });

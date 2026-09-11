@@ -1,11 +1,12 @@
 import { computed, reactive, watch, watchEffect } from "vue";
-import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode } from "../types";
+import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, FirstDayOfWeek } from "../types";
 import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
-import { differenceInCalendarWeeks } from "date-fns";
+import { addWeeks, differenceInCalendarWeeks, startOfWeekYear } from "date-fns";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId } from "../utils/week";
 import { isDateDisabled } from "../utils/date";
+import { clampInt } from "../utils/validate";
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useWeeklyCalendar<M extends SelectionMode | undefined = undefined>(opts?: WeeklyOptions<M, T>): WeeklyCalendarComposable<T, M> {
@@ -142,12 +143,12 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     const currentWeekAndYear = reactive({
       get weekNumber() { return weekFromWeekId(nav.currentPeriodId.value); },
       set weekNumber(value: number) {
-        const newId = (yearFromWeekId(nav.currentPeriodId.value) * 100 + value) as WeekId;
+        const newId = normalizedWeekId(yearFromWeekId(nav.currentPeriodId.value), value, globalOptions.firstDayOfWeek);
         if (newId !== nav.currentPeriodId.value) { nav.jumpTo(newId); }
       },
       get year() { return yearFromWeekId(nav.currentPeriodId.value); },
       set year(value: number) {
-        const newId = (value * 100 + currentWeekAndYear.weekNumber) as WeekId;
+        const newId = normalizedWeekId(value, currentWeekAndYear.weekNumber, globalOptions.firstDayOfWeek);
         if (newId !== nav.currentPeriodId.value) { nav.jumpTo(newId); }
       },
     });
@@ -183,3 +184,25 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   };
 }
 
+/** First day of the given week-numbering year. */
+function startOfYearWeeks(year: number, firstDayOfWeek: FirstDayOfWeek): Date {
+  // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
+  const midYear = new Date(year, 5, 1);
+  midYear.setFullYear(year);
+  return startOfWeekYear(midYear, { weekStartsOn: firstDayOfWeek });
+}
+
+/**
+ * Build a WeekId from a year and a week number, clamping the week to the range that
+ * year actually has. The upper bound is derived — 52 or 53, depending on the year and
+ * on the first day of the week — never hardcoded. The id is produced from a real date
+ * in the resulting week, so the accessors can never disagree with the days rendered.
+ */
+function normalizedWeekId(year: number, weekNumber: number, firstDayOfWeek: FirstDayOfWeek): WeekId {
+  const yearStart = startOfYearWeeks(year, firstDayOfWeek);
+  const nextYearStart = startOfYearWeeks(year + 1, firstDayOfWeek);
+  const weeksInYear = differenceInCalendarWeeks(nextYearStart, yearStart, { weekStartsOn: firstDayOfWeek });
+
+  const clamped = clampInt(weekNumber, 1, weeksInYear, 'weekNumber');
+  return weekIdFromDate(addWeeks(yearStart, clamped - 1), firstDayOfWeek);
+}
