@@ -1,4 +1,5 @@
 import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter } from "vue";
+import { normalizePositiveInt } from "../utils/validate";
 
 /**
  * Generic period navigation with a lazy Map-based cache.
@@ -11,8 +12,10 @@ import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter 
  * @param maxCacheSize    - Maximum number of cached periods (evicts farthest from current)
  * @param canEvict        - Optional predicate; return false to pin a period in the cache.
  *                          Falls back to evicting the absolute farthest if all entries are pinned.
- * @param windowSize      - Number of consecutive periods to display simultaneously. Defaults to 1.
- * @param step            - Number of periods to advance/retreat per navigation call. Defaults to 1.
+ * @param rawWindowSize   - Number of consecutive periods to display simultaneously. Defaults to 1.
+ *                          Normalized to a positive integer.
+ * @param rawStep         - Number of periods to advance/retreat per navigation call. Defaults to 1.
+ *                          Normalized to a positive integer.
  */
 export function createNavigation<TId extends number, TPeriod>(
   startId: TId,
@@ -24,9 +27,14 @@ export function createNavigation<TId extends number, TPeriod>(
   prevId?: (id: TId) => TId,
   maxCacheSize = 13,
   canEvict?: (id: TId) => boolean,
-  windowSize = 1,
-  step = 1,
+  rawWindowSize = 1,
+  rawStep = 1,
 ) {
+  // A window or a step of zero — or a negative, fractional or non-finite one — would
+  // cache nothing and freeze navigation while the controls stay enabled.
+  const windowSize = normalizePositiveInt(rawWindowSize, 1, 'count');
+  const step = normalizePositiveInt(rawStep, 1, 'step');
+
   const currentPeriodId = ref<TId>(startId);
   const periodCache = shallowReactive(new Map<TId, TPeriod>());
 
