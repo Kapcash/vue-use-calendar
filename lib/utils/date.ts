@@ -1,10 +1,30 @@
 import { format, isToday as dateFnsIsToday, isSameDay } from "date-fns";
 import { DateInput } from "../types";
 
-/** Coerce a date option to a valid Date, or throw an error naming the option and the value.
- *  Parsing itself is unchanged: this only rejects what `Date` could not make sense of. */
+/** A bare calendar date with no time and no zone: "YYYY-MM-DD". */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parse a date input.
+ *
+ * A date-only string means that calendar day in the local zone. `new Date("2026-05-10")`
+ * would read it as UTC midnight, which is the previous day everywhere west of Greenwich.
+ * A full ISO instant keeps its instant semantics and resolves to the local day containing it.
+ */
+export function parseDateInput(value: DateInput): Date {
+  if (typeof value === 'string' && DATE_ONLY.test(value)) {
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
+    date.setFullYear(year, month - 1, day);
+    return date;
+  }
+  return value instanceof Date ? new Date(value.getTime()) : new Date(value);
+}
+
+/** Coerce a date option to a valid Date, or throw an error naming the option and the value. */
 export function toValidDate(value: DateInput, option: string): Date {
-  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  const date = parseDateInput(value);
   if (Number.isNaN(date.getTime())) {
     throw new TypeError(`[vue-use-calendar] \`${option}\` is not a valid date: ${String(value)}`);
   }
