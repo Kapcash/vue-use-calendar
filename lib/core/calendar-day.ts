@@ -42,7 +42,7 @@ export function createCalendarDay<T>(
     otherMonth,
     meta,
     get isToday() { return checkIsToday(d); },
-    get isWeekend() { return checkIsWeekend(d); },
+    get isWeekend() { return checkIsWeekend(d, options.weekendDays); },
     get dayOfWeek() { return d.getDay(); },
   };
 

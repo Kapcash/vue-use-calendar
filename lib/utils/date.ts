@@ -41,10 +41,40 @@ export function checkIsToday(date: Date): boolean {
   return dateFnsIsToday(date);
 }
 
-/** Check if day is Saturday (6) or Sunday (0). */
-export function checkIsWeekend(date: Date): boolean {
-  const day = date.getDay();
-  return day === 0 || day === 6;
+/** Saturday and Sunday, used wherever the locale has nothing to say. */
+export const DEFAULT_WEEKEND_DAYS: number[] = [0, 6];
+
+/** `Intl.Locale` exposes week info as a method in the current spec and as a getter in
+ *  engines that shipped the earlier proposal. Neither exists everywhere the library runs. */
+interface WeekInfoCarrier {
+  getWeekInfo?: () => { weekend: number[] };
+  weekInfo?: { weekend: number[] };
+}
+
+/**
+ * The weekend of a locale, as JS day numbers (0 = Sunday).
+ *
+ * Read from `Intl.Locale`, whose weekend is in ISO numbering (1 = Monday … 7 = Sunday).
+ * Returns undefined where the runtime does not carry week info, or the code is unknown,
+ * so the caller can fall back.
+ */
+export function weekendDaysOfLocale(localeCode: string | undefined): number[] | undefined {
+  if (!localeCode || typeof Intl === 'undefined' || typeof Intl.Locale !== 'function') { return undefined; }
+
+  try {
+    const resolved = new Intl.Locale(localeCode) as unknown as WeekInfoCarrier;
+    const weekend = typeof resolved.getWeekInfo === 'function' ? resolved.getWeekInfo().weekend : resolved.weekInfo?.weekend;
+    if (!Array.isArray(weekend) || weekend.length === 0) { return undefined; }
+    // ISO 7 (Sunday) is 0 in JS day numbering; 1-6 are unchanged.
+    return weekend.map(day => day % 7);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Check whether a date falls on one of the configured weekend days. */
+export function checkIsWeekend(date: Date, weekendDays: number[] = DEFAULT_WEEKEND_DAYS): boolean {
+  return weekendDays.includes(date.getDay());
 }
 
 /** Check if a date is disabled by the disabled set, disabledFn, minDate, or maxDate.

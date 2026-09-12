@@ -6,7 +6,7 @@ import { useMonthsList } from './composables/use-months-list';
 import { useYearsList } from './composables/use-years-list';
 import { startOfDay } from 'date-fns';
 import { toValue } from 'vue';
-import { dayIdFromDate, toValidDate } from './utils/date';
+import { dayIdFromDate, toValidDate, weekendDaysOfLocale, DEFAULT_WEEKEND_DAYS } from './utils/date';
 
 export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): CalendarComposables<T> {
   const options = normalizeGlobalParameters<T>(rawOptions);
@@ -67,6 +67,11 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return (Array.isArray(ps) ? ps : [ps])
         .filter(d => d != null)
         .map(d => startOfDay(toValidDate(d, 'preSelection')));
+    },
+    get weekendDays(): number[] {
+      return toValue(opts.weekendDays)
+        ?? weekendDaysOfLocale(toValue(opts.locale)?.code)
+        ?? DEFAULT_WEEKEND_DAYS;
     },
     get meta(): (date: Date) => T {
       return opts.meta ?? ((() => undefined) as unknown as (date: Date) => T);

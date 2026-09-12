@@ -134,6 +134,9 @@ export interface CalendarOptions<T = unknown> {
   firstDayOfWeek?: MaybeRefOrGetter<FirstDayOfWeek | undefined>;
   locale?: MaybeRefOrGetter<Locale | undefined>;
   preSelection?: MaybeRefOrGetter<Array<Date> | Date | undefined>;
+  /** Days counted as weekend, as JS day numbers (0 = Sunday). Defaults to the locale's
+   *  own weekend where the runtime reports one, otherwise `[0, 6]`. */
+  weekendDays?: MaybeRefOrGetter<number[] | undefined>;
   meta?: (date: Date) => T;
 }
 
@@ -148,6 +151,8 @@ export interface NormalizedCalendarOptions<T = unknown> {
   firstDayOfWeek: FirstDayOfWeek;
   locale?: Locale;
   preSelection: Date[];
+  /** Days counted as weekend, as JS day numbers (0 = Sunday). */
+  weekendDays: number[];
   meta: (date: Date) => T;
 }
 
