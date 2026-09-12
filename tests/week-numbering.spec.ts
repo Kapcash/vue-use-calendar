@@ -36,3 +36,54 @@ describe('S3-02 — week numbering follows the locale', () => {
     expect(week.id).toBe(weekIdFromYearWeek(2026, 53));
   });
 });
+
+describe('S3-04 — generateWeek returns a week its own days map back to', () => {
+  const YEARS = Array.from({ length: 17 }, (_, i) => 2019 + i); // 2019-2035
+  const FIRST_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+  it('the id round-trips for every year 2019-2035 and every firstDayOfWeek', () => {
+    const mismatches: string[] = [];
+
+    for (const firstDayOfWeek of FIRST_DAYS) {
+      const options = normalizeGlobalParameters({ firstDayOfWeek });
+      for (const year of YEARS) {
+        for (let weekNumber = 1; weekNumber <= 53; weekNumber++) {
+          const requested = weekIdFromYearWeek(year, weekNumber);
+          const week = generateWeek(requested, options);
+          const fromDays = weekIdFromDate(week.days[0].date, options);
+
+          if (week.id !== fromDays) {
+            mismatches.push(`fdow ${firstDayOfWeek}: requested ${requested} -> id ${week.id}, days say ${fromDays}`);
+          }
+        }
+      }
+    }
+
+    expect(mismatches).toEqual([]);
+  });
+
+  it('week 53 of a 52-week year resolves to a real week rather than a phantom id', () => {
+    const options = normalizeGlobalParameters({ firstDayOfWeek: 1 });
+    const week = generateWeek(weekIdFromYearWeek(2019, 53), options);
+
+    expect(week.id).toBe(weekIdFromDate(week.days[0].date, options));
+    expect(week.weekNumber).toBe(week.id % 100);
+  });
+
+  it('navigating from a normalised week does not skip an id', () => {
+    const cal = useCalendar({ firstDayOfWeek: 1, startOn: new Date(2026, 11, 20) })
+      .useWeeklyCalendar({ infinite: true });
+
+    const seen: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      seen.push(cal.currentWeek.value.id);
+      cal.nextWeek();
+    }
+
+    expect(seen).toEqual(seen.map((_, i) => (i === 0 ? seen[0] : seen[i])));
+    for (const id of seen) {
+      const week = cal.weeks.value.find(w => w.id === id)!;
+      expect(week.id).toBe(weekIdFromDate(week.days[0].date, { firstDayOfWeek: 1 }));
+    }
+  });
+});

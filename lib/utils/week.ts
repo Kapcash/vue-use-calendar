@@ -46,14 +46,17 @@ export function weekIdFromDate(date: Date, settings: WeekSettings): WeekId {
 
 /**
  * Generate a Week object for a given WeekId.
+ *
+ * The returned `id` is derived from the week that was actually resolved, not from the
+ * request. `approximateDateInWeek` assumes week 1 opens on 1 January, so week 53 of a
+ * 52-week year lands in the following year; returning the requested id there would
+ * produce an object whose own days map to a different week.
  */
 export function generateWeek<T>(
   weekId: WeekId,
   options: NormalizedCalendarOptions<T>,
   stateProvider?: StateProvider,
 ): Week<T> {
-  const weekNumber = weekFromWeekId(weekId);
-
   // Approximate the date for this week: Jan 1 of the year + (weekNumber - 1) * 7 days
   // Then find the actual week start/end
   const approxDate = approximateDateInWeek(weekId);
@@ -62,8 +65,11 @@ export function generateWeek<T>(
 
   const days = generateConsecutiveDays(weekStart, weekEnd, options, undefined, stateProvider);
 
+  const id = weekIdFromDate(weekStart, options);
+  const weekNumber = weekFromWeekId(id);
+
   return {
-    id: weekId,
+    id,
     weekNumber,
     month: days[0].date.getMonth(),
     year: days[0].date.getFullYear(),
