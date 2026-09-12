@@ -75,14 +75,15 @@ describe('use-weekdays', () => {
       const { useWeekdays } = useCalendar(frenchOptions);
       const weekdays = useWeekdays();
   
-      expect(weekdays.value).toEqual(['D', 'L', 'M', 'M', 'J', 'V', 'S']);
+      // fr.options.weekStartsOn is 1, so the French week starts on lundi
+      expect(weekdays.value).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
     });
 
     it('should returns 7 days with custom format', () => {
       const { useWeekdays } = useCalendar(frenchOptions);
       const weekdays = useWeekdays('iii');
   
-      expect(weekdays.value).toEqual(['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']);
+      expect(weekdays.value).toEqual(['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']);
     });
   });
 

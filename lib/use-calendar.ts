@@ -52,7 +52,12 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return resolveDisabled(opts.disabled).predicate;
     },
     get firstDayOfWeek(): FirstDayOfWeek {
-      return toValue(opts.firstDayOfWeek) || 0;
+      // `??`, so an explicit 0 is a choice rather than an omission. Falling back to the
+      // locale's own week start: passing a locale and getting a Sunday-first French
+      // calendar is not what the option implies.
+      return toValue(opts.firstDayOfWeek)
+        ?? (toValue(opts.locale)?.options?.weekStartsOn as FirstDayOfWeek | undefined)
+        ?? 0;
     },
     get locale() {
       return toValue(opts.locale);

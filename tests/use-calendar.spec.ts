@@ -152,7 +152,8 @@ describe('reactive top-level parameters', () => {
       locale.value = fr;
       await nextTick();
 
-      expect(weekdays.value[0]).toBe('dimanche'); // French
+      // French: the locale also moves the week start to lundi
+      expect(weekdays.value[0]).toBe('lundi');
     });
   });
 
