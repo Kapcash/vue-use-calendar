@@ -1,5 +1,5 @@
 import { computed, reactive, shallowReactive, watchEffect } from "vue";
-import { differenceInCalendarDays, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 import { CalendarDay, CalendarDayState, ModeHandlers, SelectionHandlers, SelectionMode, StateProvider } from "../types";
 import { dayIdFromDate } from "../utils/date";
 import { normalizePositiveInt } from "../utils/validate";
@@ -221,9 +221,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
       const dist = Math.abs(differenceInCalendarDays(hoverDate, anchorDate)) + 1;
       if (dist > maxRange) {
         const direction = hoverDate > anchorDate ? 1 : -1;
-        const clampedDate = new Date(anchorDate);
-        clampedDate.setDate(clampedDate.getDate() + direction * (maxRange - 1));
-        hovId = dayIdFromDate(clampedDate);
+        hovId = dayIdFromDate(addDays(anchorDate, direction * (maxRange - 1)));
       }
     }
 
