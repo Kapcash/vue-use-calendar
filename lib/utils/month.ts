@@ -1,6 +1,7 @@
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from "date-fns";
 import { CalendarDay, Month, NormalizedCalendarOptions, MonthId, StateProvider } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
+import { weekOptions } from "./week";
 
 // ── Month ID arithmetic ──────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ function padFullWeeks<T>(
   options: NormalizedCalendarOptions<T>,
   stateProvider?: StateProvider,
 ): void {
-  const weekStart = startOfWeek(monthStart, { weekStartsOn: options.firstDayOfWeek });
+  const weekStart = startOfWeek(monthStart, weekOptions(options));
 
   // Pad before
   if (weekStart < monthStart) {
@@ -74,7 +75,7 @@ function padFullWeeks<T>(
   }
 
   // Pad after
-  const weekEnd = endOfWeek(monthEnd, { weekStartsOn: options.firstDayOfWeek });
+  const weekEnd = endOfWeek(monthEnd, weekOptions(options));
   if (weekEnd > monthEnd) {
     const afterDays = generateConsecutiveDays(addDays(monthEnd, 1), weekEnd, options, { otherMonth: true }, stateProvider);
     days.push(...afterDays);

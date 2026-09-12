@@ -14,6 +14,13 @@ export type DisabledPredicate = (date: Date) => boolean;
 // ── Format types ────────────────────────────────────────────────────
 
 export type FirstDayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Everything needed to decide where a week starts and how weeks are numbered.
+ *  `NormalizedCalendarOptions` satisfies it structurally. */
+export interface WeekSettings {
+  firstDayOfWeek: FirstDayOfWeek;
+  locale?: Locale;
+}
 export type WeekdayInputFormat = 'i' | 'io' | 'ii' | 'iii' | 'iiii' | 'iiiii' | 'iiiiii';
 export type MonthInputFormat = 'M' | 'Mo' | 'MM' | 'MMM' | 'MMMM' | 'MMMMM' | 'Lo' | 'LL' | 'LLL' | 'LLLL' | 'LLLLL';
 export type YearInputFormat = `y${string}` | `Y${string}` | `R${string}` | `u${string}`;
@@ -58,7 +65,9 @@ export interface CalendarDay<T = unknown> {
 /** Unique index of a month: year * 12 + month (0-indexed month). */
 export type MonthId = number;
 
-/** Unique index of a week: year * 100 + isoWeek. */
+/** Unique index of a week: weekYear * 100 + weekNumber.
+ *  Numbering follows the `locale`: a locale that specifies ISO rules (most of Europe)
+ *  produces ISO week numbers, and without a locale the US scheme applies. */
 export type WeekId = number;
 
 // ── Month / Week containers ─────────────────────────────────────────

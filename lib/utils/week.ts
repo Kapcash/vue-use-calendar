@@ -1,5 +1,5 @@
 import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays } from "date-fns";
-import { Week, NormalizedCalendarOptions, WeekId, StateProvider, FirstDayOfWeek } from "../types";
+import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
 
 // ── Week ID arithmetic ───────────────────────────────────────────────────────
@@ -27,12 +27,20 @@ export function weekFromWeekId(weekId: WeekId): number {
   return weekId % WEEK_ID_RADIX;
 }
 
+/** date-fns options for every week boundary and week number computation.
+ *  Forwarding `locale` is what makes an ISO locale produce ISO week numbers:
+ *  `firstWeekContainsDate` comes from the locale, and defaults to the US 1 without it. */
+export function weekOptions(settings: WeekSettings) {
+  return { weekStartsOn: settings.firstDayOfWeek, locale: settings.locale } as const;
+}
+
 /**
- * Compute WeekId from a Date.
+ * Compute WeekId from a Date, under the locale's own week-numbering scheme.
  */
-export function weekIdFromDate(date: Date, firstDayOfWeek: FirstDayOfWeek): WeekId {
-  const week = getWeek(date, { weekStartsOn: firstDayOfWeek });
-  const year = getWeekYear(date, { weekStartsOn: firstDayOfWeek });
+export function weekIdFromDate(date: Date, settings: WeekSettings): WeekId {
+  const opts = weekOptions(settings);
+  const week = getWeek(date, opts);
+  const year = getWeekYear(date, opts);
   return weekIdFromYearWeek(year, week);
 }
 
@@ -49,8 +57,8 @@ export function generateWeek<T>(
   // Approximate the date for this week: Jan 1 of the year + (weekNumber - 1) * 7 days
   // Then find the actual week start/end
   const approxDate = approximateDateInWeek(weekId);
-  const weekStart = startOfWeek(approxDate, { weekStartsOn: options.firstDayOfWeek });
-  const weekEnd = endOfWeek(approxDate, { weekStartsOn: options.firstDayOfWeek });
+  const weekStart = startOfWeek(approxDate, weekOptions(options));
+  const weekEnd = endOfWeek(approxDate, weekOptions(options));
 
   const days = generateConsecutiveDays(weekStart, weekEnd, options, undefined, stateProvider);
 
@@ -78,8 +86,8 @@ function approximateDateInWeek(weekId: WeekId): Date {
  * Uses +7 days date arithmetic — correct across all year boundaries and
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
-export function makeNextWeekId(firstDayOfWeek: FirstDayOfWeek): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), 7), firstDayOfWeek);
+export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
+  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), 7), settings);
 }
 
 /**
@@ -87,6 +95,6 @@ export function makeNextWeekId(firstDayOfWeek: FirstDayOfWeek): (weekId: WeekId)
  * Uses -7 days date arithmetic — correct across all year boundaries and
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
-export function makePrevWeekId(firstDayOfWeek: FirstDayOfWeek): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), -7), firstDayOfWeek);
+export function makePrevWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
+  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), -7), settings);
 }
