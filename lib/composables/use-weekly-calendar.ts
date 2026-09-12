@@ -61,6 +61,9 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       },
       count,
       step,
+      // WeekId packs year * 100 + week, so two adjacent weeks across a New Year are 49
+      // apart by subtraction. Rank eviction by the real number of weeks between them.
+      (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekForId(a, globalOptions), startOfWeekForId(b, globalOptions), weekOptions(globalOptions))),
     );
 
     // Pre-generate all weeks up to maxDate
@@ -205,4 +208,10 @@ function normalizedWeekId(year: number, weekNumber: number, settings: WeekSettin
 
   const clamped = clampInt(weekNumber, 1, weeksInYear, 'weekNumber');
   return weekIdFromDate(addWeeks(yearStart, clamped - 1), settings);
+}
+
+/** The first day of a week, used only to measure the real distance between two week ids. */
+function startOfWeekForId(weekId: WeekId, settings: WeekSettings): Date {
+  const yearStart = startOfYearWeeks(yearFromWeekId(weekId), settings);
+  return addWeeks(yearStart, weekFromWeekId(weekId) - 1);
 }

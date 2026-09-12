@@ -16,6 +16,9 @@ import { normalizePositiveInt } from "../utils/validate";
  *                          Normalized to a positive integer.
  * @param rawStep         - Number of periods to advance/retreat per navigation call. Defaults to 1.
  *                          Normalized to a positive integer.
+ * @param distance        - How far apart two period ids are, for eviction ranking. Defaults to
+ *                          plain numeric difference, which is wrong for ids that are packed
+ *                          rather than sequential — a WeekId jumps ~49 across a New Year.
  */
 export function createNavigation<TId extends number, TPeriod>(
   startId: TId,
@@ -29,6 +32,7 @@ export function createNavigation<TId extends number, TPeriod>(
   canEvict?: (id: TId) => boolean,
   rawWindowSize = 1,
   rawStep = 1,
+  distance: (a: TId, b: TId) => number = (a, b) => Math.abs(a - b),
 ) {
   // A window or a step of zero — or a negative, fractional or non-finite one — would
   // cache nothing and freeze navigation while the controls stay enabled.
@@ -80,7 +84,7 @@ export function createNavigation<TId extends number, TPeriod>(
 
   /**
    * Evicts cached periods farthest from the current period until the cache is back
-   * within `maxCacheSize`.
+   * within `maxCacheSize`. Farthest is measured with `distance`, not by subtracting ids.
    *
    * The current period, the periods of the current visible window and every id in
    * `protectedIds` are never candidates — evicting the period being displayed is what
@@ -106,7 +110,7 @@ export function createNavigation<TId extends number, TPeriod>(
       let farthestEvictableDist = -1;
       for (const key of periodCache.keys()) {
         if (protectedKeys.has(key)) { continue; }
-        const dist = Math.abs(key - referenceId);
+        const dist = distance(key, referenceId);
         if (dist > farthestDist) {
           farthestDist = dist;
           farthestKey = key;
