@@ -1,4 +1,4 @@
-import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays } from "date-fns";
+import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays, addWeeks, startOfWeekYear } from "date-fns";
 import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
 
@@ -59,7 +59,7 @@ export function generateWeek<T>(
 ): Week<T> {
   // Approximate the date for this week: Jan 1 of the year + (weekNumber - 1) * 7 days
   // Then find the actual week start/end
-  const approxDate = approximateDateInWeek(weekId);
+  const approxDate = approximateDateInWeek(weekId, options);
   const weekStart = startOfWeek(approxDate, weekOptions(options));
   const weekEnd = endOfWeek(approxDate, weekOptions(options));
 
@@ -72,19 +72,30 @@ export function generateWeek<T>(
     id,
     weekNumber,
     month: days[0].date.getMonth(),
-    year: days[0].date.getFullYear(),
+    // The week-year, matching the id and `currentWeekAndYear.year`. The calendar year of
+    // day 0 disagrees with both across a New Year boundary.
+    year: yearFromWeekId(id),
     days,
   };
 }
 
 /**
- * Returns a date that falls somewhere within the given week.
+ * Returns a date that falls within the given week.
  * Used as an anchor for ±7 day arithmetic in makeNextWeekId / makePrevWeekId.
+ *
+ * Anchored on the start of the week-year rather than on 1 January: which week contains
+ * 1 January depends on `firstWeekContainsDate`, so under ISO numbering week 1 can open
+ * as late as 4 January and the naive anchor names the wrong week.
  */
-function approximateDateInWeek(weekId: WeekId): Date {
+function approximateDateInWeek(weekId: WeekId, settings: WeekSettings): Date {
   const year = yearFromWeekId(weekId);
   const weekNumber = weekFromWeekId(weekId);
-  return new Date(year, 0, 1 + (weekNumber - 1) * 7);
+
+  // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
+  const midYear = new Date(year, 5, 1);
+  midYear.setFullYear(year);
+
+  return addWeeks(startOfWeekYear(midYear, weekOptions(settings)), weekNumber - 1);
 }
 
 /**
@@ -93,7 +104,7 @@ function approximateDateInWeek(weekId: WeekId): Date {
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
 export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), 7), settings);
+  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId, settings), 7), settings);
 }
 
 /**
@@ -102,5 +113,5 @@ export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => Week
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
 export function makePrevWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId), -7), settings);
+  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId, settings), -7), settings);
 }

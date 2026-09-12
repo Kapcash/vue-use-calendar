@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getISOWeek, getISOWeekYear } from 'date-fns';
+import { differenceInCalendarDays, getISOWeek, getISOWeekYear } from 'date-fns';
 import { enUS, fr } from 'date-fns/locale';
 import { useCalendar } from '../lib';
 import { normalizeGlobalParameters } from '../lib/use-calendar';
-import { generateWeek, weekIdFromDate, weekIdFromYearWeek } from '../lib/utils/week';
+import { generateWeek, makeNextWeekId, makePrevWeekId, weekIdFromDate, weekIdFromYearWeek } from '../lib/utils/week';
 
 describe('S3-02 — week numbering follows the locale', () => {
   /** ISO-locale years whose 1 January falls in the final week of the previous year. */
@@ -84,6 +84,88 @@ describe('S3-04 — generateWeek returns a week its own days map back to', () =>
     for (const id of seen) {
       const week = cal.weeks.value.find(w => w.id === id)!;
       expect(week.id).toBe(weekIdFromDate(week.days[0].date, { firstDayOfWeek: 1 }));
+    }
+  });
+});
+
+describe('S3-05 — Week.year is the week-year', () => {
+  it('a week spanning New Year reports the same year as its id', () => {
+    const options = normalizeGlobalParameters({ firstDayOfWeek: 1 });
+    const week = generateWeek(weekIdFromYearWeek(2027, 1), options);
+
+    expect(week.days[0].id).toBe('2026-12-28');
+    expect(week.year).toBe(2027);
+    expect(week.year).toBe(Math.floor(week.id / 100));
+  });
+
+  it('the composable accessor and the Week object agree', () => {
+    const cal = useCalendar({ firstDayOfWeek: 1, startOn: new Date(2026, 11, 28) })
+      .useWeeklyCalendar({ infinite: true });
+
+    expect(cal.currentWeek.value.year).toBe(cal.currentWeekAndYear.year);
+    expect(cal.currentWeek.value.weekNumber).toBe(cal.currentWeekAndYear.weekNumber);
+  });
+
+  it('they agree for every week of a New Year crossing', () => {
+    const cal = useCalendar({ locale: fr, startOn: new Date(2026, 11, 1) })
+      .useWeeklyCalendar({ infinite: true });
+
+    for (let i = 0; i < 10; i++) {
+      expect(cal.currentWeek.value.year).toBe(cal.currentWeekAndYear.year);
+      expect(cal.currentWeek.value.year).toBe(Math.floor(cal.currentWeek.value.id / 100));
+      cal.nextWeek();
+    }
+  });
+});
+
+describe('week-id arithmetic survives the anchor change', () => {
+  const FIRST_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+  it.each([{ label: 'no locale', locale: undefined }, { label: 'fr (ISO)', locale: fr }])(
+    'next/prev walk one week at a time, 1970-2100 — $label',
+    ({ locale }) => {
+      const problems: string[] = [];
+
+      for (const firstDayOfWeek of FIRST_DAYS) {
+        const options = normalizeGlobalParameters({ firstDayOfWeek, locale });
+        const next = makeNextWeekId(options);
+        const prev = makePrevWeekId(options);
+
+        for (let year = 1970; year <= 2100; year += 7) {
+          const id = weekIdFromDate(new Date(year, 0, 15), options);
+          const start = generateWeek(id, options).days[0].date;
+          const nextStart = generateWeek(next(id), options).days[0].date;
+
+          if (differenceInCalendarDays(nextStart, start) !== 7) {
+            problems.push(`fdow ${firstDayOfWeek} ${year}: next moved ${differenceInCalendarDays(nextStart, start)} days`);
+          }
+          if (prev(next(id)) !== id) {
+            problems.push(`fdow ${firstDayOfWeek} ${year}: prev(next(${id})) = ${prev(next(id))}`);
+          }
+        }
+      }
+
+      expect(problems).toEqual([]);
+    },
+  );
+
+  it('a long forward walk never repeats or skips a week', () => {
+    const options = normalizeGlobalParameters({ locale: fr });
+    const next = makeNextWeekId(options);
+
+    let id = weekIdFromDate(new Date(2024, 0, 1), options);
+    const seen = new Set<number>([id]);
+    let previousStart = generateWeek(id, options).days[0].date;
+
+    for (let i = 0; i < 260; i++) {
+      id = next(id);
+      const start = generateWeek(id, options).days[0].date;
+
+      expect(differenceInCalendarDays(start, previousStart)).toBe(7);
+      expect(seen.has(id)).toBe(false);
+
+      seen.add(id);
+      previousStart = start;
     }
   });
 });
