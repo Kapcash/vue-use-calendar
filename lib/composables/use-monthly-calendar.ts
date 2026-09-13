@@ -30,10 +30,11 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     const cacheSize = Math.max(13, preGenerateCount, count + 10);
 
     // Create selection state — getOrCreateState is needed by generateMonth
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, clearSelection } = createSelectionState<T, M>(
+    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, clearSelection, isCommitting, onSelectionCommit } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode,
       { minRange, maxRange, maxSelections },
+      globalOptions,
     );
 
     const nav = createNavigation<MonthId, Month<T>>(
@@ -109,7 +110,13 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
 
     // Fire onSelect callback when selection changes
     if (onSelect) {
-      watch(selectedDates, (val) => { onSelect(val); }, { flush: 'sync' });
+      // A selection handler mutates in several steps; `isCommitting()` holds the callback back
+      // until the whole change has landed, and the commit hook then delivers it exactly once.
+      watch(selectedDates, (val) => {
+        if (isCommitting()) { return; }
+        onSelect(val);
+      }, { flush: 'sync' });
+      onSelectionCommit(() => { onSelect(selectedDates.value); });
     }
 
     // Bidirectional modelValue sync
@@ -165,7 +172,8 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     // Keyboard navigation
     const { focusedDayId, moveFocus, focusToday, selectFocused } = createKeyboardNavigation({
       stateMap,
-      selectDate,
+      // Keyboard selection is the keyboard equivalent of a click, so it toggles as a click does.
+      selectDate: toggleDate,
       navigateNext: () => nav.next(),
       navigatePrev: () => nav.prev(),
       getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(m => m.days.filter(d => !d.otherMonth).map(d => d.id)),
@@ -185,6 +193,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       prevMonthEnabled: nav.prevEnabled,
       listeners,
       selectDate,
+      toggleDate,
       clearSelection,
       focusedDayId,
       moveFocus,

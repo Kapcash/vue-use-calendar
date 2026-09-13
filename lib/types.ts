@@ -212,7 +212,10 @@ export interface MonthlyCalendarComposable<T = unknown, M extends SelectionMode 
   nextMonthEnabled: ComputedRef<boolean>;
   prevMonthEnabled: ComputedRef<boolean>;
   listeners: ModeHandlers<T, M>;
+  /** Select a date. Idempotent — a date that is already selected stays selected. */
   selectDate: (date: Date) => void;
+  /** Select a date, or deselect it if it is already selected — what a click on it would do. */
+  toggleDate: (date: Date) => void;
   clearSelection: () => void;
   /** Currently focused day ID (keyboard navigation). */
   focusedDayId: Ref<string | null>;
@@ -236,7 +239,10 @@ export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode |
   nextWeekEnabled: ComputedRef<boolean>;
   prevWeekEnabled: ComputedRef<boolean>;
   listeners: ModeHandlers<T, M>;
+  /** Select a date. Idempotent — a date that is already selected stays selected. */
   selectDate: (date: Date) => void;
+  /** Select a date, or deselect it if it is already selected — what a click on it would do. */
+  toggleDate: (date: Date) => void;
   clearSelection: () => void;
   /** Currently focused day ID (keyboard navigation). */
   focusedDayId: Ref<string | null>;
