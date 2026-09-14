@@ -1,5 +1,5 @@
 import { Locale } from "date-fns";
-import { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
+import { ComputedRef, MaybeRefOrGetter, Ref, WritableComputedRef } from "vue";
 import type { UnwrapNestedRefs } from "vue";
 
 type Reactive<T> = UnwrapNestedRefs<T>;
@@ -137,6 +137,11 @@ export interface CalendarOptions<T = unknown> {
   /** Days counted as weekend, as JS day numbers (0 = Sunday). Defaults to the locale's
    *  own weekend where the runtime reports one, otherwise `[0, 6]`. */
   weekendDays?: MaybeRefOrGetter<number[] | undefined>;
+  /** What the calendar should treat as today: the default anchor for `startOn`, the day
+   *  `isToday` marks, and the first year `useYearsList` produces. Defaults to `new Date()`.
+   *  Pass the same value on the server and the client so a server-rendered calendar
+   *  hydrates instead of being thrown away. */
+  today?: MaybeRefOrGetter<DateInput | undefined>;
   meta?: (date: Date) => T;
 }
 
@@ -153,12 +158,32 @@ export interface NormalizedCalendarOptions<T = unknown> {
   preSelection: Date[];
   /** Days counted as weekend, as JS day numbers (0 = Sunday). */
   weekendDays: number[];
+  /** Start of the day the calendar treats as today. */
+  today: Date;
   meta: (date: Date) => T;
 }
 
 // ── Composable return types ─────────────────────────────────────────
 
-export interface MonthlyOptions<M extends SelectionMode | undefined = undefined, T = unknown> {
+/**
+ * A `modelValue` the library can write to.
+ *
+ * A getter-only `computed()` satisfies `Ref<Date[]>` structurally — TypeScript does not check
+ * `readonly` modifiers in assignability — so it used to be accepted and then fail at the first
+ * write with "computed value is readonly", leaving internal and external state diverged.
+ * Resolving such a ref to an error type instead turns that into a compile error at the call site.
+ */
+export type WritableModelValue<R> = R extends ComputedRef<unknown>
+  ? R extends WritableComputedRef<unknown>
+    ? R
+    : { __vueUseCalendar: 'modelValue must be writable: pass a ref(), or computed({ get, set })' }
+  : R;
+
+export interface MonthlyOptions<
+  M extends SelectionMode | undefined = undefined,
+  T = unknown,
+  MV extends Ref<Date[]> = Ref<Date[]>,
+> {
   infinite?: boolean;
   fullWeeks?: boolean;
   mode?: M;
@@ -174,11 +199,16 @@ export interface MonthlyOptions<M extends SelectionMode | undefined = undefined,
   maxSelections?: number;
   /** Callback invoked whenever the selection changes. */
   onSelect?: (selectedDates: CalendarDay<T>[]) => void;
-  /** Two-way binding: provide a Ref<Date[]> to sync selection state bidirectionally. */
-  modelValue?: Ref<Date[]>;
+  /** Two-way binding: a writable `Ref<Date[]>` synced with the selection in both directions.
+   *  A getter-only `computed()` is rejected — the library has to write to it. */
+  modelValue?: WritableModelValue<MV>;
 }
 
-export interface WeeklyOptions<M extends SelectionMode | undefined = undefined, T = unknown> {
+export interface WeeklyOptions<
+  M extends SelectionMode | undefined = undefined,
+  T = unknown,
+  MV extends Ref<Date[]> = Ref<Date[]>,
+> {
   infinite?: boolean;
   mode?: M;
   /** Number of consecutive weeks to display simultaneously. Defaults to 1. */
@@ -193,8 +223,9 @@ export interface WeeklyOptions<M extends SelectionMode | undefined = undefined, 
   maxSelections?: number;
   /** Callback invoked whenever the selection changes. */
   onSelect?: (selectedDates: CalendarDay<T>[]) => void;
-  /** Two-way binding: provide a Ref<Date[]> to sync selection state bidirectionally. */
-  modelValue?: Ref<Date[]>;
+  /** Two-way binding: a writable `Ref<Date[]>` synced with the selection in both directions.
+   *  A getter-only `computed()` is rejected — the library has to write to it. */
+  modelValue?: WritableModelValue<MV>;
 }
 
 export type FocusDirection = 'up' | 'down' | 'left' | 'right';
@@ -255,8 +286,10 @@ export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode |
 }
 
 export interface CalendarComposables<T = unknown> {
-  useMonthlyCalendar: <M extends SelectionMode | undefined = undefined>(opts?: MonthlyOptions<M, T>) => MonthlyCalendarComposable<T, M>;
-  useWeeklyCalendar: <M extends SelectionMode | undefined = undefined>(opts?: WeeklyOptions<M, T>) => WeeklyCalendarComposable<T, M>;
+  useMonthlyCalendar: <M extends SelectionMode | undefined = undefined, MV extends Ref<Date[]> = Ref<Date[]>>(
+    opts?: MonthlyOptions<M, T, MV>) => MonthlyCalendarComposable<T, M>;
+  useWeeklyCalendar: <M extends SelectionMode | undefined = undefined, MV extends Ref<Date[]> = Ref<Date[]>>(
+    opts?: WeeklyOptions<M, T, MV>) => WeeklyCalendarComposable<T, M>;
   useWeekdays: (format?: MaybeRefOrGetter<WeekdayInputFormat>) => ComputedRef<string[]>;
   useMonthsList: (opts?: { format?: MaybeRefOrGetter<MonthInputFormat> }) => ComputedRef<string[]>;
   useYearsList: (opts?: YearsListOptions) => ComputedRef<string[]>;

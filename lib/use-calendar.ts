@@ -28,11 +28,17 @@ export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): Calen
  */
 export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): NormalizedCalendarOptions<T> {
   return {
+    get today(): Date {
+      // The one place the library reads the clock. Injecting it is what lets a server and a
+      // client agree on which day is today, rather than each asking their own host.
+      const v = toValue(opts.today);
+      return v ? startOfDay(toValidDate(v, 'today')) : startOfDay(new Date());
+    },
     get startOn(): Date {
       const minDateVal = toValue(opts.minDate);
       const minDate = minDateVal ? startOfDay(toValidDate(minDateVal, 'minDate')) : undefined;
       const startOnVal = toValue(opts.startOn);
-      return startOnVal ? startOfDay(toValidDate(startOnVal, 'startOn')) : (minDate || startOfDay(new Date()));
+      return startOnVal ? startOfDay(toValidDate(startOnVal, 'startOn')) : (minDate || this.today);
     },
     get minDate(): Date | undefined {
       const v = toValue(opts.minDate);

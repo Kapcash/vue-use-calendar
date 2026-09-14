@@ -43,14 +43,20 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   // calendar's own constraints refuse is dropped, and what is left is truncated to what the
   // mode can hold — first N as written, so `[start, end]` reads as written in range mode.
   // A calendar with no mode exposes every handler, so only an explicit maxSelections bounds it.
-  const preSelectionLimit = mode === 'single' ? 1
+  const selectionLimit = mode === 'single' ? 1
     : mode === 'range' ? 2
     : maxSelections ?? Infinity;
-  const preSelectedIds = Array.from(new Set(
-    preSelection
-      .filter(date => !isDateDisabled(date, options.disabledIds, options.minDate, options.maxDate, options.disabledFn))
-      .map(dayIdFromDate),
-  )).slice(0, preSelectionLimit);
+
+  /** The ids of `dates` that this calendar can actually hold, in the order given. */
+  function admissibleIds(dates: Date[]): string[] {
+    return Array.from(new Set(
+      dates
+        .filter(date => !isDateDisabled(date, options.disabledIds, options.minDate, options.maxDate, options.disabledFn))
+        .map(dayIdFromDate),
+    )).slice(0, selectionLimit);
+  }
+
+  const preSelectedIds = admissibleIds(preSelection);
 
   // Range decoration — `between`, `isRangeStart`, `isRangeEnd` — is meaningful only when the
   // calendar is actually driving a range. A `single` or `multiple` calendar that happens to hold
@@ -349,6 +355,23 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     }
   }
 
+  /** Replace the whole selection in one commit. Applies the same validation as a click, so
+   *  it cannot become a second, laxer way into the selection state. */
+  function setSelection(dates: Date[]) {
+    commit(() => {
+      const next = admissibleIds(dates);
+      for (const id of selectedIds) {
+        setSelected(id, false);
+      }
+      selectedIds.clear();
+      for (const id of next) {
+        selectedIds.add(id);
+        setSelected(id, true);
+      }
+      clearHoverStates();
+    });
+  }
+
   function clearSelection() {
     commit(() => {
       for (const id of selectedIds) {
@@ -383,6 +406,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     stateMap,
     selectDate,
     toggleDate,
+    setSelection,
     clearSelection,
     isCommitting,
     onSelectionCommit,

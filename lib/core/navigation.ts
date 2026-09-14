@@ -7,9 +7,11 @@ import { normalizePositiveInt } from "../utils/validate";
  * @param startId        - The initial period ID
  * @param generatePeriod - Factory to create a period on cache miss
  * @param infinite        - If true, no bounds checking
- * @param minId           - Minimum period ID. Undefined means unbounded backwards.
- * @param maxId           - Maximum period ID. Undefined means unbounded forwards.
- * @param maxCacheSize    - Maximum number of cached periods (evicts farthest from current)
+ * @param rawMinId        - Minimum period ID. Undefined means unbounded backwards. Read live,
+ *                          so a bound backed by a reactive option tracks it.
+ * @param rawMaxId        - Maximum period ID. Undefined means unbounded forwards. Read live.
+ * @param rawMaxCacheSize - Maximum number of cached periods (evicts farthest from current).
+ *                          Read live, for the same reason.
  * @param canEvict        - Optional predicate; return false to pin a period in the cache.
  *                          Falls back to evicting the absolute farthest if all entries are pinned.
  * @param rawWindowSize   - Number of consecutive periods to display simultaneously. Defaults to 1.
@@ -24,11 +26,11 @@ export function createNavigation<TId extends number, TPeriod>(
   startId: TId,
   generatePeriod: (id: TId) => TPeriod,
   infinite: MaybeRefOrGetter<boolean>,
-  minId?: TId,
-  maxId?: TId,
+  rawMinId?: MaybeRefOrGetter<TId | undefined>,
+  rawMaxId?: MaybeRefOrGetter<TId | undefined>,
   nextId?: (id: TId) => TId,
   prevId?: (id: TId) => TId,
-  maxCacheSize = 13,
+  rawMaxCacheSize: MaybeRefOrGetter<number> = 13,
   canEvict?: (id: TId) => boolean,
   rawWindowSize = 1,
   rawStep = 1,
@@ -38,6 +40,12 @@ export function createNavigation<TId extends number, TPeriod>(
   // cache nothing and freeze navigation while the controls stay enabled.
   const windowSize = normalizePositiveInt(rawWindowSize, 1, 'count');
   const step = normalizePositiveInt(rawStep, 1, 'step');
+
+  // Bounds and cache size are read at each use rather than captured, so a calendar built on
+  // a reactive `minDate`/`maxDate` does not leave navigation stuck at the original bound.
+  const minId = () => toValue(rawMinId);
+  const maxId = () => toValue(rawMaxId);
+  const maxCacheSize = () => normalizePositiveInt(toValue(rawMaxCacheSize), 13, 'maxCacheSize');
 
   const currentPeriodId = ref<TId>(startId);
   const periodCache = shallowReactive(new Map<TId, TPeriod>());
@@ -59,7 +67,8 @@ export function createNavigation<TId extends number, TPeriod>(
     const ids: TId[] = [];
     let id = fromId;
     for (let i = 0; i < windowSize; i++) {
-      if (i > 0 && !toValue(infinite) && maxId !== undefined && id > maxId) { break; }
+      const upper = maxId();
+      if (i > 0 && !toValue(infinite) && upper !== undefined && id > upper) { break; }
       ids.push(id);
       if (i < windowSize - 1) { id = _nextId(id); }
     }
@@ -93,7 +102,8 @@ export function createNavigation<TId extends number, TPeriod>(
    * is evicted as a last resort so the cache never grows unboundedly.
    */
   function evictIfNeeded(protectedIds: TId[] = []) {
-    if (periodCache.size <= maxCacheSize) { return; }
+    const limit = maxCacheSize();
+    if (periodCache.size <= limit) { return; }
 
     const protectedKeys = new Set<TId>(protectedIds);
     let windowId = currentPeriodId.value;
@@ -103,7 +113,7 @@ export function createNavigation<TId extends number, TPeriod>(
     }
 
     const referenceId = currentPeriodId.value;
-    while (periodCache.size > maxCacheSize) {
+    while (periodCache.size > limit) {
       let farthestKey: TId | undefined;
       let farthestDist = -1;
       let farthestEvictableKey: TId | undefined;
@@ -134,27 +144,30 @@ export function createNavigation<TId extends number, TPeriod>(
 
   const nextEnabled = computed(() => {
     if (toValue(infinite)) { return true; }
-    if (maxId === undefined) { return true; }
+    const upper = maxId();
+    if (upper === undefined) { return true; }
     // The start of the window after stepping forward must still be within bounds —
     // the window itself is truncated at `maxId` rather than blocking the move.
     let id = currentPeriodId.value;
     for (let i = 0; i < step; i++) { id = _nextId(id); }
-    return id <= maxId;
+    return id <= upper;
   });
 
   const prevEnabled = computed(() => {
     if (toValue(infinite)) { return true; }
-    if (minId === undefined) { return true; }
+    const lower = minId();
+    if (lower === undefined) { return true; }
     // After stepping back, the new start of the window must be within bounds.
     let id = currentPeriodId.value;
     for (let i = 0; i < step; i++) { id = _prevId(id); }
-    return id >= minId;
+    return id >= lower;
   });
 
   function next() {
     let nid = currentPeriodId.value;
     for (let i = 0; i < step; i++) { nid = _nextId(nid); }
-    if (!toValue(infinite) && maxId !== undefined && nid > maxId) { return; }
+    const upper = maxId();
+    if (!toValue(infinite) && upper !== undefined && nid > upper) { return; }
     ensureWindow(nid);
     currentPeriodId.value = nid;
   }
@@ -162,7 +175,8 @@ export function createNavigation<TId extends number, TPeriod>(
   function prev() {
     let pid = currentPeriodId.value;
     for (let i = 0; i < step; i++) { pid = _prevId(pid); }
-    if (!toValue(infinite) && minId !== undefined && pid < minId) { return; }
+    const lower = minId();
+    if (!toValue(infinite) && lower !== undefined && pid < lower) { return; }
     ensureWindow(pid);
     currentPeriodId.value = pid;
   }
@@ -173,17 +187,25 @@ export function createNavigation<TId extends number, TPeriod>(
   function jumpTo(id: TId) {
     let target = id;
     if (!toValue(infinite)) {
-      if (minId !== undefined && target < minId) { target = minId; }
-      if (maxId !== undefined && target > maxId) { target = maxId; }
+      const lower = minId();
+      const upper = maxId();
+      if (lower !== undefined && target < lower) { target = lower; }
+      if (upper !== undefined && target > upper) { target = upper; }
     }
     ensureWindow(target);
     currentPeriodId.value = target;
   }
 
-  /** Clear the entire cache and re-seed only the current period. */
-  function resetCache() {
+  /** Discard every cached period and rebuild the visible window. Used when an option that
+   *  changes the shape of a period changes at runtime, so that nothing generated under the
+   *  old shape survives beside something generated under the new one.
+   *
+   *  `newCurrentId` re-anchors at the same time, for ids whose meaning depends on that option
+   *  — a WeekId minted under one `firstDayOfWeek` names a different week under another. */
+  function resetCache(newCurrentId?: TId) {
     periodCache.clear();
-    periodCache.set(currentPeriodId.value, generatePeriod(currentPeriodId.value));
+    if (newCurrentId !== undefined) { currentPeriodId.value = newCurrentId; }
+    ensureWindow(currentPeriodId.value);
   }
 
   /** Get all cached periods, sorted by ID. */

@@ -1,0 +1,112 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
+import { useCalendar } from '../lib';
+
+/** S5-03 — `CalendarOptions` advertises every field as `MaybeRefOrGetter`. The navigation
+ *  bounds, the cache size and the anchor must track the option rather than being captured
+ *  at construction. */
+
+beforeEach(() => {
+  vi.setSystemTime(new Date(2026, 4, 1));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('S5-03 — reactive options are read once for bounds', () => {
+  it('widening maxDate lets navigation continue', async () => {
+    const maxDate = ref(new Date(2026, 5, 30));
+    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
+
+    cal.nextMonth();
+    expect(cal.currentMonthAndYear.month).toBe(5);
+    expect(cal.nextMonthEnabled.value).toBe(false);
+
+    maxDate.value = new Date(2027, 11, 31);
+    await nextTick();
+
+    expect(cal.nextMonthEnabled.value).toBe(true);
+    cal.nextMonth(); cal.nextMonth(); cal.nextMonth();
+    expect(cal.currentMonthAndYear.month).toBe(8);
+    expect(cal.currentMonthAndYear.year).toBe(2026);
+  });
+
+  it('shrinking maxDate restricts navigation', async () => {
+    const maxDate = ref(new Date(2027, 11, 31));
+    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
+
+    maxDate.value = new Date(2026, 5, 30);
+    await nextTick();
+
+    cal.nextMonth();
+    expect(cal.currentMonthAndYear.month).toBe(5);
+    cal.nextMonth();
+    expect(cal.currentMonthAndYear.month).toBe(5);
+    expect(cal.nextMonthEnabled.value).toBe(false);
+  });
+
+  it('minDate tracks its ref too', async () => {
+    const minDate = ref(new Date(2026, 0, 1));
+    const cal = useCalendar({ startOn: new Date(2026, 4, 1), minDate }).useMonthlyCalendar();
+
+    expect(cal.prevMonthEnabled.value).toBe(true);
+
+    minDate.value = new Date(2026, 4, 1);
+    await nextTick();
+
+    expect(cal.prevMonthEnabled.value).toBe(false);
+  });
+
+  it('a startOn change moves the calendar to the new anchor', async () => {
+    const startOn = ref(new Date(2026, 4, 1));
+    const cal = useCalendar({ startOn }).useMonthlyCalendar();
+
+    cal.nextMonth();
+    expect(cal.currentMonthAndYear.month).toBe(5);
+
+    startOn.value = new Date(2027, 2, 1);
+    await nextTick();
+
+    expect(cal.currentMonthAndYear.year).toBe(2027);
+    expect(cal.currentMonthAndYear.month).toBe(2);
+  });
+
+  it('the weekly calendar tracks its bounds too', async () => {
+    const maxDate = ref(new Date(2026, 4, 16));
+    const cal = useCalendar({ startOn: new Date(2026, 4, 4), maxDate }).useWeeklyCalendar();
+
+    cal.nextWeek(); cal.nextWeek();
+    expect(cal.nextWeekEnabled.value).toBe(false);
+
+    maxDate.value = new Date(2026, 7, 31);
+    await nextTick();
+
+    expect(cal.nextWeekEnabled.value).toBe(true);
+    cal.nextWeek();
+    expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThan(20);
+  });
+
+  it('a startOn change moves the weekly calendar too', async () => {
+    const startOn = ref(new Date(2026, 4, 4));
+    const cal = useCalendar({ startOn }).useWeeklyCalendar();
+    const firstWeek = cal.currentWeekAndYear.weekNumber;
+
+    startOn.value = new Date(2026, 7, 3);
+    await nextTick();
+
+    expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThan(firstWeek + 8);
+  });
+
+  it('a selection survives a bounds change', async () => {
+    const maxDate = ref(new Date(2026, 11, 31));
+    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate })
+      .useMonthlyCalendar({ mode: 'single' });
+
+    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    maxDate.value = new Date(2027, 11, 31);
+    await nextTick();
+
+    expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-05-10']);
+  });
+});

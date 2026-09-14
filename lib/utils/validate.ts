@@ -23,6 +23,12 @@ export function warnCorrected(option: string, received: unknown, used: unknown, 
   console.warn(`${LOG_PREFIX} \`${option}\` expects ${expected}, received ${String(received)}. Using ${String(used)} instead.`);
 }
 
+/** Report a misuse that cannot be corrected automatically. Silent in production builds. */
+export function warnDev(message: string): void {
+  if (!isDev()) { return; }
+  console.warn(`${LOG_PREFIX} ${message}`);
+}
+
 /**
  * Normalize an option to an integer >= 1. Non-finite values and values below 1 fall
  * back to `fallback`; fractional values are floored. `undefined` yields `fallback`

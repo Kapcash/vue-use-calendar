@@ -1,4 +1,4 @@
-import { shallowReactive } from "vue";
+import { computed, shallowReactive, ComputedRef } from "vue";
 import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "date-fns";
 import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider, SelectionMode } from "../types";
 import { dayIdFromDate, checkIsToday, checkIsWeekend, isDateDisabled } from "../utils/date";
@@ -33,20 +33,49 @@ export function createCalendarDay<T>(
       isRangeEnd: false,
     });
 
-  const meta = options.meta(d);
+  const meta = metaFor<T>(id, d, options);
 
   const day: CalendarDay<T> = {
     date: d,
     id,
     state,
     otherMonth,
-    meta,
-    get isToday() { return checkIsToday(d); },
+    get meta() { return meta.value; },
+    get isToday() { return checkIsToday(d, options.today); },
     get isWeekend() { return checkIsWeekend(d, options.weekendDays); },
     get dayOfWeek() { return d.getDay(); },
   };
 
   return day;
+}
+
+/**
+ * Per-calendar registry of `meta` computeds, keyed by day id.
+ *
+ * Evaluating `meta` as a plain property made it a snapshot: data loaded after construction
+ * never appeared, and because it ran once per CalendarDay *copy*, two days with the same date
+ * could hold different metadata depending on which one was generated when.
+ *
+ * A computed fixes both. Keyed on the normalized options object — which is one per
+ * `useCalendar()` — so a real day and its otherMonth padding copy, and the same date seen
+ * through a monthly and a weekly view of one calendar, all resolve to the same computed and
+ * therefore to equal meta. The WeakMap lets the whole registry go when the calendar does.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const metaRegistries = new WeakMap<NormalizedCalendarOptions<any>, Map<string, ComputedRef<unknown>>>();
+
+function metaFor<T>(id: string, date: Date, options: NormalizedCalendarOptions<T>): ComputedRef<T> {
+  let registry = metaRegistries.get(options);
+  if (!registry) {
+    registry = new Map<string, ComputedRef<unknown>>();
+    metaRegistries.set(options, registry);
+  }
+  let entry = registry.get(id);
+  if (!entry) {
+    entry = computed(() => options.meta(date));
+    registry.set(id, entry);
+  }
+  return entry as ComputedRef<T>;
 }
 
 /**

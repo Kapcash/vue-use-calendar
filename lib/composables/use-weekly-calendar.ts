@@ -1,48 +1,64 @@
-import { computed, reactive, watch, watchEffect } from "vue";
-import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, WeekSettings } from "../types";
+import { computed, getCurrentScope, isReadonly, reactive, watch, watchEffect, Ref } from "vue";
+import { CalendarDay, Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, WeekSettings } from "../types";
 import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
+import { createCalendarDay } from "../core/calendar-day";
 import { addWeeks, differenceInCalendarWeeks, startOfWeekYear } from "date-fns";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions } from "../utils/week";
-import { isDateDisabled } from "../utils/date";
-import { clampInt } from "../utils/validate";
+import { dayIdFromDate, isDateDisabled, parseDateInput } from "../utils/date";
+import { clampInt, warnDev } from "../utils/validate";
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
-  return function useWeeklyCalendar<M extends SelectionMode | undefined = undefined>(opts?: WeeklyOptions<M, T>): WeeklyCalendarComposable<T, M> {
+  return function useWeeklyCalendar<
+    M extends SelectionMode | undefined = undefined,
+    MV extends Ref<Date[]> = Ref<Date[]>,
+  >(opts?: WeeklyOptions<M, T, MV>): WeeklyCalendarComposable<T, M> {
     const { mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts ?? {};
 
-    const startWeekId = weekIdFromDate(globalOptions.startOn, globalOptions);
+    // Every effect below is owned by the ambient scope, which is what stops them. With no
+    // scope — module scope, a plain store singleton, an async callback — nothing can, and the
+    // composable exposes no stop() by design. Say so at construction rather than leaking quietly.
+    if (!getCurrentScope()) {
+      warnDev(
+        'useWeeklyCalendar() was called with no active effect scope, so the effects it creates can never '
+        + 'be stopped. Call it inside setup(), or wrap it in effectScope().',
+      );
+    }
+
+    // Getters rather than values captured at construction, so a reactive
+    // `startOn`/`minDate`/`maxDate` — or a `firstDayOfWeek` that changes the week ids
+    // themselves — is tracked rather than frozen.
+    const startWeekId = (): WeekId => weekIdFromDate(globalOptions.startOn, globalOptions);
 
     // Navigation bounds come from minDate/maxDate only. An absent bound means
     // unbounded in that direction, so a calendar built with no options navigates freely.
     // `infinite` is deprecated and has no effect.
-    const minWeekId: WeekId | undefined = globalOptions.minDate
+    const minWeekId = (): WeekId | undefined => globalOptions.minDate
       ? weekIdFromDate(globalOptions.minDate, globalOptions)
       : undefined;
-    const maxWeekId: WeekId | undefined = globalOptions.maxDate
+    const maxWeekId = (): WeekId | undefined => globalOptions.maxDate
       ? weekIdFromDate(globalOptions.maxDate, globalOptions)
       : undefined;
 
     // Create selection state — getOrCreateState is needed by generateWeek
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, clearSelection, isCommitting, onSelectionCommit } = createSelectionState<T, M>(
+    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode as M,
       { minRange, maxRange, maxSelections },
       globalOptions,
     );
 
-    // Compute required cache size based on the date range, mirroring the monthly composable.
-    const preGenerateCount = globalOptions.maxDate
+    // Required cache size, mirroring the monthly composable.
+    const cacheSize = () => Math.max(13, globalOptions.maxDate
       ? differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.startOn, weekOptions(globalOptions)) + 1
-      : 1;
-    const cacheSize = Math.max(13, preGenerateCount, count + 10);
+      : 1, count + 10);
 
     const nextWeekId = makeNextWeekId(globalOptions);
     const prevWeekId = makePrevWeekId(globalOptions);
 
     const nav = createNavigation<WeekId, Week<T>>(
-      startWeekId,
+      startWeekId(),
       (id) => generateWeek(id, globalOptions, getOrCreateState),
       false,
       minWeekId,
@@ -70,7 +86,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     // Pre-generate all weeks up to maxDate
     if (globalOptions.maxDate) {
       const endId = weekIdFromDate(globalOptions.maxDate, globalOptions);
-      let id = startWeekId;
+      let id = startWeekId();
       while (id <= endId) {
         nav.ensureCached(id);
         id = nextWeekId(id);
@@ -95,6 +111,24 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       }
     }, { flush: 'sync' });
 
+    // A startOn change is a "show me this period" instruction, so the calendar navigates there.
+    // Keyed on the date, not on the derived id: a WeekId is re-encoded whenever the week
+    // start changes, and re-anchoring then would yank a user who has navigated away back to
+    // the start.
+    watch(() => globalOptions.startOn.getTime(), () => { nav.jumpTo(startWeekId()); });
+
+    // A WeekId is `weekYear * 100 + weekNumber` under a particular week start and numbering
+    // scheme, so an id minted under the old one names a different week under the new one.
+    // Re-anchor on a real date from the week on screen, then discard everything generated
+    // under the old grid. Selection survives: it lives in `selectedIds`, not in the cache.
+    watch(() => [globalOptions.firstDayOfWeek, globalOptions.locale], () => {
+      // The midpoint of the displayed week, not its first day: under a different week start
+      // the old first day falls into the *previous* week, which would silently page backwards.
+      const days = nav.currentPeriod.value?.days;
+      const anchor = days?.[Math.floor(days.length / 2)]?.date ?? days?.[0]?.date;
+      nav.resetCache(anchor ? weekIdFromDate(anchor, globalOptions) : undefined);
+    });
+
     const weeks = computed(() => nav.allPeriods.value);
 
     const days = computed(() => {
@@ -112,41 +146,85 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       }
     });
 
-    const selectedDates = computed(() => days.value.filter(d => selectedIds.has(d.id)));
+    // Derived from `selectedIds`, not from whatever happens to be cached. A selection whose
+    // period has been evicted is still a selection, and writing a truncated list back over the
+    // consumer's ref is data loss. Sorted by id, which for "YYYY-MM-DD" is chronological.
+    const selectedDates = computed<CalendarDay<T>[]>(() => {
+      const cached = new Map<string, CalendarDay<T>>();
+      for (const day of days.value) {
+        if (selectedIds.has(day.id) && !cached.has(day.id)) { cached.set(day.id, day); }
+      }
+      return Array.from(selectedIds).sort().map(id =>
+        cached.get(id) ?? createCalendarDay<T>(parseDateInput(id), globalOptions, undefined, getOrCreateState));
+    });
 
-    // Fire onSelect callback when selection changes
+    // Shared by the two blocks below: true while an external modelValue is being applied,
+    // and `initialSeed` marks the construction-time application of it.
+    let applyingExternal = false;
+    let initialSeed = false;
+
+    // Fire onSelect whenever the selection actually changes — every mutation goes through a
+    // commit, so navigation, which only replaces day objects, no longer reaches the consumer.
     if (onSelect) {
-      // A selection handler mutates in several steps; `isCommitting()` holds the callback back
-      // until the whole change has landed, and the commit hook then delivers it exactly once.
-      watch(selectedDates, (val) => {
-        if (isCommitting()) { return; }
-        onSelect(val);
-      }, { flush: 'sync' });
-      onSelectionCommit(() => { onSelect(selectedDates.value); });
+      onSelectionCommit(() => {
+        // Seeding from modelValue at construction is not a selection change.
+        if (initialSeed) { return; }
+        onSelect(selectedDates.value);
+      });
     }
 
-    // Bidirectional modelValue sync
-    if (modelValue) {
-      let syncing = false;
+    // Bidirectional modelValue sync. The option type rejects a getter-only computed, but a
+    // consumer who is not type-checked would otherwise only find out at the first write, as a
+    // Vue warning about a readonly computed with no hint of where it came from.
+    const model = modelValue as Ref<Date[]> | undefined;
+    if (model && isReadonly(model)) {
+      warnDev(
+        'modelValue must be writable, but a read-only computed was passed. Two-way binding is '
+        + 'disabled for it: pass a ref(), or computed({ get, set }).',
+      );
+    }
 
-      // External → internal: when modelValue changes, sync internal selection
-      watch(modelValue, (newDates) => {
-        if (syncing) { return; }
-        syncing = true;
-        clearSelection();
-        for (const date of newDates) {
-          selectDate(date);
+    if (model && !isReadonly(model)) {
+      // The immediate run is the only one allowed to defer to `preSelection`.
+      let seeded = false;
+
+      // Only write when the days actually differ. Navigation invalidates `selectedDates`
+      // without changing the selection, and rewriting the ref for that is what sent the
+      // parent's value on a round-trip through the inbound watcher.
+      const writeBack = () => {
+        const next = selectedDates.value.map(d => d.date);
+        if (sameDays(next, model.value)) { return; }
+        model.value = next;
+      };
+
+      // External → internal. `immediate`, so a ref that already holds dates seeds the
+      // calendar; `deep`, so a `push` into the array is honoured rather than silently
+      // ignored. An empty ref at construction means "nothing chosen yet" and defers to
+      // `preSelection`. `setSelection` applies the whole value in one commit, so the
+      // consumer never observes the empty state between the clear and the adds.
+      watch(model, (newDates) => {
+        if (applyingExternal) { return; }
+        if (newDates.length === 0 && selectedIds.size > 0 && !seeded) {
+          // preSelection wins over an empty ref, and the parent is handed what it seeded.
+          seeded = true;
+          writeBack();
+          return;
         }
-        syncing = false;
-      });
+        initialSeed = !seeded;
+        seeded = true;
+        applyingExternal = true;
+        try {
+          setSelection(newDates);
+        } finally {
+          applyingExternal = false;
+          initialSeed = false;
+        }
+        // Converge when the incoming value could not be honoured in full.
+        writeBack();
+      }, { immediate: true, deep: true });
 
-      // Internal → external: when selection changes, write back to modelValue
-      watch(selectedDates, (val) => {
-        if (syncing) { return; }
-        syncing = true;
-        modelValue.value = val.map(d => d.date);
-        syncing = false;
-      }, { flush: 'sync' });
+      // Internal → external, on committed selection changes only.
+      onSelectionCommit(() => { if (!applyingExternal) { writeBack(); } });
     }
 
     // Reactive currentWeekAndYear backed by nav — getter/setter removes watch loops.
@@ -223,4 +301,10 @@ function normalizedWeekId(year: number, weekNumber: number, settings: WeekSettin
 function startOfWeekForId(weekId: WeekId, settings: WeekSettings): Date {
   const yearStart = startOfYearWeeks(yearFromWeekId(weekId), settings);
   return addWeeks(yearStart, weekFromWeekId(weekId) - 1);
+}
+
+/** Two date lists denote the same calendar days, in the same order. Compared by day rather
+ *  than by instant, so a consumer's own time-of-day is never overwritten with midnight. */
+function sameDays(a: Date[], b: Date[]): boolean {
+  return a.length === b.length && a.every((date, i) => dayIdFromDate(date) === dayIdFromDate(b[i]));
 }

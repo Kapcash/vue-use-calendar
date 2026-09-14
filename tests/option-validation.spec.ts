@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { getWeek, getWeekYear } from 'date-fns';
+import { effectScope } from 'vue';
 import { useCalendar } from '../lib';
+
+/** Build inside an effect scope, the way a consumer does from `setup()`. Without one the
+ *  composables warn that their effects can never be stopped, which would land in the
+ *  `console.warn` spy these tests use to check option validation. */
+function inScope<R>(build: () => R): R {
+  return effectScope().run(build)!;
+}
 
 const mockToday = new Date(2026, 5, 15);
 
@@ -19,11 +27,11 @@ afterEach(() => {
 });
 
 function monthly (opts: Parameters<ReturnType<typeof useCalendar>['useMonthlyCalendar']>[0]) {
-  return useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar(opts);
+  return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar(opts));
 }
 
 function weekly (opts: Parameters<ReturnType<typeof useCalendar>['useWeeklyCalendar']>[0]) {
-  return useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar(opts);
+  return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar(opts));
 }
 
 describe('S2-03 — `count` is normalised to a positive integer', () => {
@@ -174,7 +182,7 @@ describe('S2-06 — invalid date input names the option that was wrong', () => {
 
 describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () => {
   function weeklyCal () {
-    return useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar({ infinite: true });
+    return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar({ infinite: true }));
   }
 
   /** The accessors and the rendered days must describe the same week. */
@@ -234,8 +242,8 @@ describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () =>
 
 describe('S2-08 — `maxRange` below one is rejected at the options boundary', () => {
   function rangeCal (maxRange: number) {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) })
-      .useMonthlyCalendar({ mode: 'range', maxRange, infinite: true });
+    const cal = inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) })
+      .useMonthlyCalendar({ mode: 'range', maxRange, infinite: true }));
     const day = (iso: string) => cal.days.value.find(d => d.id === iso)!;
     return { cal, day };
   }

@@ -12,7 +12,8 @@ const MAX_YEARS_COUNT = 1000;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: YearsListOptions) => ComputedRef<string[]> {
   return (options: YearsListOptions = {}): ComputedRef<string[]> => {
-    const currentYear = new Date().getFullYear();
+    // From the calendar's own clock, so a server and a client produce the same list.
+    const currentYear = () => opts.today.getFullYear();
 
     // Compute normalized parameters with defaults applied
     // `??` rather than `||` throughout: an explicit 0 is a value, not an omission.
@@ -21,12 +22,12 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       const rawTo = toValue(options.toYear);
       const rawAmount = toValue(options.amount);
 
-      let fromYear = rawFrom == null ? currentYear : normalizeInt(rawFrom, currentYear, 'fromYear');
-      let toYear = rawTo == null ? undefined : normalizeInt(rawTo, currentYear, 'toYear');
+      let fromYear = rawFrom == null ? currentYear() : normalizeInt(rawFrom, currentYear(), 'fromYear');
+      let toYear = rawTo == null ? undefined : normalizeInt(rawTo, currentYear(), 'toYear');
       let amount = rawAmount == null ? undefined : normalizeCount(rawAmount, 0, MAX_YEARS_COUNT, 'amount');
 
       if (toYear == null && amount == null) {
-        toYear = currentYear + DEFAULT_YEARS_AMOUNT;
+        toYear = currentYear() + DEFAULT_YEARS_AMOUNT;
         amount = DEFAULT_YEARS_AMOUNT;
       }
 

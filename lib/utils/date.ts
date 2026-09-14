@@ -36,9 +36,10 @@ export function dayIdFromDate(date: Date): string {
   return format(date, 'yyyy-MM-dd');
 }
 
-/** Check if a date is today. */
-export function checkIsToday(date: Date): boolean {
-  return dateFnsIsToday(date);
+/** Check if a date is today, against the calendar's own notion of today. Without one it
+ *  falls back to the host clock, which is what makes a server and a client disagree. */
+export function checkIsToday(date: Date, today?: Date): boolean {
+  return today ? isSameDay(date, today) : dateFnsIsToday(date);
 }
 
 /** Saturday and Sunday, used wherever the locale has nothing to say. */
