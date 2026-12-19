@@ -187,3 +187,13 @@ describe('S9-01 / S9-02 — dayHandlers and select', () => {
     expect(multiple.selectedDates.value.map(x => x.id)).toEqual(['2026-06-01', '2026-06-02']);
   });
 });
+
+describe('Review — mode-less hover', () => {
+  it('dayHandlers attach hover only in range mode', () => {
+    const modeless = build();
+    expect(Object.keys(modeless.dayHandlers(dayOf(modeless, 10)))).toEqual(['onClick']);
+
+    const range = build({ mode: 'range' });
+    expect(Object.keys(range.dayHandlers(dayOf(range, 10))).sort()).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
+  });
+});

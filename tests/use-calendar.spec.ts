@@ -97,8 +97,8 @@ describe('use-calendar main composable', () => {
       expect(handlerKeys('multiple')).toEqual(['onClick']);
     });
 
-    it('should track hover when no mode is provided', () => {
-      expect(handlerKeys()).toHaveLength(3);
+    it('should not track hover when no mode is provided — a mode-less click selects a single day', () => {
+      expect(handlerKeys()).toEqual(['onClick']);
     });
   });
 });

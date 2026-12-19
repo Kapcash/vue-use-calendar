@@ -477,7 +477,9 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
    *  arrived where a day was expected. Hover handlers are attached only where they mean
    *  something, so a single-select calendar does not pay for them. */
   function dayHandlers(day: CalendarDay<T>) {
-    const tracksHover = mode === 'range' || mode === undefined;
+    // Only where a click builds a range. A mode-less calendar clicks as single-select, so a
+    // hover band there would preview a range the next click throws away.
+    const tracksHover = mode === 'range';
     return {
       onClick: () => select(day),
       ...(tracksHover
