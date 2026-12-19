@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { useCalendar } from '../lib';
+import type { SelectionHandlers } from '../lib/types';
 
 /** S5-07 — the composables create effects that only an ambient scope can stop. Constructed
  *  without one — module scope, a plain store singleton, an async callback — they run forever,
@@ -79,7 +80,7 @@ describe('S5-07 — no scope cleanup anywhere', () => {
     });
 
     scope.stop();
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(model.value).toEqual([]);

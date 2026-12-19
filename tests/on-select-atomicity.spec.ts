@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { useCalendar } from '../lib';
 import type { CalendarDay } from '../lib/types';
+import type { SelectionHandlers } from '../lib/types';
 
 /** S4-03 / S4-04 — a selection change must reach `onSelect` once, as a finished state.
  *  The two are one root cause seen from both sides: the id-set change and the per-day
@@ -28,8 +29,8 @@ describe('S4-03 — onSelect fires once per click, never with an intermediate st
       .useMonthlyCalendar({ mode: 'single', onSelect: d => seen.push(d.map(x => x.id)) });
     const day = (id: string) => cal.days.value.find(d => d.id === id)!;
 
-    cal.listeners.selectSingle(day('2026-05-10'));
-    cal.listeners.selectSingle(day('2026-05-15'));
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(day('2026-05-10'));
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(day('2026-05-15'));
 
     expect(seen).toEqual([['2026-05-10'], ['2026-05-15']]);
   });
@@ -74,7 +75,7 @@ describe('S4-03 — onSelect fires once per click, never with an intermediate st
       .useMonthlyCalendar({ mode: 'single', onSelect: d => seen.push(d.map(x => x.id)) });
     const day = (id: string) => cal.days.value.find(d => d.id === id)!;
 
-    cal.listeners.selectSingle(day('2026-05-20'));   // disabled
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(day('2026-05-20'));   // disabled
 
     expect(seen).toEqual([]);
   });
@@ -110,8 +111,8 @@ describe('S4-04 — onSelect payloads carry fully applied state', () => {
       });
     const day = (id: string) => cal.days.value.find(d => d.id === id)!;
 
-    cal.listeners.selectSingle(day('2026-05-10'));
-    cal.listeners.selectSingle(day('2026-05-15'));
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(day('2026-05-10'));
+    (cal.listeners as SelectionHandlers<unknown>).selectSingle(day('2026-05-15'));
 
     expect(outside).toEqual([[], []]);
   });

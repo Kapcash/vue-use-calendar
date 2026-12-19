@@ -88,7 +88,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
       cal.selectDate(farDate);
       expect(cal.selectedDates.value).toHaveLength(1);
 
-      const farWeekId = weekIdFromDate(farDate, 0);
+      const farWeekId = weekIdFromDate(farDate, { firstDayOfWeek: 0 });
       cal.currentWeekAndYear.year = yearFromWeekId(farWeekId);
       cal.currentWeekAndYear.weekNumber = weekFromWeekId(farWeekId);
       await nextTick();

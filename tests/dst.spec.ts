@@ -22,7 +22,7 @@ function daysInMonth (year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
 
-describe('DST transitions at local midnight', () => {
+describe('S2-02 — DST transitions at local midnight', () => {
   describe.each(DST_MIDNIGHT_CASES)('$tz', ({ tz, year, month }) => {
     it('generates every day of the month', () => {
       vi.stubEnv('TZ', tz);

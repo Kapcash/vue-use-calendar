@@ -5,6 +5,7 @@ import { WeeklyOptions } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 import { areConsecutiveDays } from './helpers';
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId } from '../lib/utils/week';
+import { dayIdFromDate } from '../lib/utils/date';
 
 /*
  * Today: Tuesday, March 8, 2022
@@ -53,7 +54,7 @@ describe('use-weekly-calendar', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const { currentWeekAndYear } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      const expectedWeekId = weekIdFromDate(mockToday, 0);
+      const expectedWeekId = weekIdFromDate(mockToday, { firstDayOfWeek: 0 });
       expect(currentWeekAndYear.weekNumber).toEqual(weekFromWeekId(expectedWeekId));
       expect(currentWeekAndYear.year).toEqual(yearFromWeekId(expectedWeekId));
     });
@@ -109,7 +110,7 @@ describe('use-weekly-calendar', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      const expectedWeekId = weekIdFromDate(mockToday, 0);
+      const expectedWeekId = weekIdFromDate(mockToday, { firstDayOfWeek: 0 });
       expect(currentWeek.value.weekNumber).toEqual(weekFromWeekId(expectedWeekId));
       expect(currentWeek.value.year).toEqual(yearFromWeekId(expectedWeekId));
     });
@@ -127,11 +128,11 @@ describe('use-weekly-calendar', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      const weekendDays = currentWeek.value.days.filter(d => d.isWeekend);
-      expect(weekendDays.length).toBeGreaterThan(0);
-      weekendDays.forEach(d => {
-        expect(d.dayOfWeek === 0 || d.dayOfWeek === 6).toBeTruthy();
-      });
+      // Same as the monthly spec: expectation derived from the Date, not from `isWeekend`.
+      const days = currentWeek.value.days;
+      const expected = days.filter(d => d.date.getDay() === 0 || d.date.getDay() === 6);
+      expect(expected).toHaveLength(2);
+      expect(days.filter(d => d.isWeekend).map(d => d.id)).toEqual(expected.map(d => d.id));
     });
 
     it('should have a stable id in YYYY-MM-DD format for each day', () => {
@@ -150,7 +151,7 @@ describe('use-weekly-calendar', () => {
       const { currentWeekAndYear, nextWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const nextWeekStart = addWeeks(startOfWeek(mockToday, { weekStartsOn: 0 }), 1);
-      const expectedWeekId = weekIdFromDate(nextWeekStart, 0);
+      const expectedWeekId = weekIdFromDate(nextWeekStart, { firstDayOfWeek: 0 });
 
       nextWeek();
       await nextTick();
@@ -164,7 +165,7 @@ describe('use-weekly-calendar', () => {
       const { currentWeekAndYear, prevWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const prevWeekStart = addWeeks(startOfWeek(mockToday, { weekStartsOn: 0 }), -1);
-      const expectedWeekId = weekIdFromDate(prevWeekStart, 0);
+      const expectedWeekId = weekIdFromDate(prevWeekStart, { firstDayOfWeek: 0 });
 
       prevWeek();
       await nextTick();
@@ -634,10 +635,7 @@ describe('use-weekly-calendar', () => {
 
       expect(visibleWeeks.value).toHaveLength(2);
       expect(visibleWeeks.value[0].id).not.toEqual(firstWeekId);
-      // The new first visible week is exactly one week after the previous first
-      const prevFirstDay = new Date(String(firstWeekId).slice(0, 4) + '-01-01');
-      expect(visibleWeeks.value[0].weekNumber).toEqual(visibleWeeks.value[0].weekNumber);
-      // Simpler: step=1 means the new window starts one step ahead of the old one
+      // step = 1 means the new window starts exactly one week ahead of the old one.
       const newFirstWeekNumber = visibleWeeks.value[0].weekNumber;
       const oldFirstWeekNumber = weekFromWeekId(firstWeekId);
       expect(Math.abs(newFirstWeekNumber - oldFirstWeekNumber)).toEqual(1);
@@ -844,8 +842,10 @@ describe('use-weekly-calendar', () => {
       listeners.hoverRange(days[6]); // Hover far beyond maxRange=3
 
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
-      expect(hoveredDays.length).toBeLessThanOrEqual(2);
-      expect(hoveredDays.length).toBeGreaterThan(0);
+      // maxRange = 3 anchored on days[0], so the clamp lands on days[2].
+      expect(hoveredDays).toHaveLength(2);
+      expect(hoveredDays[0].id).toBe(days[1].id);
+      expect(hoveredDays[1].id).toBe(days[2].id);
     });
   });
 
@@ -1013,7 +1013,8 @@ describe('use-weekly-calendar', () => {
       listeners.selectSingle(currentWeek.value.days[0]);
       await nextTick();
 
-      expect(onSelect.mock.calls.length).toBeLessThan(10);
+      // Exactly one, for the same reason as the monthly spec.
+      expect(onSelect.mock.calls.length).toBe(1);
     });
   });
 
@@ -1087,11 +1088,14 @@ describe('use-weekly-calendar', () => {
       expect(focusedDayId.value).toBe(days[3].id);
     });
 
-    it('should expose focusToday as a function', () => {
-      const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { focusToday } = useWeeklyCalendar(defaultWeeklyOptions);
+    it('focusToday moves focus onto today', () => {
+      const today = new Date();
+      const { useWeeklyCalendar } = useCalendar({ startOn: today });
+      const { focusToday, focusedDayId } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      expect(typeof focusToday).toBe('function');
+      expect(focusedDayId.value).toBeNull();
+      focusToday();
+      expect(focusedDayId.value).toBe(dayIdFromDate(today));
     });
   });
 });

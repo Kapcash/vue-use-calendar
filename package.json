@@ -17,6 +17,8 @@
   ],
   "scripts": {
     "test": "vitest",
+    "test:run": "vitest run",
+    "test:tz": "TZ=UTC vitest run && TZ=America/Santiago vitest run && TZ=Pacific/Kiritimati vitest run",
     "build": "tsup lib/index.ts --format esm,cjs --dts",
     "prepublishOnly": "npm run build",
     "lint": "eslint --ext .ts,.js,.vue .",

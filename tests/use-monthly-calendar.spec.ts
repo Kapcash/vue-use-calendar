@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getDaysInMonth, addMonths, endOfMonth, isSameDay } from 'date-fns';
-import { isReactive, isRef, nextTick } from 'vue';
+import { isReactive, isRef, nextTick, ref } from 'vue';
 import { MonthlyOptions } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 import { areConsecutiveDays } from './helpers';
@@ -119,10 +119,12 @@ describe('use-monthly-calendar', () => {
     nbMonths.forEach((nbMonth) => {
       const toDate = (nbMonth - 1) <= 0 ? undefined : addMonths(defaultOptions.minDate!, nbMonth - 1);
 
-      const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate: toDate });
-      const { currentMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
+      // Built per test, not at describe-collection time: a collection-time instance is
+      // shared by every `it()` in the block and is constructed before any hook runs.
+      const build = () => useCalendar({ ...defaultOptions, maxDate: toDate }).useMonthlyCalendar(defaultMonthlyOptions);
 
       it(`should generate ${nbMonth} amount of month wrappers`, () => {
+        const { months } = build();
         // A range that fits the period cache is pre-generated in full; a wider one is built
         // lazily, so only the visible window exists at construction (D6-2). 15 months would
         // overflow the 13-month cache and be evicted as fast as they were generated.
@@ -130,7 +132,7 @@ describe('use-monthly-calendar', () => {
       });
 
       it('should disable all days before "from" date', () => {
-        const { days } = currentMonth.value;
+        const { days } = build().currentMonth.value;
     
         const firstEnabledDay = days.find(day => !day.state.disabled);
         expect(firstEnabledDay).not.toBeUndefined();
@@ -138,14 +140,14 @@ describe('use-monthly-calendar', () => {
       });
     
       it('should have only one day marked as today', () => {
-        const { days } = currentMonth.value;
+        const { days } = build().currentMonth.value;
     
         const todayDays = days.filter(day => day.isToday);
         expect(todayDays).toHaveLength(1);
       });
     
       it('should mark CalendarDate of today as such', () => {
-        const { days } = currentMonth.value;
+        const { days } = build().currentMonth.value;
     
         const todayDay = days.find(day => day.isToday);
         expect(todayDay).not.toBeUndefined();
@@ -282,7 +284,7 @@ describe('use-monthly-calendar', () => {
       expect(months.value[months.value.length - 1]).toBe(currentMonth.value);
     });
 
-    it('should clean all months if jumping to a non-consecutive month', async () => {
+    it('keeps previously visited months cached when jumping to a non-consecutive month', async () => {
       const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
       const { currentMonth, currentMonthAndYear, nextMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
@@ -301,9 +303,12 @@ describe('use-monthly-calendar', () => {
       currentMonthAndYear.year = targetYear;
       await nextTick();
       
-      // After jumping far away, cache may contain just the new month
       expect(currentMonth.value.month).toEqual(targetMonth);
       expect(currentMonth.value.year).toEqual(targetYear);
+      // The cache is LRU by distance with room for 13, so the four months visited before
+      // the jump are still held alongside the new one. Nothing is "cleaned" at this size —
+      // the old name promised a flush that the cache policy does not perform.
+      expect(months.value).toHaveLength(5);
     });
 
     describe('fullWeek generation', () => {
@@ -360,9 +365,10 @@ describe('use-monthly-calendar', () => {
         // The selected day in the original month should still be selected
         const firstMonth = months.value[0];
         const stillSelected = firstMonth.days.find(d => d.id === selectableDay!.id);
-        if (stillSelected) {
-          expect(stillSelected.state.selected).toBeTruthy();
-        }
+        // Unconditional. Wrapped in `if (stillSelected)` this passed vacuously in exactly
+        // the regression it is named for — the day going missing after navigation.
+        expect(stillSelected).toBeDefined();
+        expect(stillSelected!.state.selected).toBe(true);
       });
     });
   });
@@ -687,10 +693,11 @@ describe('use-monthly-calendar', () => {
       listeners.hoverRange(enabledDays[10]); // Hover far beyond maxRange
 
       const hoveredDays = currentMonth.value.days.filter(d => d.state.hovered);
-      // Should be clamped: at most maxRange-1 days hovered (between + target)
-      // With maxRange=5, anchor at [0], hover clamped to [4], so hovered are [1,2,3,4] = 4
-      expect(hoveredDays.length).toBeLessThanOrEqual(4);
-      expect(hoveredDays.length).toBeGreaterThan(0);
+      // maxRange = 5 with the anchor at enabledDays[0], so the clamp lands exactly on
+      // enabledDays[4] and days 1..4 are hovered. Pin the endpoint, not an upper bound.
+      expect(hoveredDays).toHaveLength(4);
+      expect(hoveredDays[0].id).toBe(enabledDays[1].id);
+      expect(hoveredDays[hoveredDays.length - 1].id).toBe(enabledDays[4].id);
     });
   });
 
@@ -820,7 +827,6 @@ describe('use-monthly-calendar', () => {
 
   describe('modelValue (v-model support)', () => {
     it('should sync internal selection to external modelValue ref', () => {
-      const { ref } = require('vue');
       const model = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
@@ -834,7 +840,6 @@ describe('use-monthly-calendar', () => {
     });
 
     it('should sync external modelValue changes to internal selection', async () => {
-      const { ref, nextTick } = require('vue');
       const model = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { selectedDates, currentMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
@@ -850,7 +855,6 @@ describe('use-monthly-calendar', () => {
     });
 
     it('should clear internal selection when modelValue is set to empty', async () => {
-      const { ref, nextTick } = require('vue');
       const model = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
@@ -867,7 +871,6 @@ describe('use-monthly-calendar', () => {
     });
 
     it('should not cause infinite loop', async () => {
-      const { ref, nextTick } = require('vue');
       const model = ref<Date[]>([]);
       const onSelect = vi.fn();
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
@@ -878,9 +881,9 @@ describe('use-monthly-calendar', () => {
       listeners.selectSingle(enabledDays[0]);
       await nextTick();
 
-      // The key assertion: onSelect calls are bounded (no infinite recursion).
-      // Some extra calls happen due to watch scheduling but they're finite.
-      expect(onSelect.mock.calls.length).toBeLessThan(10);
+      // Exactly one. Every mutation goes through a single commit, so one click is one
+      // call — `toBeLessThan(10)` passed for 1 through 9 and hid any churn in between.
+      expect(onSelect.mock.calls.length).toBe(1);
     });
   });
 
@@ -987,11 +990,13 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { currentMonth } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const weekendDays = currentMonth.value.days.filter(d => d.isWeekend);
-      expect(weekendDays.length).toBeGreaterThan(0);
-      weekendDays.forEach(d => {
-        expect(d.dayOfWeek === 0 || d.dayOfWeek === 6).toBeTruthy();
-      });
+      // Not circular: derive the expectation from the raw Date, never from `isWeekend`,
+      // and check that weekdays are excluded rather than only that weekends qualify.
+      const pure = currentMonth.value.days.filter(d => !d.otherMonth);
+      const expected = pure.filter(d => d.date.getDay() === 0 || d.date.getDay() === 6);
+      expect(expected.length).toBeGreaterThan(0);
+      expect(pure.filter(d => d.isWeekend).map(d => d.id)).toEqual(expected.map(d => d.id));
+      expect(pure.filter(d => d.isWeekend && d.date.getDay() > 0 && d.date.getDay() < 6)).toHaveLength(0);
     });
   });
 
@@ -1153,7 +1158,7 @@ describe('use-monthly-calendar', () => {
       expect(betweenInNextMonth.length).toBeGreaterThan(0);
     });
 
-    it('should mark newly-navigated-to month days as between when inside an existing range', async () => {
+    it('should leave a newly-navigated-to month outside the range unmarked', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { currentMonth, nextMonth, months, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
 
@@ -1169,6 +1174,32 @@ describe('use-monthly-calendar', () => {
       const secondMonth = months.value[months.value.length - 1];
       const betweenInSecondMonth = secondMonth.days.filter(d => d.state.between);
       expect(betweenInSecondMonth).toHaveLength(0);
+    });
+
+    it('should mark newly-navigated-to month days as between when inside an existing range', async () => {
+      const { useMonthlyCalendar } = useCalendar(defaultOptions);
+      const { currentMonth, nextMonth, months, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+
+      // An endpoint in month 1 and an endpoint two months later, so month 2 sits inside
+      // the range and must be painted the moment it is generated — this is the case the
+      // test above was named for but never exercised.
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      listeners.selectRange(enabledDays[0]);
+
+      nextMonth();
+      nextMonth();
+      await nextTick();
+      const lastMonth = months.value[months.value.length - 1];
+      const lastEnabled = lastMonth.days.filter(d => !d.otherMonth);
+      listeners.selectRange(lastEnabled[lastEnabled.length - 1]);
+      await nextTick();
+
+      const middle = months.value.find(mo => mo.days.some(d => d.id.startsWith(
+        `${enabledDays[0].date.getFullYear()}-${String(enabledDays[0].date.getMonth() + 2).padStart(2, '0')}`)));
+      expect(middle).toBeDefined();
+      const betweenInMiddle = middle!.days.filter(d => !d.otherMonth && d.state.between);
+      expect(betweenInMiddle.length).toBeGreaterThan(0);
+      expect(betweenInMiddle).toHaveLength(middle!.days.filter(d => !d.otherMonth).length);
     });
   });
 
@@ -1433,7 +1464,7 @@ describe('use-monthly-calendar', () => {
 
     it('selecting a real month day reflects immediately in the adjacent month padding', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, prevMonth, months, listeners } =
+      const { currentMonth, nextMonth, prevMonth, listeners } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Navigate to April and select April 1 from the real view

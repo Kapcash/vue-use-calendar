@@ -259,7 +259,7 @@ describe('navigation bounds', () => {
         maxDate: new Date(2026, 7, 31),
       });
       const cal = useWeeklyCalendar();
-      const maxWeek = weekIdFromDate(new Date(2026, 7, 31), 0);
+      const maxWeek = weekIdFromDate(new Date(2026, 7, 31), { firstDayOfWeek: 0 });
 
       cal.currentWeekAndYear.year = 2030;
 

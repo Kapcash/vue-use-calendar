@@ -4,7 +4,7 @@ import { useCalendar } from '../lib';
 
 const mockToday = new Date(2026, 5, 15);
 
-describe('the `disabled` option', () => {
+describe('S2-01 — the `disabled` option, including predicates', () => {
   beforeAll(() => {
     vi.setSystemTime(mockToday);
   });
