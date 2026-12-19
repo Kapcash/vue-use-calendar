@@ -51,7 +51,17 @@ interface WeekInfoCarrier {
  * so the caller can fall back.
  */
 export function weekendDaysOfLocale(localeCode: string | undefined): number[] | undefined {
-  if (!localeCode || typeof Intl === 'undefined' || typeof Intl.Locale !== 'function') { return undefined; }
+  if (!localeCode) { return undefined; }
+  // Memoised per code: a locale's weekend does not change at runtime, and constructing an
+  // `Intl.Locale` is not free.
+  if (!weekendCache.has(localeCode)) { weekendCache.set(localeCode, readWeekend(localeCode)); }
+  return weekendCache.get(localeCode);
+}
+
+const weekendCache = new Map<string, number[] | undefined>();
+
+function readWeekend(localeCode: string): number[] | undefined {
+  if (typeof Intl === 'undefined' || typeof Intl.Locale !== 'function') { return undefined; }
 
   try {
     const resolved = new Intl.Locale(localeCode) as unknown as WeekInfoCarrier;
@@ -107,13 +117,14 @@ export function dayAvailability(date: Date, rules: AvailabilityRules): DayAvaila
   if (maxDate && date > maxDate && !isSameDay(date, maxDate)) {
     return { disabled: true, unavailable: false, reason: 'after-max' };
   }
-  if (disabledIds.has(dayIdFromDate(date))) {
+  const id = dayIdFromDate(date);
+  if (disabledIds.has(id)) {
     return { disabled: true, unavailable: false, reason: 'listed' };
   }
   if (disabledFn && disabledFn(date)) {
     return { disabled: true, unavailable: false, reason: 'predicate' };
   }
-  if (unavailableIds?.has(dayIdFromDate(date)) || (unavailableFn && unavailableFn(date))) {
+  if (unavailableIds?.has(id) || (unavailableFn && unavailableFn(date))) {
     // Focusable, so it is not `disabled`, but it cannot be selected either.
     return { disabled: false, unavailable: true, reason: 'unavailable' };
   }
@@ -124,15 +135,4 @@ export function dayAvailability(date: Date, rules: AvailabilityRules): DayAvaila
 export function isDateBlocked(date: Date, rules: AvailabilityRules): boolean {
   const a = dayAvailability(date, rules);
   return a.disabled || a.unavailable;
-}
-
-/** Back-compat shim for the positional signature used across the library. */
-export function isDateDisabled(
-  date: Date,
-  disabledIds: Set<string>,
-  minDate?: Date,
-  maxDate?: Date,
-  disabledFn?: (date: Date) => boolean,
-): boolean {
-  return dayAvailability(date, { disabledIds, minDate, maxDate, disabledFn }).disabled;
 }

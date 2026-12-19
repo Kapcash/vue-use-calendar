@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { ref } from 'vue';
+import { describe, it, expect, vi } from 'vitest';
 import { arSA, enUS, faIR, fr, he } from 'date-fns/locale';
 import { useCalendar } from '../lib';
 import { normalizeGlobalParameters } from '../lib/use-calendar';
+import { weekendDaysOfLocale } from '../lib/utils/date';
 
 /** 2026-05-01 is a Friday, 05-02 Saturday, 05-03 Sunday. */
 function weekendIds (options: Parameters<typeof useCalendar>[0]) {
@@ -48,11 +50,13 @@ describe('S3-06 — weekend days follow the locale, with an explicit override', 
   });
 
   it('weekendDays accepts a getter and stays reactive', () => {
-    let days = [0, 6];
-    const options = normalizeGlobalParameters({ weekendDays: () => days });
+    // Backed by a ref: a getter is reactive only through the reactive state it reads, and the
+    // resolved value is memoised on that basis.
+    const days = ref([0, 6]);
+    const options = normalizeGlobalParameters({ weekendDays: () => days.value });
 
     expect(options.weekendDays).toEqual([0, 6]);
-    days = [5];
+    days.value = [5];
     expect(options.weekendDays).toEqual([5]);
   });
 
@@ -62,5 +66,19 @@ describe('S3-06 — weekend days follow the locale, with an explicit override', 
 
     expect(days.find(d => d.id === '2026-05-01')!.isWeekend).toBe(true);
     expect(days.find(d => d.id === '2026-05-03')!.isWeekend).toBe(false);
+  });
+});
+
+describe('Review — the locale weekend lookup is memoised', () => {
+  it('builds an Intl.Locale once per locale code', () => {
+    const spy = vi.spyOn(Intl, 'Locale');
+    try {
+      weekendDaysOfLocale('he-IL');
+      weekendDaysOfLocale('he-IL');
+      weekendDaysOfLocale('he-IL');
+      expect(spy.mock.calls.filter(([code]) => code === 'he-IL').length).toBeLessThanOrEqual(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

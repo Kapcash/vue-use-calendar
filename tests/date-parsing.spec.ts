@@ -32,7 +32,7 @@ describe('S3-01 — a date-only string means that calendar day, locally', () => 
 
       const options = normalizeGlobalParameters({ disabled: ['2026-05-15'] });
 
-      expect([...options.disabledIds]).toEqual(['2026-05-15']);
+      expect([...options.availabilityRules.disabledIds]).toEqual(['2026-05-15']);
     });
 
     it('a date-only string agrees with the equivalent Date constructor', () => {

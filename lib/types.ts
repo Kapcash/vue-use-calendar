@@ -240,16 +240,9 @@ export interface NormalizedCalendarOptions<T = unknown> {
   initialDate: Date;
   minDate?: Date;
   maxDate?: Date;
-  /** Set of "YYYY-MM-DD" day ID strings for O(1) disabled lookup. */
-  disabledIds: Set<string>;
-  /** Function-based disabled predicate. Called per-day when provided. */
-  disabledFn?: DisabledPredicate;
-  /** Set of "YYYY-MM-DD" day ID strings that are present but not selectable. */
-  unavailableIds: Set<string>;
-  /** Function-based unavailable predicate. Called per-day when provided. */
-  unavailableFn?: DisabledPredicate;
-  /** The six rules above as one memoised object. Day generation reads this once per day,
-   *  so rebuilding it per read showed up directly in month-generation time. */
+  /** `minDate`, `maxDate`, `disabled` and `unavailable` resolved into one memoised object.
+   *  Day generation reads it once per day, so rebuilding it per read showed up directly in
+   *  month-generation time. */
   availabilityRules: AvailabilityRules;
   firstDayOfWeek: FirstDayOfWeek;
   locale?: Locale;

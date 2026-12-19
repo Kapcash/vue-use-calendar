@@ -161,3 +161,24 @@ describe('S6-02 — the between-sync runs once per period, not once per day', ()
     expect(runs).toBeLessThanOrEqual(25);
   });
 });
+
+describe('Review — the meta registry is pruned with the day states', () => {
+  it('re-evaluates meta for a month that was evicted and revisited', () => {
+    const meta = vi.fn((date: Date) => date.getDate());
+    const cal = effectScope().run(() =>
+      useCalendar({ initialDate: new Date(2026, 0, 1), meta }).useMonthlyCalendar())!;
+    const firstOfJanuary = () => cal.gridDays.value.find(d => d.id === '2026-01-01')!.meta;
+
+    expect(firstOfJanuary()).toBe(1);
+    const callsFor = () => meta.mock.calls.filter(([d]) => d.getFullYear() === 2026 && d.getMonth() === 0 && d.getDate() === 1).length;
+    expect(callsFor()).toBe(1);
+
+    // Far enough that January is evicted and its day states pruned.
+    for (let i = 0; i < 30; i++) { cal.nextMonth(); }
+    cal.goToDate(new Date(2026, 0, 1));
+
+    // A bounded registry dropped January's computed, so the revisit evaluates meta afresh.
+    expect(firstOfJanuary()).toBe(1);
+    expect(callsFor()).toBe(2);
+  });
+});

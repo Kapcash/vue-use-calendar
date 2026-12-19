@@ -51,22 +51,22 @@ describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () 
 describe('S6-04 — disabledIds is memoised', () => {
   it('returns the same Set across reads while the option is unchanged', () => {
     const options = normalizeGlobalParameters({ disabled: [d(2026, 0, 10), d(2026, 0, 11)] });
-    const first = options.disabledIds;
-    expect(options.disabledIds).toBe(first);
-    expect(options.disabledIds).toBe(first);
+    const first = options.availabilityRules.disabledIds;
+    expect(options.availabilityRules.disabledIds).toBe(first);
+    expect(options.availabilityRules.disabledIds).toBe(first);
     expect(first.has('2026-01-10')).toBe(true);
   });
 
   it('still rebuilds when the reactive source changes', () => {
     const disabled = ref([d(2026, 0, 10)]);
     const options = normalizeGlobalParameters({ disabled });
-    const first = options.disabledIds;
+    const first = options.availabilityRules.disabledIds;
     expect(first.has('2026-01-10')).toBe(true);
     expect(first.has('2026-01-20')).toBe(false);
 
     disabled.value = [d(2026, 0, 20)];
 
-    const second = options.disabledIds;
+    const second = options.availabilityRules.disabledIds;
     expect(second).not.toBe(first);
     expect(second.has('2026-01-20')).toBe(true);
     expect(second.has('2026-01-10')).toBe(false);

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { computed, ref } from 'vue';
 import { useCalendar } from '../lib';
+import { normalizeGlobalParameters } from '../lib/use-calendar';
 
 const mockToday = new Date(2026, 5, 15);
 
@@ -67,5 +68,39 @@ describe('S2-01 — the `disabled` option, including predicates', () => {
     const days = daysOfJune(() => undefined);
 
     expect(days.every(d => !d.state.disabled)).toBe(true);
+  });
+});
+
+describe('Review — a predicate that is not a predicate is reported', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('warns when a predicate returns neither a boolean nor dates', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const held = new Set(['2026-06-10']);
+    const options = normalizeGlobalParameters({
+      // Returns `true | undefined`: undefined for the probe date, so it cannot be classified.
+      disabled: (date: Date) => held.has(date.toISOString().slice(0, 10)) || undefined,
+    } as Parameters<typeof normalizeGlobalParameters>[0]);
+
+    expect(options.availabilityRules.disabledFn).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`disabled` was given a function'));
+  });
+
+  it('warns for unavailable too, when the probe returns a number', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const options = normalizeGlobalParameters({
+      unavailable: ((date: Date) => date.getDay()) as unknown as (date: Date) => boolean,
+    });
+
+    void options.availabilityRules;
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`unavailable` was given a function that returned number'));
+  });
+
+  it('stays silent for a getter that returns undefined', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const options = normalizeGlobalParameters({ disabled: () => undefined });
+
+    void options.availabilityRules;
+    expect(warn).not.toHaveBeenCalled();
   });
 });

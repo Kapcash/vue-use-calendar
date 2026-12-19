@@ -3,7 +3,7 @@ import { CalendarDay, NormalizedCalendarOptions, SelectionMode, SelectionOptions
 import { createNavigation } from "./navigation";
 import { createSelectionState } from "./selection";
 import { createKeyboardNavigation } from "./keyboard-navigation";
-import { createCalendarDay } from "./calendar-day";
+import { createCalendarDay, pruneMeta } from "./calendar-day";
 import { buildDayAttributes, resolveTabbableDay } from "./day-attrs";
 import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from "../utils/date";
 import { warnDev } from "../utils/validate";
@@ -86,6 +86,7 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
       for (const day of period.days) { live.add(day.id); }
     }
     pruneStates(live, focusedId());
+    pruneMeta(options, id => stateMap.has(id));
   }
 
   const nav = createNavigation<TId, TPeriod>({

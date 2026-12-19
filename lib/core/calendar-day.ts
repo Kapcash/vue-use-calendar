@@ -94,6 +94,20 @@ function metaFor<T>(id: string, date: Date, options: NormalizedCalendarOptions<T
 }
 
 /**
+ * Drop the meta computeds of days that `keep` rejects, so the registry stays bounded like the
+ * day-state registry it shadows. A day object still held elsewhere — by a consumer, or by
+ * another view of the same calendar — keeps its own computed by reference; only a copy created
+ * later gets a fresh one, which resolves to the same value.
+ */
+export function pruneMeta<T>(options: NormalizedCalendarOptions<T>, keep: (id: string) => boolean): void {
+  const registry = metaRegistries.get(options);
+  if (!registry) { return; }
+  for (const id of registry.keys()) {
+    if (!keep(id)) { registry.delete(id); }
+  }
+}
+
+/**
  * Generate consecutive CalendarDay objects from `from` to `to` (inclusive).
  * Never mutates the input dates.
  * Throws if `from > to`.
