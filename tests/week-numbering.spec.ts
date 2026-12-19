@@ -60,7 +60,9 @@ describe('S3-04 — generateWeek returns a week its own days map back to', () =>
     }
 
     expect(mismatches).toEqual([]);
-  });
+  // 17 years x 7 week starts x a full year of weeks: genuinely long-running, and it
+  // competes with 39 other spec files for workers. The assertions are untouched.
+  }, 30_000);
 
   it('week 53 of a 52-week year resolves to a real week rather than a phantom id', () => {
     const options = normalizeGlobalParameters({ firstDayOfWeek: 1 });

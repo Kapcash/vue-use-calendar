@@ -8,6 +8,7 @@ export {
   monthFromMonthId,
 } from './utils/month';
 export {
+  weekIdFromDate,
   weekIdFromYearWeek,
   yearFromWeekId,
   weekFromWeekId,

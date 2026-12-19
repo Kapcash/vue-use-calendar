@@ -1,13 +1,18 @@
-import { computed, getCurrentScope, onScopeDispose, reactive, shallowReactive, watchEffect } from "vue";
+import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from "vue";
 import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
-import { CalendarDay, CalendarDayState, ModeHandlers, NormalizedCalendarOptions, SelectionHandlers, SelectionMode, StateProvider } from "../types";
-import { dayIdFromDate, isDateDisabled } from "../utils/date";
+import { CalendarDay, CalendarDayState, DayAvailability, ModeHandlers, NormalizedCalendarOptions, SelectionHandlers, SelectionMode, SelectionRejection, StateProvider } from "../types";
+import { dayAvailability, dayIdFromDate, isDateBlocked } from "../utils/date";
 import { normalizePositiveInt } from "../utils/validate";
 
 export interface SelectionConstraints {
   minRange?: number;
   maxRange?: number;
   maxSelections?: number;
+  minSelections?: number;
+  preventDeselect?: boolean;
+  readonly?: boolean;
+  allowNonContiguousRanges?: boolean;
+  onReject?: (rejection: SelectionRejection) => void;
 }
 
 /**
@@ -33,7 +38,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   constraints: SelectionConstraints,
   options: NormalizedCalendarOptions<T>,
 ) {
-  const { minRange, maxSelections } = constraints;
+  const { minRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject } = constraints;
   // A maxRange below 1 is not a meaningful configuration: the hover clamp would land on
   // the opposite side of the anchor from the cursor.
   const maxRange = constraints.maxRange === undefined
@@ -51,7 +56,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   function admissibleIds(dates: Date[]): string[] {
     return Array.from(new Set(
       dates
-        .filter(date => !isDateDisabled(date, options.disabledIds, options.minDate, options.maxDate, options.disabledFn))
+        .filter(date => !isDateBlocked(date, options.availabilityRules))
         .map(dayIdFromDate),
     )).slice(0, selectionLimit);
   }
@@ -71,14 +76,16 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
 
   // ── State provider (shared with calendar-day creation) ───────────
 
-  const getOrCreateState: StateProvider = (id: string, disabled: boolean): CalendarDayState => {
+  const getOrCreateState: StateProvider = (id: string, availability: DayAvailability): CalendarDayState => {
     let state = stateMap.get(id);
     if (!state) {
       state = shallowReactive<CalendarDayState>({
         selected: selectedIds.has(id),
         hovered: hoveredIds.has(id),
         between: false,
-        disabled,
+        disabled: availability.disabled,
+        unavailable: availability.unavailable,
+        disabledReason: availability.reason,
         isRangeStart: false,
         isRangeEnd: false,
       });
@@ -272,10 +279,55 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     }
   }
 
+  // ── Refusals ─────────────────────────────────────────────────────
+
+  /** The most recent refusal, so a consumer can surface it without wiring a callback. */
+  const lastRejection = ref<SelectionRejection | null>(null);
+
+  function reject(rejection: SelectionRejection): void {
+    lastRejection.value = rejection;
+    onReject?.(rejection);
+  }
+
+  /** Why this day cannot be selected, or null. `disabled` and `unavailable` are distinct:
+   *  only the first is skipped by keyboard focus. */
+  function blockedReason(day: CalendarDay<T>): 'disabled' | 'unavailable' | null {
+    if (day.state.disabled) { return 'disabled'; }
+    if (day.state.unavailable) { return 'unavailable'; }
+    return null;
+  }
+
+  /** The first blocked day strictly between two ids, or null. Evaluated against the
+   *  calendar's own rules rather than the state map, so days that are not currently
+   *  rendered still count — a range can span months that were never navigated to. */
+  function blockedInside(aId: string, bId: string): string | null {
+    const [lo, hi] = aId < bId ? [aId, bId] : [bId, aId];
+    const start = parseISO(lo);
+    const span = differenceInCalendarDays(parseISO(hi), start);
+    for (let i = 1; i < span; i++) {
+      const date = addDays(start, i);
+      const availability = dayAvailability(date, options.availabilityRules);
+      if (availability.disabled || availability.unavailable) { return dayIdFromDate(date); }
+    }
+    return null;
+  }
+
+  /** Shared guard: refuse the gesture outright and say why. */
+  function refuseGesture(day: CalendarDay<T>): boolean {
+    if (readonly) { reject({ reason: 'readonly', day: day.id }); return true; }
+    const blocked = blockedReason(day);
+    if (blocked) { reject({ reason: blocked, day: day.id }); return true; }
+    return false;
+  }
+
   // ── Listeners ────────────────────────────────────────────────────
 
   function selectSingle(day: CalendarDay<T>) {
-    if (day.state.disabled) { return; }
+    if (refuseGesture(day)) { return; }
+    if (selectedIds.has(day.id) && preventDeselect) {
+      reject({ reason: 'deselect-prevented', day: day.id });
+      return;
+    }
     commit(() => {
       const wasSelected = selectedIds.has(day.id);
       // Deselect all currently selected
@@ -303,7 +355,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   /** The selection half of a range click. Every rejection is a bare `return` here, so the
    *  caller owns the hover reset and it cannot be skipped by one. */
   function applyRangeClick(day: CalendarDay<T>) {
-    if (day.state.disabled) { return; }
+    if (refuseGesture(day)) { return; }
     if (selectedIds.size >= 2) {
       for (const id of selectedIds) {
         setSelected(id, false);
@@ -311,15 +363,28 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
       selectedIds.clear();
     }
     if (selectedIds.has(day.id)) {
+      if (preventDeselect) { reject({ reason: 'deselect-prevented', day: day.id }); return; }
       selectedIds.delete(day.id);
       setSelected(day.id, false);
     } else {
-      // Validate range constraints before accepting second endpoint
+      // Validate the candidate range before accepting the second endpoint.
       if (selectedIds.size === 1) {
         const existingId = selectedIds.values().next().value as string;
         const rangeLength = Math.abs(differenceInCalendarDays(parseISO(day.id), parseISO(existingId))) + 1;
-        if (minRange !== undefined && rangeLength < minRange) { return; }
-        if (maxRange !== undefined && rangeLength > maxRange) { return; }
+        if (minRange !== undefined && rangeLength < minRange) {
+          reject({ reason: 'below-min-range', day: day.id, length: rangeLength, minRange });
+          return;
+        }
+        if (maxRange !== undefined && rangeLength > maxRange) {
+          reject({ reason: 'above-max-range', day: day.id, length: rangeLength, maxRange });
+          return;
+        }
+        if (!allowNonContiguousRanges) {
+          // Only the endpoints were ever checked, so a range could be booked straight
+          // through a day nobody is allowed to have.
+          const blocked = blockedInside(existingId, day.id);
+          if (blocked) { reject({ reason: 'range-blocked', day: day.id, blocked }); return; }
+        }
       }
       selectedIds.add(day.id);
       setSelected(day.id, true);
@@ -327,13 +392,25 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   }
 
   function selectMultiple(day: CalendarDay<T>) {
-    if (day.state.disabled) { return; }
+    if (refuseGesture(day)) { return; }
+    const isSelected = selectedIds.has(day.id);
+    if (isSelected && preventDeselect) {
+      reject({ reason: 'deselect-prevented', day: day.id });
+      return;
+    }
+    if (isSelected && minSelections !== undefined && selectedIds.size <= minSelections) {
+      reject({ reason: 'below-min-selections', day: day.id, minSelections });
+      return;
+    }
+    if (!isSelected && maxSelections !== undefined && selectedIds.size >= maxSelections) {
+      reject({ reason: 'above-max-selections', day: day.id, maxSelections });
+      return;
+    }
     commit(() => {
-      if (selectedIds.has(day.id)) {
+      if (isSelected) {
         selectedIds.delete(day.id);
         setSelected(day.id, false);
       } else {
-        if (maxSelections !== undefined && selectedIds.size >= maxSelections) { return; }
         selectedIds.add(day.id);
         setSelected(day.id, true);
       }
@@ -378,6 +455,37 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     clearHoverStates();
   }
 
+  /** Mode-agnostic selection.
+   *
+   *  `mode` is a type-level generic, so a consumer passing it as a Vue prop — the normal
+   *  case — gets a `listeners` union it cannot call anything on. `select` always exists and
+   *  dispatches at runtime, so a prop-driven component needs no casts. Consumers with a
+   *  literal mode keep the precisely narrowed handlers. */
+  function select(day: CalendarDay<T>) {
+    switch (mode) {
+      case 'single': return selectSingle(day);
+      case 'range': return selectRange(day);
+      case 'multiple': return selectMultiple(day);
+      default: return selectSingle(day);
+    }
+  }
+
+  /** A real DOM event-handler map for one day cell, so `v-on="dayHandlers(day)"` works.
+   *
+   *  The old `listeners` object took a `CalendarDay` rather than an event, so spreading it
+   *  into `v-on` failed to type-check and, forced through, threw as soon as a MouseEvent
+   *  arrived where a day was expected. Hover handlers are attached only where they mean
+   *  something, so a single-select calendar does not pay for them. */
+  function dayHandlers(day: CalendarDay<T>) {
+    const tracksHover = mode === 'range' || mode === undefined;
+    return {
+      onClick: () => select(day),
+      ...(tracksHover
+        ? { onMouseenter: () => hoverRange(day), onMouseleave: () => resetHover() }
+        : {}),
+    };
+  }
+
   // ── Programmatic API ─────────────────────────────────────────────
 
   /** Select `date`. Idempotent: a date that is already selected stays selected.
@@ -397,16 +505,11 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     // own options rather than read out of the stateMap: "not currently cached" is not the same
     // thing as "not disabled". Selecting a far-off date that *is* allowed stays supported —
     // that is the whole point of the programmatic API.
-    if (isDateDisabled(date, options.disabledIds, options.minDate, options.maxDate, options.disabledFn)) { return; }
+    if (isDateBlocked(date, options.availabilityRules)) { return; }
     const id = dayIdFromDate(date);
     const state = stateMap.get(id);
-    const fakeDay: CalendarDay<T> = { id, state: state ?? { selected: false, hovered: false, between: false, disabled: false } } as CalendarDay<T>;
-    switch (mode) {
-      case 'single': return selectSingle(fakeDay);
-      case 'range': return selectRange(fakeDay);
-      case 'multiple': return selectMultiple(fakeDay);
-      default: return selectSingle(fakeDay);
-    }
+    const fakeDay: CalendarDay<T> = { id, state: state ?? { selected: false, hovered: false, between: false, disabled: false, unavailable: false, isRangeStart: false, isRangeEnd: false } } as CalendarDay<T>;
+    select(fakeDay);
   }
 
   /** Replace the whole selection in one commit. Applies the same validation as a click, so
@@ -456,6 +559,8 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   return {
     selectedIds,
     listeners,
+    select,
+    dayHandlers,
     getOrCreateState,
     stateMap,
     selectDate,
@@ -464,6 +569,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     clearSelection,
     isCommitting,
     onSelectionCommit,
+    lastRejection,
     batchStateInserts,
     pruneStates,
     betweenSyncRuns,

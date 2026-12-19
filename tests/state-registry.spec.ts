@@ -8,6 +8,8 @@ import type { MonthId, Month } from '../lib/types';
 
 const d = (y: number, m: number, day: number) => new Date(y, m, day);
 const id = (s: string) => s;
+/** A day with nothing blocking it. */
+const free = { disabled: false, unavailable: false };
 
 beforeAll(() => { vi.setSystemTime(d(2026, 0, 15)); });
 
@@ -54,9 +56,9 @@ describe('S6-01 — the day-state registry is bounded', () => {
 
     for (let day = 1; day <= 28; day++) {
       const p = String(day).padStart(2, '0');
-      sel.getOrCreateState(`2026-01-${p}`, false);
-      sel.getOrCreateState(`2026-02-${p}`, false);
-      sel.getOrCreateState(`2026-03-${p}`, false);
+      sel.getOrCreateState(`2026-01-${p}`, free);
+      sel.getOrCreateState(`2026-02-${p}`, free);
+      sel.getOrCreateState(`2026-03-${p}`, free);
     }
     expect(sel.stateMap.size).toBe(84);
 
@@ -72,8 +74,8 @@ describe('S6-01 — the day-state registry is bounded', () => {
     const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, undefined, {}, options);
 
-    sel.getOrCreateState('2026-01-10', false);
-    sel.getOrCreateState('2026-03-10', false);
+    sel.getOrCreateState('2026-01-10', free);
+    sel.getOrCreateState('2026-03-10', free);
     sel.selectDate(d(2026, 0, 10));
 
     sel.pruneStates(new Set(['2026-03-10']));
@@ -85,12 +87,12 @@ describe('S6-01 — the day-state registry is bounded', () => {
   it('never prunes a hovered day', () => {
     const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, 'range', {}, options);
-    sel.getOrCreateState('2026-01-10', false);
-    sel.getOrCreateState('2026-01-15', false);
-    sel.getOrCreateState('2026-03-01', false);
+    sel.getOrCreateState('2026-01-10', free);
+    sel.getOrCreateState('2026-01-15', free);
+    sel.getOrCreateState('2026-03-01', free);
 
     sel.selectDate(d(2026, 0, 10));
-    sel.listeners.hoverRange!({ id: '2026-01-15', state: sel.getOrCreateState('2026-01-15', false) } as never);
+    sel.listeners.hoverRange!({ id: '2026-01-15', state: sel.getOrCreateState('2026-01-15', free) } as never);
     expect(sel.stateMap.get('2026-01-15')!.hovered).toBe(true);
 
     sel.pruneStates(new Set(['2026-03-01']));
@@ -137,15 +139,15 @@ describe('S6-02 — the between-sync runs once per period, not once per day', ()
     const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, 'range', {}, options);
 
-    sel.getOrCreateState('2026-01-01', false);
-    sel.getOrCreateState('2026-03-01', false);
+    sel.getOrCreateState('2026-01-01', free);
+    sel.getOrCreateState('2026-03-01', free);
     sel.selectDate(d(2026, 0, 1));
     sel.selectDate(d(2026, 2, 1));
 
     const before = sel.betweenSyncRuns.value;
     sel.batchStateInserts(() => {
       for (let day = 1; day <= 28; day++) {
-        sel.getOrCreateState(`2026-02-${String(day).padStart(2, '0')}`, false);
+        sel.getOrCreateState(`2026-02-${String(day).padStart(2, '0')}`, free);
       }
     });
 
@@ -155,7 +157,7 @@ describe('S6-02 — the between-sync runs once per period, not once per day', ()
 
   it('navigating N periods with an open range syncs O(N) times, not O(N x days)', () => {
     const { sel, nav, options } = wireMonthly({ startOn: d(2026, 0, 1) });
-    sel.getOrCreateState('2026-01-05', false);
+    sel.getOrCreateState('2026-01-05', free);
     sel.selectDate(d(2026, 0, 5));
     sel.selectDate(d(2027, 0, 5));
     void options;

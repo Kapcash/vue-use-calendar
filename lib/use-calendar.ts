@@ -1,4 +1,4 @@
-import { CalendarOptions, CalendarComposables, NormalizedCalendarOptions, FirstDayOfWeek, DateInput, DisabledPredicate } from './types';
+import { CalendarOptions, CalendarComposables, NormalizedCalendarOptions, FirstDayOfWeek, DateInput, DisabledPredicate, TextDirection } from './types';
 import { useWeekdays } from "./composables/use-weekdays";
 import { monthlyCalendar } from "./composables/use-monthly-calendar";
 import { weeklyCalendar } from "./composables/use-weekly-calendar";
@@ -34,8 +34,25 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
   const disabledIds = computed(() => new Set(
     disabled.value.dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'disabled')))) ?? [],
   ));
+  const unavailable = computed(() => resolveDisabled(opts.unavailable));
+  const unavailableIds = computed(() => new Set(
+    unavailable.value.dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'unavailable')))) ?? [],
+  ));
+
+  // One object per distinct rule set, so the hot path allocates nothing per day.
+  const availabilityRules = computed(() => ({
+    disabledIds: disabledIds.value,
+    minDate: toValue(opts.minDate) ? startOfDay(toValidDate(toValue(opts.minDate)!, 'minDate')) : undefined,
+    maxDate: toValue(opts.maxDate) ? startOfDay(toValidDate(toValue(opts.maxDate)!, 'maxDate')) : undefined,
+    disabledFn: disabled.value.predicate,
+    unavailableIds: unavailableIds.value,
+    unavailableFn: unavailable.value.predicate,
+  }));
 
   return {
+    get availabilityRules() {
+      return availabilityRules.value;
+    },
     get today(): Date {
       // The one place the library reads the clock. Injecting it is what lets a server and a
       // client agree on which day is today, rather than each asking their own host.
@@ -62,6 +79,12 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
     get disabledFn(): DisabledPredicate | undefined {
       return disabled.value.predicate;
     },
+    get unavailableIds(): Set<string> {
+      return unavailableIds.value;
+    },
+    get unavailableFn(): DisabledPredicate | undefined {
+      return unavailable.value.predicate;
+    },
     get firstDayOfWeek(): FirstDayOfWeek {
       // `??`, so an explicit 0 is a choice rather than an omission. Falling back to the
       // locale's own week start: passing a locale and getting a Sunday-first French
@@ -83,6 +106,9 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return toValue(opts.weekendDays)
         ?? weekendDaysOfLocale(toValue(opts.locale)?.code)
         ?? DEFAULT_WEEKEND_DAYS;
+    },
+    get direction(): TextDirection {
+      return toValue(opts.direction) ?? 'ltr';
     },
     get meta(): (date: Date) => T {
       return opts.meta ?? ((() => undefined) as unknown as (date: Date) => T);

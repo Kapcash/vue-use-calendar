@@ -1,5 +1,5 @@
 import { format, isToday as dateFnsIsToday, isSameDay } from "date-fns";
-import { DateInput } from "../types";
+import { DateInput, DisabledPredicate } from "../types";
 
 /** A bare calendar date with no time and no zone: "YYYY-MM-DD". */
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,8 +78,64 @@ export function checkIsWeekend(date: Date, weekendDays: number[] = DEFAULT_WEEKE
   return weekendDays.includes(date.getDay());
 }
 
-/** Check if a date is disabled by the disabled set, disabledFn, minDate, or maxDate.
- *  `disabledIds` is a Set of "YYYY-MM-DD" strings for O(1) lookup. */
+/** Why a day cannot be selected. `unavailable` differs from the rest: such a day stays
+ *  focusable so a screen-reader user can reach it and be told why. */
+export type DisabledReason = 'before-min' | 'after-max' | 'listed' | 'predicate' | 'unavailable';
+
+export interface DayAvailability {
+  /** Out of bounds or explicitly disabled. Not selectable, and skipped by keyboard focus. */
+  disabled: boolean;
+  /** Present but not selectable — a booked date. Focusable, and announced as such. */
+  unavailable: boolean;
+  /** Which rule applied, or undefined when the day is selectable. */
+  reason?: DisabledReason;
+}
+
+export interface AvailabilityRules {
+  disabledIds: Set<string>;
+  minDate?: Date;
+  maxDate?: Date;
+  disabledFn?: DisabledPredicate;
+  unavailableIds?: Set<string>;
+  unavailableFn?: DisabledPredicate;
+}
+
+/**
+ * Classify a day against the calendar's rules.
+ *
+ * The reason was previously computed and thrown away, so a consumer could never tell a date
+ * outside the allowed window from one that is merely booked — and the two need different
+ * treatment both in the UI and for ARIA.
+ */
+export function dayAvailability(date: Date, rules: AvailabilityRules): DayAvailability {
+  const { disabledIds, minDate, maxDate, disabledFn, unavailableIds, unavailableFn } = rules;
+
+  if (minDate && date < minDate && !isSameDay(date, minDate)) {
+    return { disabled: true, unavailable: false, reason: 'before-min' };
+  }
+  if (maxDate && date > maxDate && !isSameDay(date, maxDate)) {
+    return { disabled: true, unavailable: false, reason: 'after-max' };
+  }
+  if (disabledIds.has(dayIdFromDate(date))) {
+    return { disabled: true, unavailable: false, reason: 'listed' };
+  }
+  if (disabledFn && disabledFn(date)) {
+    return { disabled: true, unavailable: false, reason: 'predicate' };
+  }
+  if (unavailableIds?.has(dayIdFromDate(date)) || (unavailableFn && unavailableFn(date))) {
+    // Focusable, so it is not `disabled`, but it cannot be selected either.
+    return { disabled: false, unavailable: true, reason: 'unavailable' };
+  }
+  return { disabled: false, unavailable: false };
+}
+
+/** True when a day cannot be selected at all, for either reason. */
+export function isDateBlocked(date: Date, rules: AvailabilityRules): boolean {
+  const a = dayAvailability(date, rules);
+  return a.disabled || a.unavailable;
+}
+
+/** Back-compat shim for the positional signature used across the library. */
 export function isDateDisabled(
   date: Date,
   disabledIds: Set<string>,
@@ -87,14 +143,5 @@ export function isDateDisabled(
   maxDate?: Date,
   disabledFn?: (date: Date) => boolean,
 ): boolean {
-  if (minDate && date < minDate && !isSameDay(date, minDate)) {
-    return true;
-  }
-  if (maxDate && date > maxDate && !isSameDay(date, maxDate)) {
-    return true;
-  }
-  if (disabledFn && disabledFn(date)) {
-    return true;
-  }
-  return disabledIds.has(dayIdFromDate(date));
+  return dayAvailability(date, { disabledIds, minDate, maxDate, disabledFn }).disabled;
 }

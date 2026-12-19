@@ -5,16 +5,17 @@ import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
 import { createCalendarDay } from "../core/calendar-day";
+import { buildDayAttributes, resolveTabbableDay } from "../core/day-attrs";
+import { addMonths, format } from "date-fns";
 import { warnDev } from "../utils/validate";
-import { dayIdFromDate, parseDateInput } from "../utils/date";
-import { isDateDisabled } from "../utils/date";
+import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from "../utils/date";
 
 export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useMonthlyCalendar<
     M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
   >(opts: MonthlyOptions<M, T, MV> = {}): MonthlyCalendarComposable<T, M> {
-    const { fullWeeks = true, mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts;
+    const { fullWeeks = true, fixedWeeks = false, mode, count = 1, step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject, onSelect, modelValue } = opts;
 
     // Every effect below is owned by the ambient scope, which is what stops them. With no
     // scope — module scope, a plain store singleton, an async callback — nothing can, and the
@@ -48,10 +49,10 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     const cacheSize = () => Math.max(13, count + 10);
 
     // Create selection state — getOrCreateState is needed by generateMonth
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
+    const { selectedIds, listeners, select, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode,
-      { minRange, maxRange, maxSelections },
+      { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
       globalOptions,
     );
 
@@ -79,7 +80,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       startMonthId(),
       // Batched: generating a month inserts ~42 days, and an unbatched insert re-ran the
       // between-sync over the whole registry once per day.
-      (id) => batchStateInserts(() => generateMonth(id, globalOptions, fullWeeks, getOrCreateState)),
+      (id) => batchStateInserts(() => generateMonth(id, globalOptions, fullWeeks, getOrCreateState, fixedWeeks)),
       false,
       minMonthId,
       maxMonthId,
@@ -155,12 +156,14 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     // Keep disabled states in sync for already-cached days when reactive options change.
     // Iterating days.value also tracks nav cache changes so newly-navigated days are covered.
     watchEffect(() => {
-      const disabledIds = globalOptions.disabledIds;
-      const minDate = globalOptions.minDate;
-      const maxDate = globalOptions.maxDate;
-      const disabledFn = globalOptions.disabledFn;
+      // Re-classify cached days when a reactive option changes. Reads every rule up front so
+      // the effect tracks all of them, not just whichever branch happens to run first.
+      const rules = globalOptions.availabilityRules;
       for (const day of days.value) {
-        day.state.disabled = isDateDisabled(day.date, disabledIds, minDate, maxDate, disabledFn);
+        const availability = dayAvailability(day.date, rules);
+        day.state.disabled = availability.disabled;
+        day.state.unavailable = availability.unavailable;
+        day.state.disabledReason = availability.reason;
       }
     });
 
@@ -271,19 +274,50 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       nav.prev();
     }
 
+    /** Move the calendar so `date` is in view. Clamped to `minDate`/`maxDate` by `jumpTo`,
+     *  so this is not a second, unbounded way past the bounds. */
+    function goToDate(date: Date) {
+      nav.jumpTo(monthIdFromDate(toValidDate(date, 'goToDate')) as MonthId);
+    }
+
+    function goToToday() {
+      goToDate(globalOptions.today);
+    }
+
     // Keyboard navigation
-    const { focusedDayId, moveFocus, focusToday, selectFocused } = createKeyboardNavigation({
+    const { focusedDayId, moveFocus, focusToday, selectFocused, onKeydown } = createKeyboardNavigation({
       stateMap,
+      rules: () => globalOptions.availabilityRules,
       // Keyboard selection is the keyboard equivalent of a click, so it toggles as a click does.
       selectDate: toggleDate,
-      navigateNext: () => nav.next(),
-      navigatePrev: () => nav.prev(),
+      goToDate,
+      shiftPeriod: (date, delta) => addMonths(date, delta),
       getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(m => m.days.filter(d => !d.otherMonth).map(d => d.id)),
+      today: () => globalOptions.today,
+      firstDayOfWeek: () => globalOptions.firstDayOfWeek,
+      direction: () => globalOptions.direction,
     });
 
     // The focused day keeps its state even when its month is evicted, so arrowing back to it
     // does not land on a day whose state has been recreated from scratch.
     focusedId = () => focusedDayId.value;
+
+    // Exactly one cell in the grid is tabbable; the rest are reachable only by arrow key.
+    const tabbableDayId = computed(() => resolveTabbableDay(
+      nav.visiblePeriods.value.flatMap(mo => mo.days), focusedDayId.value));
+
+    function dayAttrs(day: CalendarDay<T>) {
+      return buildDayAttributes(day, focusedDayId.value, tabbableDayId.value);
+    }
+
+    /** "June 2026", or "June 2026 to August 2026" for a multi-month window. */
+    const gridLabel = computed(() => {
+      const visible = nav.visiblePeriods.value;
+      if (visible.length === 0) { return ''; }
+      const label = (mo: Month<T>) => format(new Date(mo.year, mo.month, 1), 'LLLL yyyy', { locale: globalOptions.locale });
+      const first = label(visible[0]);
+      return visible.length === 1 ? first : `${first} – ${label(visible[visible.length - 1])}`;
+    });
 
     return {
       currentMonth: nav.currentPeriod,
@@ -297,7 +331,20 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       prevMonth,
       nextMonthEnabled: nav.nextEnabled,
       prevMonthEnabled: nav.prevEnabled,
+      // Period-neutral aliases, so one navigation component can drive either composable.
+      next: nextMonth,
+      prev: prevMonth,
+      nextEnabled: nav.nextEnabled,
+      prevEnabled: nav.prevEnabled,
+      goToDate,
+      goToToday,
+      firstDayOfWeek: computed(() => globalOptions.firstDayOfWeek),
+      dayAttrs,
+      gridLabel,
       listeners,
+      select,
+      dayHandlers,
+      lastRejection,
       selectDate,
       toggleDate,
       clearSelection,
@@ -305,6 +352,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       moveFocus,
       focusToday,
       selectFocused,
+      onKeydown,
     };
   };
 }

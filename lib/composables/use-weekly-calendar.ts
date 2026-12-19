@@ -4,9 +4,10 @@ import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
 import { createCalendarDay } from "../core/calendar-day";
-import { addWeeks, differenceInCalendarWeeks, startOfWeekYear } from "date-fns";
+import { buildDayAttributes, resolveTabbableDay } from "../core/day-attrs";
+import { addWeeks, differenceInCalendarWeeks, format, startOfWeekYear } from "date-fns";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions } from "../utils/week";
-import { dayIdFromDate, isDateDisabled, parseDateInput } from "../utils/date";
+import { dayIdFromDate, dayAvailability, parseDateInput, toValidDate } from "../utils/date";
 import { clampInt, warnDev } from "../utils/validate";
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
@@ -14,7 +15,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
   >(opts?: WeeklyOptions<M, T, MV>): WeeklyCalendarComposable<T, M> {
-    const { mode, count = 1, step = 1, minRange, maxRange, maxSelections, onSelect, modelValue } = opts ?? {};
+    const { mode, count = 1, step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject, onSelect, modelValue } = opts ?? {};
 
     // Every effect below is owned by the ambient scope, which is what stops them. With no
     // scope — module scope, a plain store singleton, an async callback — nothing can, and the
@@ -42,10 +43,10 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       : undefined;
 
     // Create selection state — getOrCreateState is needed by generateWeek
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
+    const { selectedIds, listeners, select, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode as M,
-      { minRange, maxRange, maxSelections },
+      { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
       globalOptions,
     );
 
@@ -152,6 +153,15 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       nav.resetCache(anchor ? weekIdFromDate(anchor, globalOptions) : undefined);
     });
 
+    /** Move the calendar so `date` is in view. Clamped to the configured bounds. */
+    function goToDate(date: Date) {
+      nav.jumpTo(weekIdFromDate(toValidDate(date, 'goToDate'), globalOptions));
+    }
+
+    function goToToday() {
+      goToDate(globalOptions.today);
+    }
+
     const weeks = computed(() => nav.allPeriods.value);
 
     const days = computed(() => {
@@ -160,12 +170,14 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
 
     // Keep disabled states in sync for already-cached days when reactive options change.
     watchEffect(() => {
-      const disabledIds = globalOptions.disabledIds;
-      const minDate = globalOptions.minDate;
-      const maxDate = globalOptions.maxDate;
-      const disabledFn = globalOptions.disabledFn;
+      // Re-classify cached days when a reactive option changes. Reads every rule up front so
+      // the effect tracks all of them, not just whichever branch happens to run first.
+      const rules = globalOptions.availabilityRules;
       for (const day of days.value) {
-        day.state.disabled = isDateDisabled(day.date, disabledIds, minDate, maxDate, disabledFn);
+        const availability = dayAvailability(day.date, rules);
+        day.state.disabled = availability.disabled;
+        day.state.unavailable = availability.unavailable;
+        day.state.disabledReason = availability.reason;
       }
     });
 
@@ -265,17 +277,41 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     });
 
     // Keyboard navigation
-    const { focusedDayId, moveFocus, focusToday, selectFocused } = createKeyboardNavigation({
+    const { focusedDayId, moveFocus, focusToday, selectFocused, onKeydown } = createKeyboardNavigation({
       stateMap,
+      rules: () => globalOptions.availabilityRules,
       // Keyboard selection is the keyboard equivalent of a click, so it toggles as a click does.
       selectDate: toggleDate,
-      navigateNext: () => nav.next(),
-      navigatePrev: () => nav.prev(),
+      goToDate,
+      shiftPeriod: (date, delta) => addWeeks(date, delta),
       getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(w => w.days.map(d => d.id)),
+      today: () => globalOptions.today,
+      firstDayOfWeek: () => globalOptions.firstDayOfWeek,
+      direction: () => globalOptions.direction,
     });
 
     // The focused day keeps its state even when its week is evicted.
     focusedId = () => focusedDayId.value;
+
+    const tabbableDayId = computed(() => resolveTabbableDay(
+      nav.visiblePeriods.value.flatMap(wk => wk.days), focusedDayId.value));
+
+    function dayAttrs(day: CalendarDay<T>) {
+      return buildDayAttributes(day, focusedDayId.value, tabbableDayId.value);
+    }
+
+    /** "8 – 14 June 2026": the span, which is what a live region should announce for a
+     *  week view. A bare week number tells a screen-reader user almost nothing. */
+    const gridLabel = computed(() => {
+      const visible = nav.visiblePeriods.value;
+      if (visible.length === 0) { return ''; }
+      const first = visible[0].days[0]?.date;
+      const lastWeek = visible[visible.length - 1];
+      const last = lastWeek.days[lastWeek.days.length - 1]?.date;
+      if (!first || !last) { return ''; }
+      const opts = { locale: globalOptions.locale };
+      return `${format(first, 'd MMM', opts)} – ${format(last, 'd MMM yyyy', opts)}`;
+    });
 
     return {
       currentWeek: nav.currentPeriod,
@@ -288,7 +324,20 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       prevWeek: () => { nav.prev(); },
       nextWeekEnabled: nav.nextEnabled,
       prevWeekEnabled: nav.prevEnabled,
+      // Period-neutral aliases, matching the monthly composable.
+      next: () => { nav.next(); },
+      prev: () => { nav.prev(); },
+      nextEnabled: nav.nextEnabled,
+      prevEnabled: nav.prevEnabled,
+      goToDate,
+      goToToday,
+      firstDayOfWeek: computed(() => globalOptions.firstDayOfWeek),
+      dayAttrs,
+      gridLabel,
       listeners,
+      select,
+      dayHandlers,
+      lastRejection,
       selectDate,
       toggleDate,
       clearSelection,
@@ -296,6 +345,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       moveFocus,
       focusToday,
       selectFocused,
+      onKeydown,
     };
   };
 }

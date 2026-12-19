@@ -1,7 +1,7 @@
 import { computed, shallowReactive, ComputedRef } from "vue";
 import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "date-fns";
-import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider, SelectionMode } from "../types";
-import { dayIdFromDate, checkIsToday, checkIsWeekend, isDateDisabled } from "../utils/date";
+import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from "../types";
+import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from "../utils/date";
 
 /**
  * Create a single CalendarDay object with reactive state.
@@ -20,15 +20,17 @@ export function createCalendarDay<T>(
   const d = startOfDay(date);
   const id = dayIdFromDate(d);
   const otherMonth = overrides?.otherMonth ?? false;
-  const disabled = overrides?.disabled ?? isDateDisabled(d, options.disabledIds, options.minDate, options.maxDate, options.disabledFn);
+  const availability = availabilityOf(d, options, overrides?.disabled);
 
   const state: CalendarDayState = stateProvider
-    ? stateProvider(id, disabled)
+    ? stateProvider(id, availability)
     : shallowReactive({
       selected: false,
       hovered: false,
       between: false,
-      disabled,
+      disabled: availability.disabled,
+      unavailable: availability.unavailable,
+      disabledReason: availability.reason,
       isRangeStart: false,
       isRangeEnd: false,
     });
@@ -47,6 +49,19 @@ export function createCalendarDay<T>(
   };
 
   return day;
+}
+
+/** Classify a day, honouring an explicit `disabled` override from the generator. */
+export function availabilityOf<T>(
+  date: Date,
+  options: NormalizedCalendarOptions<T>,
+  forceDisabled?: boolean,
+) {
+  const availability = dayAvailability(date, options.availabilityRules);
+  if (forceDisabled && !availability.disabled) {
+    return { disabled: true, unavailable: availability.unavailable, reason: availability.reason ?? 'listed' as const };
+  }
+  return availability;
 }
 
 /**

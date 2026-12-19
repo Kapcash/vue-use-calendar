@@ -71,7 +71,7 @@ export function generateWeek<T>(
   return {
     id,
     weekNumber,
-    month: days[0].date.getMonth(),
+    startMonth: days[0].date.getMonth(),
     // The week-year, matching the id and `currentWeekAndYear.year`. The calendar year of
     // day 0 disagrees with both across a New Year boundary.
     year: yearFromWeekId(id),
