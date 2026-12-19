@@ -26,7 +26,8 @@ lib/                        # Published source
   core/
     calendar-day.ts         # createCalendarDay<T>(), generateConsecutiveDays<T>(), availabilityOf()
     selection.ts            # createSelectionState<T, M>() — selection, hover, range, rejections
-    navigation.ts           # createNavigation<TId, TPeriod>() — lazy cache + LRU eviction
+    navigation.ts           # createNavigation<TId, TPeriod>({ … }) — lazy cache + LRU eviction
+    period-calendar.ts      # createPeriodCalendar() — everything monthly and weekly share
     keyboard-navigation.ts  # createKeyboardNavigation() — the APG grid model
     day-attrs.ts            # buildDayAttributes(), resolveTabbableDay()
   composables/
@@ -165,6 +166,8 @@ Two invariants worth preserving:
   `computed`.
 - Sub-composable constructors (`monthlyCalendar`, `weeklyCalendar`) are higher-order: they take
   the normalised global options and return the `useX` function.
+  Shared behaviour (selection wiring, `modelValue`, `onSelect`, keyboard, `dayAttrs`, pruning)
+  lives in `createPeriodCalendar()`; a composable adds only its period-specific parts.
 - New public types go in `lib/types.ts` **and** in the explicit export list in `lib/index.ts`.
   `tests/public-api.spec.ts` will fail if the runtime surface drifts.
 
