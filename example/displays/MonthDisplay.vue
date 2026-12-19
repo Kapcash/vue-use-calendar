@@ -16,7 +16,10 @@
           <span class="selection-arrow">→</span>
           <span class="chip">{{ formatDate(selectedDates[selectedDates.length - 1].date) }}</span>
         </template>
-        <span v-else class="hint">Pick end date</span>
+        <span
+          v-else
+          class="hint"
+        >Pick end date</span>
       </template>
       <template v-else-if="props.mode === 'multiple'">
         <span class="chip">{{ selectedDates.length }} date{{ selectedDates.length !== 1 ? 's' : '' }} selected</span>
@@ -26,11 +29,19 @@
     <!-- List mode: all months stacked (date picker style) -->
     <template v-if="props.listAll">
       <div class="weekday-row">
-        <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+        <span
+          v-for="wd in weekdays"
+          :key="wd.dayOfWeek"
+          class="weekday"
+        >{{ wd.label }}</span>
       </div>
-      <div v-for="month in months" :key="month.id" class="month-block">
+      <div
+        v-for="month in months"
+        :key="month.id"
+        class="month-block"
+      >
         <div class="month-block-title">
-          {{ monthNames[month.month] }} {{ month.year }}
+          {{ monthNames[month.month].label }} {{ month.year }}
         </div>
         <div class="calendar-grid">
           <CalendarCell
@@ -49,20 +60,54 @@
     <!-- Single-month navigation mode -->
     <template v-else>
       <div class="calendar-nav">
-        <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
+        <button
+          class="nav-btn"
+          :disabled="!prevMonthEnabled"
+          @click="prevMonth"
+        >
+          ‹
+        </button>
         <div class="nav-center">
-          <select v-model.number="currentMonthAndYear.month" class="nav-select">
-            <option v-for="(name, i) in monthNames" :key="i" :value="i">{{ name }}</option>
+          <select
+            v-model.number="currentMonthAndYear.month"
+            class="nav-select"
+          >
+            <option
+              v-for="(name, i) in monthNames"
+              :key="i"
+              :value="i"
+            >
+              {{ name.label }}
+            </option>
           </select>
-          <select v-model.number="currentMonthAndYear.year" class="nav-select">
-            <option v-for="y in yearRange" :key="y" :value="y">{{ y }}</option>
+          <select
+            v-model.number="currentMonthAndYear.year"
+            class="nav-select"
+          >
+            <option
+              v-for="y in yearRange"
+              :key="y"
+              :value="y"
+            >
+              {{ y }}
+            </option>
           </select>
         </div>
-        <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+        <button
+          class="nav-btn"
+          :disabled="!nextMonthEnabled"
+          @click="nextMonth"
+        >
+          ›
+        </button>
       </div>
 
       <div class="weekday-row">
-        <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+        <span
+          v-for="wd in weekdays"
+          :key="wd.dayOfWeek"
+          class="weekday"
+        >{{ wd.label }}</span>
       </div>
 
       <div class="calendar-grid">
@@ -77,7 +122,12 @@
         />
       </div>
 
-      <button class="today-btn" @click="goToToday">Today</button>
+      <button
+        class="today-btn"
+        @click="goToToday"
+      >
+        Today
+      </button>
     </template>
   </div>
 </template>
@@ -86,9 +136,9 @@
 import { computed } from 'vue';
 import { format } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek, SelectionMode, CalendarDay } from '../../lib/types';
+import type { FirstDayOfWeek, SelectionMode, CalendarDay } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;
@@ -103,15 +153,15 @@ const props = defineProps<{
   listAll: boolean;
 }>();
 
-// No mode generic: `select` dispatches at runtime, whatever the mode prop holds.
-// The mode prop controls which listener is called at runtime.
+// No mode generic: `select` dispatches at runtime on the mode passed below.
+// The page remounts this component when the mode changes, so a plain value is enough.
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  minDate: props.minDate,
-  maxDate: props.maxDate,
-  disabled: props.disabled,
-  firstDayOfWeek: props.firstDayOfWeek,
-  locale: props.locale,
-  preSelection: props.preSelection,
+  minDate: () => props.minDate,
+  maxDate: () => props.maxDate,
+  disabled: () => props.disabled,
+  firstDayOfWeek: () => props.firstDayOfWeek,
+  locale: () => props.locale,
+  preSelection: () => props.preSelection,
 });
 
 const {
@@ -125,6 +175,7 @@ const {
   select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
+  mode: props.mode,
   infinite: props.infinite,
   fullWeeks: props.fullWeeks,
 });

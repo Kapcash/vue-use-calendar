@@ -3,7 +3,9 @@
     <!-- Main calendar area -->
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">Date Picker</h2>
+        <h2 class="example-title">
+          Date Picker
+        </h2>
         <p class="example-desc">
           Single-selection calendar with min/max date range. Shows all months between bounds.
         </p>
@@ -32,11 +34,19 @@
         <label class="control-label">First day of week</label>
         <div class="radio-group">
           <label class="radio-label">
-            <input type="radio" v-model.number="firstDayOfWeek" :value="0" />
+            <input
+              v-model.number="firstDayOfWeek"
+              type="radio"
+              :value="0"
+            >
             Sunday
           </label>
           <label class="radio-label">
-            <input type="radio" v-model.number="firstDayOfWeek" :value="1" />
+            <input
+              v-model.number="firstDayOfWeek"
+              type="radio"
+              :value="1"
+            >
             Monday
           </label>
         </div>
@@ -45,8 +55,15 @@
       <!-- Locale -->
       <div class="control-group">
         <label class="control-label">Locale</label>
-        <select v-model="localeKey" class="control-select">
-          <option v-for="opt in LOCALE_OPTIONS" :key="opt.key" :value="opt.key">
+        <select
+          v-model="localeKey"
+          class="control-select"
+        >
+          <option
+            v-for="opt in LOCALE_OPTIONS"
+            :key="opt.key"
+            :value="opt.key"
+          >
             {{ opt.label }}
           </option>
         </select>
@@ -55,20 +72,32 @@
       <!-- Min date -->
       <div class="control-group">
         <label class="control-label">Min date</label>
-        <input type="date" v-model="minDateStr" class="control-input" />
+        <input
+          v-model="minDateStr"
+          type="date"
+          class="control-input"
+        >
       </div>
 
       <!-- Max date -->
       <div class="control-group">
         <label class="control-label">Max date</label>
-        <input type="date" v-model="maxDateStr" class="control-input" />
+        <input
+          v-model="maxDateStr"
+          type="date"
+          class="control-input"
+        >
       </div>
 
       <!-- Full weeks -->
       <div class="control-group">
         <label class="control-label">Full weeks</label>
         <label class="toggle-label">
-          <input type="checkbox" v-model="fullWeeks" class="control-checkbox" />
+          <input
+            v-model="fullWeeks"
+            type="checkbox"
+            class="control-checkbox"
+          >
           <span>Show padding days from adjacent months</span>
         </label>
       </div>
@@ -83,13 +112,33 @@
             class="disabled-item"
           >
             <span>{{ d }}</span>
-            <button class="remove-btn" @click="removeDisabled(i)">×</button>
+            <button
+              class="remove-btn"
+              @click="removeDisabled(i)"
+            >
+              ×
+            </button>
           </div>
-          <p v-if="disabledDateStrs.length === 0" class="empty-hint">None</p>
+          <p
+            v-if="disabledDateStrs.length === 0"
+            class="empty-hint"
+          >
+            None
+          </p>
         </div>
         <div class="add-disabled">
-          <input type="date" v-model="newDisabledStr" class="control-input" />
-          <button class="add-btn" :disabled="!newDisabledStr || disabledDateStrs.includes(newDisabledStr)" @click="addDisabled">Add</button>
+          <input
+            v-model="newDisabledStr"
+            type="date"
+            class="control-input"
+          >
+          <button
+            class="add-btn"
+            :disabled="!newDisabledStr || disabledDateStrs.includes(newDisabledStr)"
+            @click="addDisabled"
+          >
+            Add
+          </button>
         </div>
       </div>
     </ControlPanel>
@@ -101,7 +150,7 @@ import { ref, computed } from 'vue';
 import { addMonths } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
 import type { Locale } from 'date-fns';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import MonthDisplay from '../displays/MonthDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
@@ -140,9 +189,9 @@ const maxDateObj = computed(() => maxDateStr.value ? new Date(maxDateStr.value +
 const disabledDates = computed(() => disabledDateStrs.value.map(s => new Date(s + 'T00:00:00')));
 
 // ── Remount key: changes whenever any option changes ─────────────────
-const reinitKey = computed(() =>
-  [firstDayOfWeek.value, localeKey.value, minDateStr.value, maxDateStr.value, fullWeeks.value, disabledDateStrs.value.join(',')].join('|')
-);
+// Only the sub-composable options remain: those are read once at setup by design.
+// Everything global is passed as a getter and updates in place.
+const reinitKey = computed(() => [fullWeeks.value].join('|'));
 
 // ── Disabled dates management ────────────────────────────────────────
 function addDisabled() {

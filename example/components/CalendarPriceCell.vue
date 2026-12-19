@@ -6,7 +6,7 @@
         'cell--other-month': day.isPadding,
         'cell--selected': day.state.selected,
         'cell--hovered': day.state.hovered,
-        'cell--between': day.state.inRange,
+        'cell--inRange': day.state.inRange,
         'cell--today': day.isToday,
         'cell--has-price': day.meta?.price,
       }"
@@ -26,10 +26,10 @@
 
 <script setup lang="ts">
 import { PropType } from 'vue';
-import { CalendarDay } from '../../lib/types';
+import { CalendarDay } from 'vue-use-calendar';
 import { PriceMeta } from './CustomDate';
 
-const props = defineProps({
+defineProps({
   day: { type: Object as PropType<CalendarDay<PriceMeta>>, required: true },
 });
 

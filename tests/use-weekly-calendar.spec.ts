@@ -215,6 +215,8 @@ describe('use-weekly-calendar', () => {
       const { currentWeekAndYear, weeks } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const before = weeks.value.length;
+      // The self-assignment is the test: writing the current value must not rebuild the cache.
+      // eslint-disable-next-line no-self-assign
       currentWeekAndYear.weekNumber = currentWeekAndYear.weekNumber;
       await nextTick();
 

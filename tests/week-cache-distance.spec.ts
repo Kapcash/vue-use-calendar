@@ -89,4 +89,4 @@ describe('S3-07 — the weekly composable uses the week distance', () => {
     const cached = cal.weeks.value.map(w => w.id);
     expect(cached).toContain(december);
   });
-})
+});

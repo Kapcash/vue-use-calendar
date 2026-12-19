@@ -2,7 +2,9 @@
   <div class="example-layout">
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">Keyboard Navigation</h2>
+        <h2 class="example-title">
+          Keyboard Navigation
+        </h2>
         <p class="example-desc">
           Click the calendar to focus it, then navigate with arrow keys and press
           <kbd>Enter</kbd> to select. <kbd>T</kbd> jumps to today.
@@ -10,7 +12,6 @@
       </div>
       <div class="calendar-card">
         <KeyboardDisplay
-          :key="reinitKey"
           :first-day-of-week="firstDayOfWeek"
           :locale="localeObj"
         />
@@ -21,21 +22,44 @@
       <div class="control-group">
         <label class="control-label">First day of week</label>
         <div class="radio-group">
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="0" /> Sunday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="1" /> Monday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="6" /> Saturday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="0"
+          > Sunday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="1"
+          > Monday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="6"
+          > Saturday</label>
         </div>
       </div>
 
       <div class="control-group">
         <label class="control-label">Locale</label>
-        <select v-model="localeKey" class="control-select">
-          <option v-for="opt in LOCALE_OPTIONS" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
+        <select
+          v-model="localeKey"
+          class="control-select"
+        >
+          <option
+            v-for="opt in LOCALE_OPTIONS"
+            :key="opt.key"
+            :value="opt.key"
+          >
+            {{ opt.label }}
+          </option>
         </select>
       </div>
 
       <div class="feature-list">
-        <div class="feature-title">How it works:</div>
+        <div class="feature-title">
+          How it works:
+        </div>
         <ul>
           <li><code>focusedDayId</code> — reactive ref tracking focused day</li>
           <li><code>moveFocus(dir)</code> — moves ±1 or ±7 days, skips disabled</li>
@@ -52,7 +76,7 @@
 import { ref, computed } from 'vue';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
 import type { Locale } from 'date-fns';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import KeyboardDisplay from '../displays/KeyboardDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
@@ -72,7 +96,6 @@ const localeKey = ref('');
 
 const localeObj = computed<Locale | undefined>(() => LOCALE_MAP[localeKey.value]);
 
-const reinitKey = computed(() => [firstDayOfWeek.value, localeKey.value].join('|'));
 </script>
 
 <style scoped>

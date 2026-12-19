@@ -13,17 +13,35 @@
 
     <!-- Week navigation -->
     <div class="week-nav">
-      <button class="nav-btn" :disabled="!prevWeekEnabled" @click="prevWeek">‹</button>
+      <button
+        class="nav-btn"
+        :disabled="!prevWeekEnabled"
+        @click="prevWeek"
+      >
+        ‹
+      </button>
       <div class="week-info">
         <span class="week-label">Week {{ currentWeek.weekNumber }}</span>
         <span class="week-period">{{ weekPeriod }}</span>
       </div>
-      <button class="nav-btn" :disabled="!nextWeekEnabled" @click="nextWeek">›</button>
+      <button
+        class="nav-btn"
+        :disabled="!nextWeekEnabled"
+        @click="nextWeek"
+      >
+        ›
+      </button>
     </div>
 
     <!-- Weekday headers -->
     <div class="calendar-grid">
-      <div class="weekday-header" v-for="wd in weekdays" :key="wd">{{ wd }}</div>
+      <div
+        v-for="wd in weekdays"
+        :key="wd.dayOfWeek"
+        class="weekday-header"
+      >
+        {{ wd.label }}
+      </div>
       <CalendarCell
         v-for="day in currentWeek.days"
         :key="day.id"
@@ -32,17 +50,22 @@
       />
     </div>
 
-    <button class="today-btn" @click="goToToday">Today</button>
+    <button
+      class="today-btn"
+      @click="goToToday"
+    >
+      Today
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { format, startOfWeek, endOfWeek } from 'date-fns';
+import { format } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;
@@ -55,13 +78,12 @@ const props = defineProps<{
 }>();
 
 const { useWeeklyCalendar, useWeekdays } = useCalendar({
-  minDate: props.minDate,
-  maxDate: props.maxDate,
-  disabled: props.disabled,
-  firstDayOfWeek: props.firstDayOfWeek,
-  locale: props.locale,
-  preSelection: props.preSelection,
-  mode: 'single',
+  minDate: () => props.minDate,
+  maxDate: () => props.maxDate,
+  disabled: () => props.disabled,
+  firstDayOfWeek: () => props.firstDayOfWeek,
+  locale: () => props.locale,
+  preSelection: () => props.preSelection,
 });
 
 const {
@@ -70,9 +92,10 @@ const {
   prevWeek,
   prevWeekEnabled,
   nextWeekEnabled,
-  select, hoverRange, resetHover,
+  select,
   selectedDates,
-} = useWeeklyCalendar({ infinite: props.infinite });
+  goToToday,
+} = useWeeklyCalendar({ mode: 'single', infinite: props.infinite });
 
 const weekdays = useWeekdays();
 
@@ -91,15 +114,6 @@ function formatDate(date: Date) {
   return format(date, 'EEEE, MMM d, yyyy');
 }
 
-function goToToday() {
-  // Navigate to current week by selecting today
-  const today = new Date();
-  // Reset navigation to today's week by jumping to today
-  // The simplest approach: keep navigating until we hit today's week
-  // For now we expose the composable's clearSelection + re-navigate
-  // Actually, we don't have a direct "jumpToToday" — navigate via prevWeek/nextWeek
-  // We use the currentWeekAndYear trick: it's not exposed, so we just display a hint
-}
 </script>
 
 <style scoped>

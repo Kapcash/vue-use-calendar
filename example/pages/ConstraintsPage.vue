@@ -2,7 +2,9 @@
   <div class="example-layout">
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">Selection Constraints</h2>
+        <h2 class="example-title">
+          Selection Constraints
+        </h2>
         <p class="example-desc">
           Demonstrates <code>minRange</code>, <code>maxRange</code>, function-based <code>disabled</code>,
           <code>onSelect</code> callback, and <code>isRangeStart</code>/<code>isRangeEnd</code> visual markers.
@@ -23,7 +25,13 @@
       <div class="control-group">
         <label class="control-label">Min range (days)</label>
         <div class="number-row">
-          <input type="number" v-model.number="minRange" min="0" max="30" class="control-input control-input--number" />
+          <input
+            v-model.number="minRange"
+            type="number"
+            min="0"
+            max="30"
+            class="control-input control-input--number"
+          >
           <span class="hint-text">0 = no limit</span>
         </div>
       </div>
@@ -31,7 +39,13 @@
       <div class="control-group">
         <label class="control-label">Max range (days)</label>
         <div class="number-row">
-          <input type="number" v-model.number="maxRange" min="0" max="90" class="control-input control-input--number" />
+          <input
+            v-model.number="maxRange"
+            type="number"
+            min="0"
+            max="90"
+            class="control-input control-input--number"
+          >
           <span class="hint-text">0 = no limit</span>
         </div>
       </div>
@@ -39,7 +53,10 @@
       <div class="control-group">
         <label class="control-label">Disabled dates</label>
         <label class="toggle-label">
-          <input type="checkbox" v-model="disabledFn" />
+          <input
+            v-model="disabledFn"
+            type="checkbox"
+          >
           <span>Disable weekends (function predicate)</span>
         </label>
       </div>
@@ -47,13 +64,23 @@
       <div class="control-group">
         <label class="control-label">First day of week</label>
         <div class="radio-group">
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="0" /> Sunday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="1" /> Monday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="0"
+          > Sunday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="1"
+          > Monday</label>
         </div>
       </div>
 
       <div class="feature-list">
-        <div class="feature-title">Features shown:</div>
+        <div class="feature-title">
+          Features shown:
+        </div>
         <ul>
           <li><code>minRange</code> / <code>maxRange</code> — rejects out-of-bound ranges</li>
           <li><code>disabled</code> as function — <code>(date) =&gt; isWeekend(date)</code></li>
@@ -67,7 +94,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import ConstrainedRangeDisplay from '../displays/ConstrainedRangeDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
@@ -76,9 +103,9 @@ const minRange = ref(3);
 const maxRange = ref(14);
 const disabledFn = ref(false);
 
-const reinitKey = computed(() =>
-  [firstDayOfWeek.value, minRange.value, maxRange.value, disabledFn.value].join('|'),
-);
+// Only the sub-composable options remain: those are read once at setup by design.
+// Everything global is passed as a getter and updates in place.
+const reinitKey = computed(() => [minRange.value, maxRange.value].join('|'));
 </script>
 
 <style scoped>

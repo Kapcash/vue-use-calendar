@@ -2,7 +2,9 @@
   <div class="example-layout">
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">v-model / External Control</h2>
+        <h2 class="example-title">
+          v-model / External Control
+        </h2>
         <p class="example-desc">
           <code>modelValue</code> wires an external <code>Ref&lt;Date[]&gt;</code> to the calendar's selection.
           Mutating the ref from outside updates the calendar, and selecting inside updates the ref.
@@ -12,14 +14,32 @@
       <div class="two-panel">
         <!-- Calendar -->
         <div class="calendar-card">
-          <div class="card-label">Calendar (internal)</div>
+          <div class="card-label">
+            Calendar (internal)
+          </div>
           <div class="month-nav">
-            <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
-            <span class="nav-title">{{ monthNames[currentMonthAndYear.month] }} {{ currentMonthAndYear.year }}</span>
-            <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+            <button
+              class="nav-btn"
+              :disabled="!prevMonthEnabled"
+              @click="prevMonth"
+            >
+              ‹
+            </button>
+            <span class="nav-title">{{ monthNames[currentMonthAndYear.month].label }} {{ currentMonthAndYear.year }}</span>
+            <button
+              class="nav-btn"
+              :disabled="!nextMonthEnabled"
+              @click="nextMonth"
+            >
+              ›
+            </button>
           </div>
           <div class="weekday-row">
-            <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+            <span
+              v-for="wd in weekdays"
+              :key="wd.dayOfWeek"
+              class="weekday"
+            >{{ wd.label }}</span>
           </div>
           <div class="calendar-grid">
             <CalendarCell
@@ -34,29 +54,77 @@
 
         <!-- External control panel -->
         <div class="external-card">
-          <div class="card-label">External ref (v-model)</div>
+          <div class="card-label">
+            External ref (v-model)
+          </div>
 
           <div class="model-value-box">
-            <div class="model-label">Current <code>model.value</code>:</div>
-            <div v-if="model.length === 0" class="model-empty">[]</div>
-            <div v-else class="model-dates">
-              <span v-for="(d, i) in model" :key="i" class="date-chip">{{ formatDate(d) }}</span>
+            <div class="model-label">
+              Current <code>model.value</code>:
+            </div>
+            <div
+              v-if="model.length === 0"
+              class="model-empty"
+            >
+              []
+            </div>
+            <div
+              v-else
+              class="model-dates"
+            >
+              <span
+                v-for="(d, i) in model"
+                :key="i"
+                class="date-chip"
+              >{{ formatDate(d) }}</span>
             </div>
           </div>
 
           <div class="external-actions">
-            <div class="action-label">Set from outside:</div>
-            <button class="action-btn" @click="setToday">Set today</button>
-            <button class="action-btn" @click="setNextWeek">Set today + 7</button>
-            <button class="action-btn" @click="setRange">Set 5-day range</button>
-            <button class="action-btn action-btn--danger" @click="clearExternal">Clear</button>
+            <div class="action-label">
+              Set from outside:
+            </div>
+            <button
+              class="action-btn"
+              @click="setToday"
+            >
+              Set today
+            </button>
+            <button
+              class="action-btn"
+              @click="setNextWeek"
+            >
+              Set today + 7
+            </button>
+            <button
+              class="action-btn"
+              @click="setRange"
+            >
+              Set 5-day range
+            </button>
+            <button
+              class="action-btn action-btn--danger"
+              @click="clearExternal"
+            >
+              Clear
+            </button>
           </div>
 
           <div class="mode-selector">
-            <div class="action-label">Selection mode:</div>
+            <div class="action-label">
+              Selection mode:
+            </div>
             <div class="radio-group">
-              <label class="radio-label"><input type="radio" v-model="mode" value="single" /> Single</label>
-              <label class="radio-label"><input type="radio" v-model="mode" value="multiple" /> Multiple</label>
+              <label class="radio-label"><input
+                v-model="mode"
+                type="radio"
+                value="single"
+              > Single</label>
+              <label class="radio-label"><input
+                v-model="mode"
+                type="radio"
+                value="multiple"
+              > Multiple</label>
             </div>
           </div>
 
@@ -73,9 +141,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { format, addDays } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { CalendarDay, SelectionMode } from '../../lib/types';
+import type { CalendarDay, SelectionMode } from 'vue-use-calendar';
 
 // The external model ref — this is what consumers would bind with v-model
 const model = ref<Date[]>([]);
@@ -90,8 +158,8 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  select, hoverRange, resetHover,
-  selectedDates,
+  selectSingle,
+  selectMultiple,
 } = useMonthlyCalendar({
   infinite: true,
   fullWeeks: false,
@@ -109,8 +177,10 @@ const gridOffset = computed(() => {
   return days.length ? days[0].dayOfWeek % 7 : 0;
 });
 
+// The mode radio changes at runtime without remounting the calendar, so the page picks
+// the gesture itself instead of relying on the composable's fixed `mode`.
 function handleClick(day: CalendarDay) {
-  select(day);
+  (mode.value === 'multiple' ? selectMultiple : selectSingle)(day);
 }
 
 // ── External controls ──────────────────────────────────────────────

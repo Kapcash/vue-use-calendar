@@ -20,30 +20,49 @@
         <span class="selection-label">Selected:</span>
         <span class="chip">{{ formatDate(selectedDates[0].date) }}</span>
       </template>
-      <span v-if="focusedDayId" class="focused-badge">Focus: {{ focusedDayId }}</span>
+      <span
+        v-if="focusedDayId"
+        class="focused-badge"
+      >Focus: {{ focusedDayId }}</span>
     </div>
 
     <!-- Navigation -->
     <div class="calendar-nav">
-      <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
+      <button
+        class="nav-btn"
+        :disabled="!prevMonthEnabled"
+        @click="prevMonth"
+      >
+        ‹
+      </button>
       <div class="nav-center">
-        <span class="nav-title">{{ monthNames[currentMonthAndYear.month] }} {{ currentMonthAndYear.year }}</span>
+        <span class="nav-title">{{ monthNames[currentMonthAndYear.month].label }} {{ currentMonthAndYear.year }}</span>
       </div>
-      <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+      <button
+        class="nav-btn"
+        :disabled="!nextMonthEnabled"
+        @click="nextMonth"
+      >
+        ›
+      </button>
     </div>
 
     <!-- Weekday headers -->
     <div class="weekday-row">
-      <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+      <span
+        v-for="wd in weekdays"
+        :key="wd.dayOfWeek"
+        class="weekday"
+      >{{ wd.label }}</span>
     </div>
 
     <!-- Calendar grid — captures keyboard events when focused -->
     <div
+      ref="gridRef"
       class="calendar-grid"
       tabindex="0"
       @keydown="handleKeydown"
       @focus="onGridFocus"
-      ref="gridRef"
     >
       <CalendarCell
         v-for="(day, i) in currentMonth.days"
@@ -55,7 +74,12 @@
       />
     </div>
 
-    <button class="today-btn" @click="goToToday">Today</button>
+    <button
+      class="today-btn"
+      @click="goToToday"
+    >
+      Today
+    </button>
   </div>
 </template>
 
@@ -63,10 +87,10 @@
 import { computed, ref } from 'vue';
 import { format } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek, CalendarDay } from '../../lib/types';
-import type { FocusDirection } from '../../lib/core/keyboard-navigation';
+import type { FirstDayOfWeek, CalendarDay } from 'vue-use-calendar';
+import type { FocusDirection } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;
@@ -78,10 +102,10 @@ const props = defineProps<{
 const gridRef = ref<HTMLElement | null>(null);
 
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  minDate: props.minDate,
-  maxDate: props.maxDate,
-  firstDayOfWeek: props.firstDayOfWeek,
-  locale: props.locale,
+  minDate: () => props.minDate,
+  maxDate: () => props.maxDate,
+  firstDayOfWeek: () => props.firstDayOfWeek,
+  locale: () => props.locale,
 });
 
 const {
@@ -91,7 +115,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  select, hoverRange, resetHover,
+  select,
   selectedDates,
   focusedDayId,
   moveFocus,

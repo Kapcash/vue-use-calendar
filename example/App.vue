@@ -21,15 +21,21 @@
     </header>
 
     <main class="app-main">
-      <Transition name="fade" mode="out-in">
-        <component :is="activeComponent" :key="activeTab" />
+      <Transition
+        name="fade"
+        mode="out-in"
+      >
+        <component
+          :is="activeComponent"
+          :key="activeTab"
+        />
       </Transition>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, shallowRef, watch } from 'vue';
+import { ref, computed } from 'vue';
 import DatePickerPage from './pages/DatePickerPage.vue';
 import MonthRangePage from './pages/MonthRangePage.vue';
 import WeeklyPage from './pages/WeeklyPage.vue';

@@ -18,7 +18,10 @@
               {{ selectedDates.length >= 2 ? formatDate(selectedDates[selectedDates.length - 1].date) : 'Select date' }}
             </span>
           </div>
-          <div v-if="selectedDates.length >= 2" class="booking-total">
+          <div
+            v-if="selectedDates.length >= 2"
+            class="booking-total"
+          >
             <span class="booking-total-label">Total</span>
             <span class="booking-total-value">{{ totalPrice }}€</span>
           </div>
@@ -28,21 +31,55 @@
 
     <!-- Month navigation -->
     <div class="calendar-nav">
-      <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
+      <button
+        class="nav-btn"
+        :disabled="!prevMonthEnabled"
+        @click="prevMonth"
+      >
+        ‹
+      </button>
       <div class="nav-center">
-        <select v-model.number="currentMonthAndYear.month" class="nav-select">
-          <option v-for="(name, i) in monthNames" :key="i" :value="i">{{ name }}</option>
+        <select
+          v-model.number="currentMonthAndYear.month"
+          class="nav-select"
+        >
+          <option
+            v-for="(name, i) in monthNames"
+            :key="i"
+            :value="i"
+          >
+            {{ name.label }}
+          </option>
         </select>
-        <select v-model.number="currentMonthAndYear.year" class="nav-select">
-          <option v-for="y in yearRange" :key="y" :value="y">{{ y }}</option>
+        <select
+          v-model.number="currentMonthAndYear.year"
+          class="nav-select"
+        >
+          <option
+            v-for="y in yearRange"
+            :key="y"
+            :value="y"
+          >
+            {{ y }}
+          </option>
         </select>
       </div>
-      <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+      <button
+        class="nav-btn"
+        :disabled="!nextMonthEnabled"
+        @click="nextMonth"
+      >
+        ›
+      </button>
     </div>
 
     <!-- Weekday headers -->
     <div class="weekday-row">
-      <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+      <span
+        v-for="wd in weekdays"
+        :key="wd.dayOfWeek"
+        class="weekday"
+      >{{ wd.label }}</span>
     </div>
 
     <!-- Calendar grid -->
@@ -61,7 +98,7 @@
     <!-- Price legend -->
     <div class="price-legend">
       <span class="legend-item">
-        <span class="legend-dot legend-dot--price"></span>
+        <span class="legend-dot legend-dot--price" />
         Bottom border = has price
       </span>
     </div>
@@ -72,9 +109,9 @@
 import { computed } from 'vue';
 import { format } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarPriceCell from '../components/CalendarPriceCell.vue';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import type { PriceMeta } from '../components/CustomDate';
 
 const props = defineProps<{
@@ -96,7 +133,6 @@ const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar<PriceMeta
   firstDayOfWeek: props.firstDayOfWeek,
   locale: props.locale,
   preSelection: props.preSelection,
-  mode: 'range',
   meta: (date: Date) => {
     const key = date.toLocaleDateString();
     const entry = props.prices.find(p => p.date.toLocaleDateString() === key);
@@ -113,7 +149,7 @@ const {
   currentMonthAndYear,
   select, hoverRange, resetHover,
   selectedDates,
-} = useMonthlyCalendar({ infinite: props.infinite, fullWeeks: props.fullWeeks });
+} = useMonthlyCalendar({ mode: 'range', infinite: props.infinite, fullWeeks: props.fullWeeks });
 
 const weekdays = useWeekdays();
 const monthNames = useMonthsList();

@@ -1,13 +1,33 @@
 <template>
   <aside class="control-panel">
-    <button class="mobile-toggle" @click="open = !open">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.22 4.22 1.42 1.42"/><path d="m18.36 18.36 1.42 1.42"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.22 19.78 1.42-1.42"/><path d="m18.36 5.64 1.42-1.42"/>
+    <button
+      class="mobile-toggle"
+      @click="open = !open"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="3"
+        /><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.22 4.22 1.42 1.42" /><path d="m18.36 18.36 1.42 1.42" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m4.22 19.78 1.42-1.42" /><path d="m18.36 5.64 1.42-1.42" />
       </svg>
       Options
       <span class="toggle-arrow">{{ open ? '▲' : '▼' }}</span>
     </button>
-    <div class="panel-body" :class="{ 'panel-body--open': open }">
+    <div
+      class="panel-body"
+      :class="{ 'panel-body--open': open }"
+    >
       <slot />
     </div>
   </aside>

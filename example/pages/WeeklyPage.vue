@@ -2,14 +2,15 @@
   <div class="example-layout">
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">Weekly Calendar</h2>
+        <h2 class="example-title">
+          Weekly Calendar
+        </h2>
         <p class="example-desc">
           Navigate week by week. Single selection with configurable bounds and first day.
         </p>
       </div>
       <div class="calendar-card">
         <WeekDisplay
-          :key="reinitKey"
           :min-date="infinite ? undefined : minDateObj"
           :max-date="infinite ? undefined : maxDateObj"
           :disabled="disabledDates"
@@ -25,23 +26,47 @@
       <div class="control-group">
         <label class="control-label">First day of week</label>
         <div class="radio-group">
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="0" /> Sunday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="1" /> Monday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="6" /> Saturday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="0"
+          > Sunday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="1"
+          > Monday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="6"
+          > Saturday</label>
         </div>
       </div>
 
       <div class="control-group">
         <label class="control-label">Locale</label>
-        <select v-model="localeKey" class="control-select">
-          <option v-for="opt in LOCALE_OPTIONS" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
+        <select
+          v-model="localeKey"
+          class="control-select"
+        >
+          <option
+            v-for="opt in LOCALE_OPTIONS"
+            :key="opt.key"
+            :value="opt.key"
+          >
+            {{ opt.label }}
+          </option>
         </select>
       </div>
 
       <div class="control-group">
         <label class="control-label">Navigation</label>
         <label class="toggle-label">
-          <input type="checkbox" v-model="infinite" />
+          <input
+            v-model="infinite"
+            type="checkbox"
+          >
           <span>Infinite (no min/max)</span>
         </label>
       </div>
@@ -49,26 +74,58 @@
       <template v-if="!infinite">
         <div class="control-group">
           <label class="control-label">Min date</label>
-          <input type="date" v-model="minDateStr" class="control-input" />
+          <input
+            v-model="minDateStr"
+            type="date"
+            class="control-input"
+          >
         </div>
         <div class="control-group">
           <label class="control-label">Max date</label>
-          <input type="date" v-model="maxDateStr" class="control-input" />
+          <input
+            v-model="maxDateStr"
+            type="date"
+            class="control-input"
+          >
         </div>
       </template>
 
       <div class="control-group">
         <label class="control-label">Disabled dates</label>
         <div class="disabled-list">
-          <div v-for="(d, i) in disabledDateStrs" :key="i" class="disabled-item">
+          <div
+            v-for="(d, i) in disabledDateStrs"
+            :key="i"
+            class="disabled-item"
+          >
             <span>{{ d }}</span>
-            <button class="remove-btn" @click="removeDisabled(i)">×</button>
+            <button
+              class="remove-btn"
+              @click="removeDisabled(i)"
+            >
+              ×
+            </button>
           </div>
-          <p v-if="disabledDateStrs.length === 0" class="empty-hint">None</p>
+          <p
+            v-if="disabledDateStrs.length === 0"
+            class="empty-hint"
+          >
+            None
+          </p>
         </div>
         <div class="add-disabled">
-          <input type="date" v-model="newDisabledStr" class="control-input" />
-          <button class="add-btn" :disabled="!newDisabledStr || disabledDateStrs.includes(newDisabledStr)" @click="addDisabled">Add</button>
+          <input
+            v-model="newDisabledStr"
+            type="date"
+            class="control-input"
+          >
+          <button
+            class="add-btn"
+            :disabled="!newDisabledStr || disabledDateStrs.includes(newDisabledStr)"
+            @click="addDisabled"
+          >
+            Add
+          </button>
         </div>
       </div>
     </ControlPanel>
@@ -80,7 +137,7 @@ import { ref, computed } from 'vue';
 import { addDays } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
 import type { Locale } from 'date-fns';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import WeekDisplay from '../displays/WeekDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
@@ -108,9 +165,6 @@ const minDateObj = computed(() => minDateStr.value ? new Date(minDateStr.value +
 const maxDateObj = computed(() => maxDateStr.value ? new Date(maxDateStr.value + 'T00:00:00') : undefined);
 const disabledDates = computed(() => disabledDateStrs.value.map(s => new Date(s + 'T00:00:00')));
 
-const reinitKey = computed(() =>
-  [firstDayOfWeek.value, localeKey.value, infinite.value, minDateStr.value, maxDateStr.value, disabledDateStrs.value.join(',')].join('|')
-);
 
 function addDisabled() {
   if (newDisabledStr.value && !disabledDateStrs.value.includes(newDisabledStr.value)) {

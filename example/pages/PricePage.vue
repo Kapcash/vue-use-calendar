@@ -2,7 +2,9 @@
   <div class="example-layout">
     <section class="example-main">
       <div class="example-header">
-        <h2 class="example-title">Price Calendar</h2>
+        <h2 class="example-title">
+          Price Calendar
+        </h2>
         <p class="example-desc">
           Custom metadata attached to each day via the <code>meta</code> option. Range selection with per-day pricing.
         </p>
@@ -27,32 +29,60 @@
       <div class="control-group">
         <label class="control-label">First day of week</label>
         <div class="radio-group">
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="0" /> Sunday</label>
-          <label class="radio-label"><input type="radio" v-model.number="firstDayOfWeek" :value="1" /> Monday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="0"
+          > Sunday</label>
+          <label class="radio-label"><input
+            v-model.number="firstDayOfWeek"
+            type="radio"
+            :value="1"
+          > Monday</label>
         </div>
       </div>
 
       <div class="control-group">
         <label class="control-label">Locale</label>
-        <select v-model="localeKey" class="control-select">
-          <option v-for="opt in LOCALE_OPTIONS" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
+        <select
+          v-model="localeKey"
+          class="control-select"
+        >
+          <option
+            v-for="opt in LOCALE_OPTIONS"
+            :key="opt.key"
+            :value="opt.key"
+          >
+            {{ opt.label }}
+          </option>
         </select>
       </div>
 
       <div class="control-group">
         <label class="control-label">Min date</label>
-        <input type="date" v-model="minDateStr" class="control-input" />
+        <input
+          v-model="minDateStr"
+          type="date"
+          class="control-input"
+        >
       </div>
 
       <div class="control-group">
         <label class="control-label">Max date</label>
-        <input type="date" v-model="maxDateStr" class="control-input" />
+        <input
+          v-model="maxDateStr"
+          type="date"
+          class="control-input"
+        >
       </div>
 
       <div class="control-group">
         <label class="control-label">Full weeks</label>
         <label class="toggle-label">
-          <input type="checkbox" v-model="fullWeeks" />
+          <input
+            v-model="fullWeeks"
+            type="checkbox"
+          >
           <span>Show padding days from adjacent months</span>
         </label>
       </div>
@@ -61,32 +91,86 @@
       <div class="control-group">
         <label class="control-label">Prices</label>
         <div class="price-list">
-          <div v-for="(entry, i) in priceEntries" :key="i" class="price-item">
+          <div
+            v-for="(entry, i) in priceEntries"
+            :key="i"
+            class="price-item"
+          >
             <span class="price-date">{{ toInputDate(entry.date) }}</span>
             <span class="price-value">{{ entry.price }}€</span>
-            <button class="remove-btn" @click="priceEntries.splice(i, 1)">×</button>
+            <button
+              class="remove-btn"
+              @click="priceEntries.splice(i, 1)"
+            >
+              ×
+            </button>
           </div>
-          <p v-if="priceEntries.length === 0" class="empty-hint">No prices configured</p>
+          <p
+            v-if="priceEntries.length === 0"
+            class="empty-hint"
+          >
+            No prices configured
+          </p>
         </div>
         <div class="add-price">
-          <input type="date" v-model="newPriceDate" class="control-input" />
-          <input type="number" v-model.number="newPriceAmount" placeholder="€" min="0" class="control-input price-input" />
-          <button class="add-btn" :disabled="!newPriceDate || !newPriceAmount" @click="addPrice">Add</button>
+          <input
+            v-model="newPriceDate"
+            type="date"
+            class="control-input"
+          >
+          <input
+            v-model.number="newPriceAmount"
+            type="number"
+            placeholder="€"
+            min="0"
+            class="control-input price-input"
+          >
+          <button
+            class="add-btn"
+            :disabled="!newPriceDate || !newPriceAmount"
+            @click="addPrice"
+          >
+            Add
+          </button>
         </div>
       </div>
 
       <div class="control-group">
         <label class="control-label">Disabled dates</label>
         <div class="disabled-list">
-          <div v-for="(d, i) in disabledDateStrs" :key="i" class="disabled-item">
+          <div
+            v-for="(d, i) in disabledDateStrs"
+            :key="i"
+            class="disabled-item"
+          >
             <span>{{ d }}</span>
-            <button class="remove-btn" @click="removeDisabled(i)">×</button>
+            <button
+              class="remove-btn"
+              @click="removeDisabled(i)"
+            >
+              ×
+            </button>
           </div>
-          <p v-if="disabledDateStrs.length === 0" class="empty-hint">None</p>
+          <p
+            v-if="disabledDateStrs.length === 0"
+            class="empty-hint"
+          >
+            None
+          </p>
         </div>
         <div class="add-disabled">
-          <input type="date" v-model="newDisabledStr" class="control-input" />
-          <button class="add-btn" :disabled="!newDisabledStr" @click="addDisabled">Add</button>
+          <input
+            v-model="newDisabledStr"
+            type="date"
+            class="control-input"
+          >
+          <button
+            class="add-btn"
+            :disabled="!newDisabledStr"
+            @click="addDisabled"
+          >
+            Add
+          </button>
         </div>
       </div>
     </ControlPanel>
@@ -98,7 +182,7 @@ import { ref, computed, reactive } from 'vue';
 import { addDays, addMonths } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
 import type { Locale } from 'date-fns';
-import type { FirstDayOfWeek } from '../../lib/types';
+import type { FirstDayOfWeek } from 'vue-use-calendar';
 import PriceDisplay from '../displays/PriceDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
@@ -142,9 +226,9 @@ const maxDateObj = computed(() => maxDateStr.value ? new Date(maxDateStr.value +
 const disabledDates = computed(() => disabledDateStrs.value.map(s => new Date(s + 'T00:00:00')));
 
 // Include price entries length in reinitKey so adding prices triggers remount
-const reinitKey = computed(() =>
-  [firstDayOfWeek.value, localeKey.value, minDateStr.value, maxDateStr.value, fullWeeks.value, disabledDateStrs.value.join(','), priceEntries.map(p => `${toInputDate(p.date)}=${p.price}`).join(',')].join('|')
-);
+// Only the sub-composable options remain: those are read once at setup by design.
+// Everything global is passed as a getter and updates in place.
+const reinitKey = computed(() => [fullWeeks.value, priceEntries.map(p => `${toInputDate(p.date)}=${p.price}`).join(',')].join('|'));
 
 function addPrice() {
   if (newPriceDate.value && newPriceAmount.value) {

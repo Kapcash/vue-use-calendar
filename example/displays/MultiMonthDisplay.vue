@@ -16,7 +16,10 @@
           <span class="selection-arrow">→</span>
           <span class="chip">{{ formatDate(selectedDates[selectedDates.length - 1].date) }}</span>
         </template>
-        <span v-else class="hint">Pick end date</span>
+        <span
+          v-else
+          class="hint"
+        >Pick end date</span>
       </template>
       <template v-else-if="props.mode === 'multiple'">
         <span class="chip">{{ selectedDates.length }} date{{ selectedDates.length !== 1 ? 's' : '' }} selected</span>
@@ -25,13 +28,29 @@
 
     <!-- Navigation + month panels -->
     <div class="months-wrapper">
-      <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
+      <button
+        class="nav-btn"
+        :disabled="!prevMonthEnabled"
+        @click="prevMonth"
+      >
+        ‹
+      </button>
 
       <div class="months-row">
-        <div v-for="month in visibleMonths" :key="month.id" class="month-panel">
-          <div class="month-title">{{ monthNames[month.month] }} {{ month.year }}</div>
+        <div
+          v-for="month in visibleMonths"
+          :key="month.id"
+          class="month-panel"
+        >
+          <div class="month-title">
+            {{ monthNames[month.month].label }} {{ month.year }}
+          </div>
           <div class="weekday-row">
-            <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+            <span
+              v-for="wd in weekdays"
+              :key="wd.dayOfWeek"
+              class="weekday"
+            >{{ wd.label }}</span>
           </div>
           <div class="calendar-grid">
             <CalendarCell
@@ -47,19 +66,30 @@
         </div>
       </div>
 
-      <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+      <button
+        class="nav-btn"
+        :disabled="!nextMonthEnabled"
+        @click="nextMonth"
+      >
+        ›
+      </button>
     </div>
 
-    <button class="today-btn" @click="goToToday">Today</button>
+    <button
+      class="today-btn"
+      @click="goToToday"
+    >
+      Today
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { format } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek, SelectionMode, CalendarDay } from '../../lib/types';
+import type { FirstDayOfWeek, SelectionMode, CalendarDay } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;
@@ -76,12 +106,12 @@ const props = defineProps<{
 }>();
 
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  minDate: props.minDate,
-  maxDate: props.maxDate,
-  disabled: props.disabled,
-  firstDayOfWeek: props.firstDayOfWeek,
-  locale: props.locale,
-  preSelection: props.preSelection,
+  minDate: () => props.minDate,
+  maxDate: () => props.maxDate,
+  disabled: () => props.disabled,
+  firstDayOfWeek: () => props.firstDayOfWeek,
+  locale: () => props.locale,
+  preSelection: () => props.preSelection,
 });
 
 const {
@@ -94,10 +124,11 @@ const {
   select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
+  mode: props.mode,
   infinite: props.infinite,
   fullWeeks: props.fullWeeks,
-  visibleMonths: props.count,
-  monthsPerStep: props.step,
+  visibleMonths: props.visibleMonths,
+  monthsPerStep: props.monthsPerStep,
 });
 
 const weekdays = useWeekdays();

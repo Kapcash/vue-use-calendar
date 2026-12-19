@@ -10,7 +10,7 @@
         'cell--other-month': day.isPadding,
         'cell--selected': day.state.selected,
         'cell--hovered': day.state.hovered,
-        'cell--between': day.state.inRange,
+        'cell--inRange': day.state.inRange,
         'cell--range-start': day.state.isRangeStart,
         'cell--range-end': day.state.isRangeEnd,
         'cell--today': day.isToday,
@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { PropType } from 'vue';
-import { CalendarDay } from '../../lib/types';
+import { CalendarDay } from 'vue-use-calendar';
 
 defineProps({
   day: { type: Object as PropType<CalendarDay>, required: true },
@@ -102,11 +102,11 @@ defineEmits({
   background: #ddd6fe;
 }
 
-.cell--range-start:not(:disabled).cell--between {
+.cell--range-start:not(:disabled).cell--inRange {
   border-radius: 8px 0 0 8px;
 }
 
-.cell--range-end:not(:disabled).cell--between {
+.cell--range-end:not(:disabled).cell--inRange {
   border-radius: 0 8px 8px 0;
 }
 

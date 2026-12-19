@@ -21,16 +21,32 @@
 
     <!-- Navigation -->
     <div class="calendar-nav">
-      <button class="nav-btn" :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
+      <button
+        class="nav-btn"
+        :disabled="!prevMonthEnabled"
+        @click="prevMonth"
+      >
+        ‹
+      </button>
       <div class="nav-center">
-        <span class="nav-title">{{ monthNames[currentMonthAndYear.month] }} {{ currentMonthAndYear.year }}</span>
+        <span class="nav-title">{{ monthNames[currentMonthAndYear.month].label }} {{ currentMonthAndYear.year }}</span>
       </div>
-      <button class="nav-btn" :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
+      <button
+        class="nav-btn"
+        :disabled="!nextMonthEnabled"
+        @click="nextMonth"
+      >
+        ›
+      </button>
     </div>
 
     <!-- Weekday headers -->
     <div class="weekday-row">
-      <span v-for="wd in weekdays" :key="wd" class="weekday">{{ wd }}</span>
+      <span
+        v-for="wd in weekdays"
+        :key="wd.dayOfWeek"
+        class="weekday"
+      >{{ wd.label }}</span>
     </div>
 
     <!-- Calendar grid -->
@@ -48,9 +64,20 @@
 
     <!-- onSelect event log -->
     <div class="event-log">
-      <div class="event-log-header">onSelect log</div>
-      <div v-if="eventLog.length === 0" class="event-log-empty">No events yet</div>
-      <div v-for="(entry, i) in eventLog" :key="i" class="event-entry">
+      <div class="event-log-header">
+        onSelect log
+      </div>
+      <div
+        v-if="eventLog.length === 0"
+        class="event-log-empty"
+      >
+        No events yet
+      </div>
+      <div
+        v-for="(entry, i) in eventLog"
+        :key="i"
+        class="event-entry"
+      >
         <span class="event-index">#{{ eventLog.length - i }}</span>
         <span class="event-text">{{ entry }}</span>
       </div>
@@ -62,9 +89,9 @@
 import { computed, ref } from 'vue';
 import { format, differenceInCalendarDays } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { useCalendar } from '../../lib/use-calendar';
+import { useCalendar } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek, CalendarDay } from '../../lib/types';
+import type { FirstDayOfWeek, CalendarDay } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;
@@ -87,11 +114,11 @@ const disabledProp = computed(() =>
 // We key the composable on the disabled function identity, but since
 // the display is remounted via :key on the page side, we read props directly.
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  minDate: props.minDate,
-  maxDate: props.maxDate,
+  minDate: () => props.minDate,
+  maxDate: () => props.maxDate,
   disabled: disabledProp,
-  firstDayOfWeek: props.firstDayOfWeek,
-  locale: props.locale,
+  firstDayOfWeek: () => props.firstDayOfWeek,
+  locale: () => props.locale,
 });
 
 const {
