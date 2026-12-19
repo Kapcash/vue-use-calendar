@@ -2,182 +2,211 @@
 
 ## Project Overview
 
-**vue-use-calendar** is a Vue 3 composable library for managing calendar and date-picker state. It is designed for renderless/headless calendar components — it handles all date logic and selection state, leaving rendering entirely to the consumer.
+**vue-use-calendar** is a Vue 3 composable library for calendar and date-picker state. It is
+renderless: it owns all date logic and selection state, and leaves rendering to the consumer.
 
-- **Runtime dependency:** `date-fns` v4 (date manipulation and formatting)
-- **Peer dependency:** Vue 3 (`>=3.4`)
-- **Language:** TypeScript (strict mode)
-- **Build tool:** tsup (outputs ESM + CJS + `.d.ts`)
-- **Test framework:** Vitest
-- **Linter:** ESLint with `@typescript-eslint` and `eslint-plugin-vue`
+- **Peer dependencies:** Vue 3 (`>=3.4`) and `date-fns` v4 — `date-fns` is a *peer*, because its
+  `Locale` type crosses the public API and a duplicate copy breaks type identity.
+- **Language:** TypeScript, strict
+- **Build:** tsup → ESM + CJS + `.d.ts`. Under `"type": "module"` the outputs are
+  `index.js` (ESM) and `index.cjs` (CJS); the `exports` map in `package.json` must match.
+- **Tests:** Vitest
+- **Lint:** ESLint 9 **flat config** (`eslint.config.js`). There is no `.eslintrc.js`.
+
+`package.json` still reads `0.0.2`; the bump to `1.0.0` is its own commit. Once released, the
+API is stable and breaking it needs a major.
 
 ## Repository Structure
 
 ```
-lib/                        # Library source (published to npm)
-  index.ts                  # Public entry point — re-exports useCalendar, types, ID utils
-  use-calendar.ts           # Main composable: useCalendar() + normalizeGlobalParameters()
-  types.ts                  # All shared TypeScript types and interfaces
+lib/                        # Published source
+  index.ts                  # Public entry point — an EXPLICIT export list, not `export *`
+  use-calendar.ts           # useCalendar() + normalizeGlobalParameters()
+  types.ts                  # Every shared type
   core/
-    calendar-day.ts         # createCalendarDay<T>() factory + generateConsecutiveDays<T>()
-    selection.ts            # createSelectionState<T>() — centralized selection/hover/between
+    calendar-day.ts         # createCalendarDay<T>(), generateConsecutiveDays<T>(), availabilityOf()
+    selection.ts            # createSelectionState<T, M>() — selection, hover, range, rejections
     navigation.ts           # createNavigation<TId, TPeriod>() — lazy cache + LRU eviction
+    keyboard-navigation.ts  # createKeyboardNavigation() — the APG grid model
+    day-attrs.ts            # buildDayAttributes(), resolveTabbableDay()
   composables/
-    use-monthly-calendar.ts # Monthly calendar composable (curried)
-    use-weekly-calendar.ts  # Weekly calendar composable (curried)
-    use-weekdays.ts         # Weekday names composable
-    use-months-list.ts      # Month names list composable
-    use-years-list.ts       # Year list composable
+    use-monthly-calendar.ts
+    use-weekly-calendar.ts
+    use-weekdays.ts         # returns WeekdayItem[]
+    use-months-list.ts      # returns MonthListItem[]
+    use-years-list.ts       # returns YearListItem[]
   utils/
-    date.ts                 # Pure utilities (ID conversions, checks, chunk)
-    month.ts                # generateMonth<T>() + padFullWeeks
-    week.ts                 # generateWeek<T>() + weekId arithmetic
+    date.ts                 # ID conversions, dayAvailability(), parsing, validation
+    date-lib.ts             # THE ONLY MODULE THAT MAY IMPORT date-fns
+    month.ts                # generateMonth<T>(), week rows, fixedWeeks padding
+    week.ts                 # generateWeek<T>() + week-id arithmetic
 
-tests/                      # Vitest test files
-  helpers.ts                # Test utilities (areConsecutiveDays)
-  use-calendar.spec.ts
-  use-monthly-calendar.spec.ts
-  use-months-list.spec.ts
-  use-weekdays.spec.ts
-  use-years-list.spec.ts
-
-example/                    # Vue 3 + Vite demo app (deployed to GitHub Pages)
-  components/               # Example calendar components (Vue SFCs)
+tests/                      # 44 spec files, ~685 tests, including weekly coverage
+example/                    # Vue 3 + Vite demo, deployed to GitHub Pages
+reports/                    # The 1.0 release plan and audit. GITIGNORED — local only.
 ```
+
+`docs/` is untracked VitePress build output. The VitePress sources live on the
+`feature/documentation` branch and are **stale and abandoned** — they describe the pre-1.0
+API. `README.md` is the canonical documentation. Do not merge that branch without being asked.
 
 ## Key Commands
 
 | Task | Command |
-|------|---------|
-| Run tests (watch mode) | `yarn test` |
-| Build library | `yarn build` |
-| Lint | `yarn lint` |
-| Lint + autofix | `yarn lint:fix` |
-| Run example dev server | `yarn dev:example` |
-| Build example | `yarn build:example` |
+|---|---|
+| Tests (watch) | `yarn test` |
+| Tests (once) | `yarn test:run` |
+| Tests in three timezones | `yarn test:tz` |
+| Lint | `yarn lint` / `yarn lint:fix` |
+| Type-check the library | `yarn typecheck` |
+| Type-check the demo | `yarn typecheck:example` |
+| Build the library | `yarn build` |
+| Run the demo | `yarn dev:example` |
 
-## Architecture & Key Concepts
+CI runs all of these on Node 18/20/22, plus the three-timezone matrix. Publishing is gated on
+a `v*` tag whose version matches `package.json`.
 
-### Entry Point
+## Architecture
 
-`useCalendar<T, M>(options)` is the single entry point. It accepts global options (start date, min/max, disabled dates, locale, meta factory, first day of week, pre-selection, selection mode) and returns sub-composables:
+### Entry point
 
-- `useMonthlyCalendar(opts?)` — monthly view with navigation, selection, days grouped by month
-- `useWeeklyCalendar(opts?)` — weekly view with navigation, selection, days grouped by week
-- `useWeekdays(format?)` — translated weekday names
-- `useMonthsList(opts?)` — translated month names
-- `useYearsList(opts?)` — range of formatted year strings
+`useCalendar<T>(options)` takes **one** generic — the `meta` type. It normalises the global
+options into an object of **getters**, so a `ref` or getter passed in stays reactive, and
+returns `useMonthlyCalendar`, `useWeeklyCalendar`, `useWeekdays`, `useMonthsList` and
+`useYearsList`. Each monthly/weekly composable keeps its **own** selection state (D4-2,
+pinned by `tests/sub-composable-independence.spec.ts`).
 
-Options are normalized in `normalizeGlobalParameters<T>()` before being passed to sub-composables.
+`mode` is **not** a global option. It belongs to `MonthlyOptions` / `WeeklyOptions`, along with
+the rest of `SelectionOptions`.
 
-### CalendarDay Model
+### CalendarDay
 
-`CalendarDay<T>` is a plain TypeScript interface (not a class). Each day is a plain object created by `createCalendarDay<T>()` in `lib/core/calendar-day.ts`:
+A plain object, not a class. Consumers attach data through `meta: (date) => T`, never by
+subclassing.
 
 ```ts
 interface CalendarDay<T> {
-  date: Date;              // The underlying Date
-  id: string;              // "YYYY-MM-DD" — stable, sortable
-  state: CalendarDayState; // { selected, hovered, between, disabled } — shallowReactive
-  otherMonth: boolean;     // True for full-week padding days from adjacent months
-  meta: T;                 // User-defined metadata via meta option
+  date: Date;
+  id: string;              // "YYYY-MM-DD" — sorts chronologically
+  state: CalendarDayState; // shallowReactive, shared across periods
+  isPadding: boolean;
+  meta: T;
   isToday: boolean;
   isWeekend: boolean;
-  dayOfWeek: number;       // 0=Sun … 6=Sat
+  dayOfWeek: number;
 }
 ```
 
-The generic `T` flows from `useCalendar<T>()` through all composable return types and `CalendarDay<T>` instances. Consumers attach custom data via the `meta: (date: Date) => T` option instead of subclassing.
+`CalendarDayState` has seven flags plus a reason: `selected`, `hovered`, `inRange`, `disabled`,
+`unavailable`, `isRangeStart`, `isRangeEnd`, `disabledReason`.
 
-### Shared State Registry (StateProvider)
+### disabled vs unavailable
 
-`CalendarDayState` is a `shallowReactive` object. When `fullWeeks: true`, the same calendar day can appear in multiple months (as otherMonth padding). All copies of a day share the **same** state reference via a `StateProvider`:
+Two different ideas, deliberately separate:
 
-- `createSelectionState()` owns a `stateMap: Map<string, CalendarDayState>` — the single source of truth.
-- It exposes `getOrCreateState: StateProvider` which is passed to day/month/week generators.
-- When `createCalendarDay()` receives a `stateProvider`, it fetches or creates the shared state by day ID. Selecting a day in one month instantly reflects in all months that display it.
+- **`disabled`** — out of bounds (`before-min`, `after-max`, or listed in `disabled`). Not
+  selectable, **skipped** by keyboard navigation.
+- **`unavailable`** — in range but not selectable. **Focusable**, carries `aria-disabled`, and
+  reports why. This is what a booked night is.
 
-### Selection & Range Logic
+### Shared state registry
 
-`createSelectionState<T, M>()` in `lib/core/selection.ts` manages selection centrally:
+`createSelectionState()` owns `stateMap: shallowReactive(Map<string, CalendarDayState>)` and
+exposes `getOrCreateState(id, availability)` as a `StateProvider`. With `fullWeeks: true` one
+calendar day appears in two months and both copies share one state object. Always go through
+the provider; never build standalone state for a day that may appear twice.
 
-- **Data structures:** `selectedIds` and `hoveredIds` are `reactive(Set<string>)`. The `stateMap` is a `shallowReactive(Map<string, CalendarDayState>)` — reactive so that `betweenIds` re-runs when new days are added by navigation.
-- **Range computation:** `betweenIds` uses **lexicographic comparison** of `"YYYY-MM-DD"` IDs over the `stateMap` keys — not array indices.
-- **Between-state propagation:** A `watchEffect({ flush: 'sync' })` applies delta `between` state changes (prev vs. next `betweenIds`) immediately after any selection or navigation change. No global sync — only affected IDs are touched.
-- **Targeted updates:** All state mutations (select, hover, reset) are O(affected IDs) — only the specific entries that change are written. No more O(n) full-stateMap scan.
-- **Selection mode:** Accepts an optional `mode: SelectionMode` (`'single' | 'range' | 'multiple'`). The returned `listeners` object is narrowed to only the handlers valid for that mode via the `ModeHandlers<T, M>` conditional type. Runtime object also only contains the relevant functions.
-- **Handlers:** `selectSingle`, `selectRange`, `selectMultiple`, `hoverRange`, `resetHover` — exposed via the `SelectionHandlers<T>` interface (or a narrowed `ModeHandlers<T, M>` subset).
-- **Programmatic API:** `selectDate(date: Date)` and `clearSelection()` are also returned, for external triggers that don't have a `CalendarDay` object.
+The map is bounded: `pruneStates()` drops entries for evicted periods unless they are
+selected, hovered or focused.
+
+### Selection
+
+- `selectedIds` / `hoveredIds` are `reactive(Set<string>)`.
+- `inRangeIds` compares `"YYYY-MM-DD"` ids **lexicographically** over the `stateMap` keys —
+  never array indices, which break with padding duplicates.
+- A `watchEffect({ flush: 'sync' })` applies only the delta between the previous and next
+  `inRangeIds`. There is no full-map sync; `syncAllStates()` does not exist.
+- `batchStateInserts()` defers that effect while a period is being generated.
+- Public surface: `select(day)` (dispatches on mode at runtime), `dayHandlers(day)` (a DOM
+  handler map; hover handlers only in `range` mode), the individual gestures flat on the return, `lastRejection` and `onReject`.
+  **There is no `listeners` object and no `ModeHandlers` type** — both were removed in 1.0.
 
 ### Navigation
 
-`createNavigation<TId, TPeriod>()` in `lib/core/navigation.ts` is a generic lazy-cache navigator used by both monthly and weekly composables:
+`createNavigation<TId, TPeriod>()` is a generic lazy cache: `shallowReactive(Map)`, periods
+built on demand, LRU eviction keyed on distance from the current period, with a `canEvict`
+predicate pinning periods that hold a selection. `onCacheShrink` lets the
+composable prune day state after eviction; the focused day's state survives the prune.
 
-- **Cache:** `shallowReactive(new Map<TId, TPeriod>())` — periods are generated on demand by a `generatePeriod(id)` factory and cached.
-- **LRU eviction:** When cache exceeds `maxCacheSize` (default 13), the entry farthest from `currentPeriodId` is evicted.
-- **Reactivity:** `shallowReactive(Map)` triggers Vue's dependency tracking on `.set()`, `.delete()`, and `.entries()` natively.
-- **Supports:** `next()`, `prev()`, `jumpTo(id)`, `ensureCached(id)`. Finite mode restricts navigation to `[minId, maxId]`.
-- **ID schemes:** `MonthId = year * 12 + month` (12 months per year, no collision). `WeekId = year * 100 + isoWeek` — 100 (`WEEK_ID_RADIX`) is the numeric base for packing year and week into one integer; ISO weeks never exceed 53 so there is no collision risk, and the result is human-readable and naturally sortable (e.g. week 3 of 2026 → `202603`). Custom `nextId`/`prevId` functions handle year boundaries for weeks.
+Pre-generation of a bounded range happens **only if the range fits in the cache**. A
+`maxDate` centuries away must not build every month in between.
 
-### Monthly Composable
+`MonthId = year * 12 + month`. `WeekId = weekYear * 100 + weekNumber` (`WEEK_ID_RADIX`).
 
-`monthlyCalendar<T, M>()` is a curried higher-order function. Key implementation details:
+### Keyboard
 
-- **`infinite` default:** `false`.
-- **Pre-generation:** When `maxDate` is set, all months in range are eagerly cached.
-- **Pre-selection cache:** After navigation is set up, each month containing a `preSelection` date is eagerly cached via `nav.ensureCached()`. This ensures `selectedDates` is accurate for pre-selected dates regardless of whether the user has navigated there.
-- **`days`:** `computed` flat list of all days across all cached months (includes otherMonth padding).
-- **`pureDays`:** `days` filtered by `!otherMonth`. Now exposed in the composable return value.
-- **`currentMonthAndYear`:** `reactive` object with getter/setter properties backed directly by `nav.currentPeriodId`. Setting `.month` or `.year` calls `nav.jumpTo()` inline. No `watch` calls, no loop risk.
-- **Programmatic API:** `selectDate(date: Date)` and `clearSelection()` are forwarded from `createSelectionState`.
+`createKeyboardNavigation()` implements the ARIA grid pattern: arrows, `Home`/`End`,
+`PageUp`/`PageDown`, `Shift+PageUp`/`PageDown`, `Enter`/`Space`, behind one `onKeydown`.
 
-### Weekly Composable
+Two invariants worth preserving:
+- The disabled-skip steps by **the direction of travel**, not one day, so `↑`/`↓` keep their
+  weekday column.
+- Focus is assigned **only** when the move succeeded, and always lands inside the rendered
+  window — a move into another period navigates there first.
 
-Same curried pattern as monthly. Uses custom `nextWeekId`/`prevWeekId` for year-boundary arithmetic. No otherMonth padding concept.
+## Conventions
 
-- **`infinite` default:** `false`.
-- **`currentWeekAndYear`:** `reactive` object with getter/setter properties backed by `nav.currentPeriodId`. Setting `.weekNumber` or `.year` calls `nav.jumpTo()` inline. Mirrors `currentMonthAndYear` in the monthly composable.
-- **Pre-selection cache:** Same eager `nav.ensureCached()` pattern as monthly.
-- **Programmatic API:** `selectDate(date: Date)` and `clearSelection()` forwarded from `createSelectionState`.
+- Semicolons required; trailing commas on multiline.
+- All date work goes through `lib/utils/date-lib.ts`. The only other `date-fns` import allowed
+  under `lib/` is the `Locale` **type** in `types.ts`.
+- Date inputs accept `Date` or an ISO string; normalisation happens once, in
+  `normalizeGlobalParameters`.
+- `disabled`/`unavailable` are normalised into `availabilityRules`, memoised behind a
+  `computed`.
+- Sub-composable constructors (`monthlyCalendar`, `weeklyCalendar`) are higher-order: they take
+  the normalised global options and return the `useX` function.
+- New public types go in `lib/types.ts` **and** in the explicit export list in `lib/index.ts`.
+  `tests/public-api.spec.ts` will fail if the runtime surface drifts.
 
-## Coding Conventions
+## Testing
 
-### TypeScript
+- Vitest, `describe`/`it`/`expect`. Freeze time with `vi.setSystemTime()`.
+- Wrap composables in `effectScope().run()` — they warn outside one, by design.
+- Specs are named after the finding they cover where one exists (`S9-04 — …`), which makes the
+  audit traceable.
+- The suite must pass in all three timezones: `yarn test:tz`.
 
-- Strict mode enabled (`strict: true` in tsconfig, `target: ESNext`, `moduleResolution: bundler`).
-- Generic `<T>` (metadata type) and `<M extends SelectionMode | undefined>` (mode type) flow through all composables and `CalendarDay<T>`. No class inheritance.
-- Types and interfaces live in `lib/types.ts`; core logic in `lib/core/`.
-- Semicolons are required (`@typescript-eslint/semi: error`).
-- Trailing commas required on multiline (`comma-dangle: always-multiline`).
-- `Listeners<T>` is now `SelectionHandlers<T>`. Mode-narrowed variant is `ModeHandlers<T, M>`.
-- `disabled: Date[]` in `NormalizedCalendarOptions` is now `disabledIds: Set<string>` for O(1) lookup.
+## Pitfalls
 
-### Composable Pattern
+- **`days` vs `gridDays`.** `days` is the period's own days; `gridDays` includes padding. They
+  swapped names in 1.0, so old code compiles and means something different.
+- **Range state is computed by string comparison**, not indices.
+- **`stateMap` must stay `shallowReactive`** — that is what makes `inRangeIds` react to periods
+  added by navigation.
+- **`currentMonthAndYear` / `currentWeekAndYear` are getter/setter objects** backed by
+  `nav.currentPeriodId`. Do not add watchers on top of them.
+- **The demo must import `vue-use-calendar`**, aliased in `example/vite.config.js`. Deep
+  imports into `lib/` are how a missing export went unnoticed for a whole release.
+- **Never weaken a test to make a change pass.** If one fails, that is information.
 
-- All composables follow the `useX` naming convention.
-- Sub-composable constructors (e.g., `monthlyCalendar`, `weeklyCalendar`) are higher-order functions: they accept normalized global options and return the actual `useX` composable function.
+## Decisions settled during the 1.0 release
 
-### Date Handling
+These were answered by the maintainer and should not be re-litigated:
 
-- All date manipulation uses `date-fns` v4 — never use raw Date methods for calculations.
-- Date inputs accept both `Date` objects and ISO strings; normalization happens in `normalizeGlobalParameters`.
-- `MonthId` is `year * 12 + month`. `WeekId` is `year * 100 + isoWeek` (see `WEEK_ID_RADIX` in `lib/utils/week.ts`). Day IDs are `"YYYY-MM-DD"` strings.
+- Publish `1.0.0` **after** the renames, so the first release has one coherent API.
+- Accessibility is exposed as **data attributes** on the day (`dayAttrs`), not prop getters;
+  the consumer writes the grid roles and the live region.
+- Everything in the plan ships in `1.0.0` rather than being split across releases.
+- `date-fns` is a **peer** dependency.
+- Tests run in three timezones: UTC, one negative offset, one positive.
+- The period cache is pre-generated only when the range fits; evicted day state is pruned.
+- The VitePress branch is abandoned; `README.md` is canonical.
+- `reports/` stays gitignored — the audit is internal.
+- A bare function passed as `disabled`/`unavailable` is classified by probing it once with an
+  arbitrary date; a predicate must return a real `boolean` (documented, warned about in dev).
+- `weekendDays` defaults from `Intl.Locale` week info, falling back to `[0, 6]`; SSR apps should
+  pass it explicitly, since Firefox lacks week info.
 
-## Testing Conventions
-
-- Tests use Vitest with `describe`/`it`/`expect`.
-- Deterministic dates: use `vi.setSystemTime()` (usually in `beforeAll`) to freeze the current date.
-- Test file naming: `<composable-name>.spec.ts` in the `tests/` directory.
-- Helper utilities for tests live in `tests/helpers.ts`.
-- Tests validate both structure (correct return types) and behavior (navigation, selection, boundary conditions).
-- No weekly calendar tests exist yet.
-
-## Common Pitfalls
-
-- **Shared state across months:** When using `fullWeeks: true`, otherMonth days share their `CalendarDayState` with the original month via the `StateProvider`. Always use the shared `getOrCreateState` when creating days — never create standalone state for days that may appear in multiple periods.
-- **Range computation uses string comparison, not array indices.** Day IDs (`"YYYY-MM-DD"`) sort lexicographically = chronologically. The `betweenIds` and `hoverRange` logic iterates `stateMap` keys and compares IDs directly, avoiding issues with duplicate entries from otherMonth padding.
-- **`between` state is propagated by `watchEffect({ flush: 'sync' })`**, not by a full O(n) sync. The effect runs synchronously after any `selectedIds` or `stateMap` change. Never call `syncAllStates()` — it no longer exists.
-- **`stateMap` is `shallowReactive`.** This is what makes `betweenIds` react to new navigation entries. Do not replace it with a plain `Map`.
-- **`currentMonthAndYear` and `currentWeekAndYear` use getter/setters** backed by `nav.currentPeriodId`. They are not plain reactive data properties — do not add `watch` calls on top of them.
-- **`disabled` dates in `NormalizedCalendarOptions` are stored as `disabledIds: Set<string>`** (YYYY-MM-DD strings), not `Date[]`. Always normalize at the `normalizeGlobalParameters` boundary.
-- When adding new composables, wire them through `useCalendar()` and export from `lib/index.ts`.
+One deviation from the agreed rename list is flagged in `reports/MIGRATION-1.0.md`: `startOn`
+became `initialDate` rather than `initialMonth`, because the option is global and also seeds
+the weekly view.
