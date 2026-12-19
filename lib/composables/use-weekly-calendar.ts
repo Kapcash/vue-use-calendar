@@ -74,18 +74,17 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       pruneStates(liveDayIds(), focusedId());
     }
 
-    const nav = createNavigation<WeekId, Week<T>>(
-      startWeekId(),
+    const nav = createNavigation<WeekId, Week<T>>({
+      startId: startWeekId(),
       // Batched, so one generated week costs one between-sync rather than seven.
-      (id) => batchStateInserts(() => generateWeek(id, globalOptions, getOrCreateState)),
-      false,
-      minWeekId,
-      maxWeekId,
-      nextWeekId,
-      prevWeekId,
-      cacheSize,
+      generatePeriod: (id) => batchStateInserts(() => generateWeek(id, globalOptions, getOrCreateState)),
+      minId: minWeekId,
+      maxId: maxWeekId,
+      nextId: nextWeekId,
+      prevId: prevWeekId,
+      maxCacheSize: cacheSize,
       // Pin weeks that contain a selected day so navigating away doesn't drop the selection.
-      (id) => {
+      canEvict: (id) => {
         for (const dayId of selectedIds) {
           const year = parseInt(dayId.substring(0, 4));
           const month = parseInt(dayId.substring(5, 7)) - 1;
@@ -94,13 +93,13 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
         }
         return true;
       },
-      count,
+      windowSize: count,
       step,
       // WeekId packs year * 100 + week, so two adjacent weeks across a New Year are 49
       // apart by subtraction. Rank eviction by the real number of weeks between them.
-      (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekId(a, globalOptions), startOfWeekId(b, globalOptions), weekOptions(globalOptions))),
-      pruneEvictedStates,
-    );
+      distance: (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekId(a, globalOptions), startOfWeekId(b, globalOptions), weekOptions(globalOptions))),
+      onCacheShrink: pruneEvictedStates,
+    });
     navReady = true;
 
     // Pre-generate the range only when it fits in the cache — past that it would be evicted

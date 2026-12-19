@@ -24,21 +24,12 @@ function inScope<R>(fn: () => R): R {
 function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {}) {
   const options = normalizeGlobalParameters(opts);
   const sel = createSelectionState(options.preSelection, undefined, {}, options);
-  const nav = createNavigation<MonthId, Month<unknown>>(
-    monthIdFromDate(options.initialDate) as MonthId,
-    (mid) => sel.batchStateInserts(() => generateMonth(mid, options, true, sel.getOrCreateState)),
-    false,
-    () => undefined,
-    () => undefined,
-    undefined,
-    undefined,
-    13,
-    undefined,
-    1,
-    1,
-    undefined,
-    () => sel.pruneStates(livePeriodDayIds()),
-  );
+  const nav = createNavigation<MonthId, Month<unknown>>({
+    startId: monthIdFromDate(options.initialDate) as MonthId,
+    generatePeriod: (mid) => sel.batchStateInserts(() => generateMonth(mid, options, true, sel.getOrCreateState)),
+    maxCacheSize: 13,
+    onCacheShrink: () => sel.pruneStates(livePeriodDayIds()),
+  });
   const livePeriodDayIds = () => {
     const live = new Set<string>();
     for (const month of nav.allPeriods.value) {

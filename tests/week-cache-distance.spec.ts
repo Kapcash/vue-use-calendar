@@ -15,20 +15,14 @@ describe('S3-07 — eviction ranks weeks by real distance, not by packed id', ()
   const startOfWeekFor = (id: WeekId) => generateWeek(id, options).days[0].date;
 
   function weekNavigation (startId: WeekId, maxCacheSize: number) {
-    return createNavigation<WeekId, { id: WeekId }>(
+    return createNavigation<WeekId, { id: WeekId }>({
       startId,
-      (id) => ({ id }),
-      true,
-      undefined,
-      undefined,
-      makeNextWeekId(options),
-      makePrevWeekId(options),
+      generatePeriod: (id) => ({ id }),
+      nextId: makeNextWeekId(options),
+      prevId: makePrevWeekId(options),
       maxCacheSize,
-      undefined,
-      1,
-      1,
-      (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekFor(a), startOfWeekFor(b))),
-    );
+      distance: (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekFor(a), startOfWeekFor(b))),
+    });
   }
 
   it('evicts the temporally farthest week when the cache overflows', () => {

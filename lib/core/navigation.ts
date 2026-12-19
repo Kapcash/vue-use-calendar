@@ -1,45 +1,53 @@
 import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter } from "vue";
 import { normalizePositiveInt } from "../utils/validate";
 
-/**
- * Generic period navigation with a lazy Map-based cache.
- *
- * @param startId        - The initial period ID
- * @param generatePeriod - Factory to create a period on cache miss
- * @param infinite        - If true, no bounds checking
- * @param rawMinId        - Minimum period ID. Undefined means unbounded backwards. Read live,
- *                          so a bound backed by a reactive option tracks it.
- * @param rawMaxId        - Maximum period ID. Undefined means unbounded forwards. Read live.
- * @param rawMaxCacheSize - Maximum number of cached periods (evicts farthest from current).
- *                          Read live, for the same reason.
- * @param canEvict        - Optional predicate; return false to pin a period in the cache.
- *                          Falls back to evicting the absolute farthest if all entries are pinned.
- * @param rawWindowSize   - Number of consecutive periods to display simultaneously. Defaults to 1.
- *                          Normalized to a positive integer.
- * @param rawStep         - Number of periods to advance/retreat per navigation call. Defaults to 1.
- *                          Normalized to a positive integer.
- * @param distance        - How far apart two period ids are, for eviction ranking. Defaults to
- *                          plain numeric difference, which is wrong for ids that are packed
- *                          rather than sequential — a WeekId jumps ~49 across a New Year.
- * @param onCacheShrink   - Called once after the cache loses entries, so the owner can drop
- *                          whatever it keyed on those periods. Fired after the cache has
- *                          settled, never mid-eviction, and never during the initial seed.
- */
-export function createNavigation<TId extends number, TPeriod>(
-  startId: TId,
-  generatePeriod: (id: TId) => TPeriod,
-  infinite: MaybeRefOrGetter<boolean>,
-  rawMinId?: MaybeRefOrGetter<TId | undefined>,
-  rawMaxId?: MaybeRefOrGetter<TId | undefined>,
-  nextId?: (id: TId) => TId,
-  prevId?: (id: TId) => TId,
-  rawMaxCacheSize: MaybeRefOrGetter<number> = 13,
-  canEvict?: (id: TId) => boolean,
-  rawWindowSize = 1,
-  rawStep = 1,
-  distance: (a: TId, b: TId) => number = (a, b) => Math.abs(a - b),
-  onCacheShrink?: () => void,
-) {
+export interface NavigationOptions<TId extends number, TPeriod> {
+  /** The initial period ID. */
+  startId: TId;
+  /** Factory to create a period on cache miss. */
+  generatePeriod: (id: TId) => TPeriod;
+  /** Minimum period ID. Undefined means unbounded backwards. Read live, so a bound backed
+   *  by a reactive option tracks it. */
+  minId?: MaybeRefOrGetter<TId | undefined>;
+  /** Maximum period ID. Undefined means unbounded forwards. Read live. */
+  maxId?: MaybeRefOrGetter<TId | undefined>;
+  /** Next/previous period id. Default to ±1, which suits sequential ids like MonthId. */
+  nextId?: (id: TId) => TId;
+  prevId?: (id: TId) => TId;
+  /** Maximum number of cached periods (evicts farthest from current). Read live. Default 13. */
+  maxCacheSize?: MaybeRefOrGetter<number>;
+  /** Return false to pin a period in the cache. Falls back to evicting the farthest
+   *  unprotected entry if every entry is pinned. */
+  canEvict?: (id: TId) => boolean;
+  /** Number of consecutive periods displayed at once. Normalized to a positive integer. Default 1. */
+  windowSize?: number;
+  /** Number of periods to advance/retreat per navigation call. Normalized likewise. Default 1. */
+  step?: number;
+  /** How far apart two period ids are, for eviction ranking. Defaults to plain numeric
+   *  difference, which is wrong for ids that are packed rather than sequential — a WeekId
+   *  jumps ~49 across a New Year. */
+  distance?: (a: TId, b: TId) => number;
+  /** Called once after the cache loses entries, so the owner can drop whatever it keyed on
+   *  those periods. Fired after the cache has settled, never mid-eviction, and never during
+   *  the initial seed. */
+  onCacheShrink?: () => void;
+}
+
+/** Generic period navigation with a lazy Map-based cache. */
+export function createNavigation<TId extends number, TPeriod>({
+  startId,
+  generatePeriod,
+  minId: rawMinId,
+  maxId: rawMaxId,
+  nextId,
+  prevId,
+  maxCacheSize: rawMaxCacheSize = 13,
+  canEvict,
+  windowSize: rawWindowSize = 1,
+  step: rawStep = 1,
+  distance = (a, b) => Math.abs(a - b),
+  onCacheShrink,
+}: NavigationOptions<TId, TPeriod>) {
   // A window or a step of zero — or a negative, fractional or non-finite one — would
   // cache nothing and freeze navigation while the controls stay enabled.
   const windowSize = normalizePositiveInt(rawWindowSize, 1, 'count');
@@ -69,10 +77,10 @@ export function createNavigation<TId extends number, TPeriod>(
    *  never extends past the upper bound. The first period is always included. */
   function windowIdsFrom(fromId: TId): TId[] {
     const ids: TId[] = [];
+    const upper = maxId();
     let id = fromId;
     for (let i = 0; i < windowSize; i++) {
-      const upper = maxId();
-      if (i > 0 && !toValue(infinite) && upper !== undefined && id > upper) { break; }
+      if (i > 0 && upper !== undefined && id > upper) { break; }
       ids.push(id);
       if (i < windowSize - 1) { id = _nextId(id); }
     }
@@ -152,7 +160,6 @@ export function createNavigation<TId extends number, TPeriod>(
   });
 
   const nextEnabled = computed(() => {
-    if (toValue(infinite)) { return true; }
     const upper = maxId();
     if (upper === undefined) { return true; }
     // The start of the window after stepping forward must still be within bounds —
@@ -163,7 +170,6 @@ export function createNavigation<TId extends number, TPeriod>(
   });
 
   const prevEnabled = computed(() => {
-    if (toValue(infinite)) { return true; }
     const lower = minId();
     if (lower === undefined) { return true; }
     // After stepping back, the new start of the window must be within bounds.
@@ -176,7 +182,7 @@ export function createNavigation<TId extends number, TPeriod>(
     let nid = currentPeriodId.value;
     for (let i = 0; i < step; i++) { nid = _nextId(nid); }
     const upper = maxId();
-    if (!toValue(infinite) && upper !== undefined && nid > upper) { return; }
+    if (upper !== undefined && nid > upper) { return; }
     ensureWindow(nid);
     currentPeriodId.value = nid;
   }
@@ -185,7 +191,7 @@ export function createNavigation<TId extends number, TPeriod>(
     let pid = currentPeriodId.value;
     for (let i = 0; i < step; i++) { pid = _prevId(pid); }
     const lower = minId();
-    if (!toValue(infinite) && lower !== undefined && pid < lower) { return; }
+    if (lower !== undefined && pid < lower) { return; }
     ensureWindow(pid);
     currentPeriodId.value = pid;
   }
@@ -195,12 +201,10 @@ export function createNavigation<TId extends number, TPeriod>(
    *  same way `next()`/`prev()` refuse silently. */
   function jumpTo(id: TId) {
     let target = id;
-    if (!toValue(infinite)) {
-      const lower = minId();
-      const upper = maxId();
-      if (lower !== undefined && target < lower) { target = lower; }
-      if (upper !== undefined && target > upper) { target = upper; }
-    }
+    const lower = minId();
+    const upper = maxId();
+    if (lower !== undefined && target < lower) { target = lower; }
+    if (upper !== undefined && target > upper) { target = upper; }
     ensureWindow(target);
     currentPeriodId.value = target;
   }

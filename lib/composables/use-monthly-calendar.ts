@@ -76,19 +76,16 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       pruneStates(liveDayIds(), focusedId());
     }
 
-    const nav = createNavigation<MonthId, Month<T>>(
-      startMonthId(),
+    const nav = createNavigation<MonthId, Month<T>>({
+      startId: startMonthId(),
       // Batched: generating a month inserts ~42 days, and an unbatched insert re-ran the
       // between-sync over the whole registry once per day.
-      (id) => batchStateInserts(() => generateMonth(id, globalOptions, fullWeeks, getOrCreateState, fixedWeeks)),
-      false,
-      minMonthId,
-      maxMonthId,
-      undefined,
-      undefined,
-      cacheSize,
+      generatePeriod: (id) => batchStateInserts(() => generateMonth(id, globalOptions, fullWeeks, getOrCreateState, fixedWeeks)),
+      minId: minMonthId,
+      maxId: maxMonthId,
+      maxCacheSize: cacheSize,
       // Pin months that contain a selected day so navigating away doesn't drop the selection.
-      (id) => {
+      canEvict: (id) => {
         for (const dayId of selectedIds) {
           const year = parseInt(dayId.substring(0, 4));
           const month = parseInt(dayId.substring(5, 7)) - 1; // 0-indexed
@@ -96,11 +93,10 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
         }
         return true;
       },
-      count,
+      windowSize: count,
       step,
-      undefined,
-      pruneEvictedStates,
-    );
+      onCacheShrink: pruneEvictedStates,
+    });
     navReady = true;
 
     // Pre-generate the whole range only when it fits in the cache. A wider range would be
