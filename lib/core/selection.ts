@@ -507,10 +507,15 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     // own options rather than read out of the stateMap: "not currently cached" is not the same
     // thing as "not disabled". Selecting a far-off date that *is* allowed stays supported —
     // that is the whole point of the programmatic API.
-    if (isDateBlocked(date, options.availabilityRules)) { return; }
+    // The handlers only read `disabled`/`unavailable` off the day, so a stand-in carrying the
+    // rule-derived availability is enough — and routing a blocked date through them, rather than
+    // returning early, is what gives a programmatic refusal the same `onReject` a click gets.
+    const { disabled, unavailable } = dayAvailability(date, options.availabilityRules);
     const id = dayIdFromDate(date);
-    const state = stateMap.get(id);
-    const fakeDay: CalendarDay<T> = { id, state: state ?? { selected: false, hovered: false, inRange: false, disabled: false, unavailable: false, isRangeStart: false, isRangeEnd: false } } as CalendarDay<T>;
+    const fakeDay = {
+      id,
+      state: { selected: false, hovered: false, inRange: false, disabled, unavailable, isRangeStart: false, isRangeEnd: false },
+    } as CalendarDay<T>;
     select(fakeDay);
   }
 

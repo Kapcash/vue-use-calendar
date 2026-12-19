@@ -188,6 +188,28 @@ describe('S9-01 / S9-02 — dayHandlers and select', () => {
   });
 });
 
+describe('Review — programmatic refusals', () => {
+  it('selectDate on a blocked date reports the refusal like a click does', () => {
+    const onReject = vi.fn();
+    const cal = build({ mode: 'single', onReject }, { disabled: [d(2026, 5, 4)], unavailable: [d(2026, 5, 5)] });
+
+    cal.selectDate(d(2026, 5, 4));
+    expect(cal.lastRejection.value).toEqual({ reason: 'disabled', day: '2026-06-04' });
+
+    cal.toggleDate(d(2026, 5, 5));
+    expect(cal.lastRejection.value).toEqual({ reason: 'unavailable', day: '2026-06-05' });
+
+    expect(onReject).toHaveBeenCalledTimes(2);
+    expect(cal.selectedDates.value).toHaveLength(0);
+  });
+
+  it('selectDate refuses a blocked date that is not cached yet', () => {
+    const cal = build({ mode: 'single' }, { disabled: [d(2027, 2, 3)] });
+    cal.selectDate(d(2027, 2, 3));
+    expect(cal.lastRejection.value).toEqual({ reason: 'disabled', day: '2027-03-03' });
+  });
+});
+
 describe('Review — mode-less hover', () => {
   it('dayHandlers attach hover only in range mode', () => {
     const modeless = build();
