@@ -158,10 +158,64 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     prevRangeEndId = newEndId;
   }
 
-  watchEffect(() => {
+  // How many times the between/endpoint sync has actually run. Internal to this module — the
+  // composables never surface it — and used by the tests to pin the shape of S6-02: the sync
+  // must be O(periods), not O(periods x days). A plain holder rather than a ref, so reading it
+  // can never make a test's own effect depend on it.
+  const betweenSyncRuns = { value: 0 };
+
+  let insertDepth = 0;
+  let syncDeferred = false;
+
+  function runSync() {
+    betweenSyncRuns.value++;
     syncBetweenState(betweenIds.value);
     syncRangeEndpoints();
+  }
+
+  watchEffect(() => {
+    // Read eagerly, so the effect keeps tracking `betweenIds` even while the sync is suspended.
+    const next = betweenIds.value;
+    if (insertDepth > 0) { syncDeferred = true; return; }
+    betweenSyncRuns.value++;
+    syncBetweenState(next);
+    syncRangeEndpoints();
   }, { flush: 'sync' });
+
+  /** Run `fn` with the between-sync suspended, flushing it once at the end.
+   *
+   *  Generating a period inserts days one at a time, and the sync effect runs at `flush: 'sync'`
+   *  over the whole registry — so one period cost one full scan per day it contained. Batching
+   *  turns that back into a single scan per period. Nested calls join the outermost batch. */
+  function batchStateInserts<R>(fn: () => R): R {
+    insertDepth++;
+    try {
+      return fn();
+    } finally {
+      insertDepth--;
+      if (insertDepth === 0 && syncDeferred) {
+        syncDeferred = false;
+        runSync();
+      }
+    }
+  }
+
+  /** Drop day states that nothing refers to any more.
+   *
+   *  `liveIds` is every day id still present in a cached period. A state survives when it is
+   *  live, selected, hovered, or named by `alsoKeep` (the focused day). Anything else is no
+   *  longer reachable through the library's own API, and keeping it is what grew the registry
+   *  to thousands of entries for a few hundred rendered days.
+   *
+   *  A `CalendarDay` a consumer still holds keeps its own state object alive by reference; that
+   *  copy simply stops receiving updates. That is the documented trade-off of D6-1 option A. */
+  function pruneStates(liveIds: Set<string>, alsoKeep?: string | null) {
+    for (const id of stateMap.keys()) {
+      if (liveIds.has(id) || selectedIds.has(id) || hoveredIds.has(id)) { continue; }
+      if (alsoKeep && id === alsoKeep) { continue; }
+      stateMap.delete(id);
+    }
+  }
 
   // ── Targeted state helpers ───────────────────────────────────────
 
@@ -410,6 +464,9 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     clearSelection,
     isCommitting,
     onSelectionCommit,
+    batchStateInserts,
+    pruneStates,
+    betweenSyncRuns,
   };
 }
 

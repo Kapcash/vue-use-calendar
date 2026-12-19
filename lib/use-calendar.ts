@@ -5,7 +5,7 @@ import { weeklyCalendar } from "./composables/use-weekly-calendar";
 import { useMonthsList } from './composables/use-months-list';
 import { useYearsList } from './composables/use-years-list';
 import { startOfDay } from 'date-fns';
-import { toValue } from 'vue';
+import { computed, toValue } from 'vue';
 import { dayIdFromDate, toValidDate, weekendDaysOfLocale, DEFAULT_WEEKEND_DAYS } from './utils/date';
 
 export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): CalendarComposables<T> {
@@ -27,6 +27,14 @@ export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): Calen
  * - each property is a getter so refs / getters passed as option values stay reactive
  */
 export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): NormalizedCalendarOptions<T> {
+  // Memoised. `disabledIds` is read once per generated day, and rebuilding the Set on every
+  // read made month generation O(days x disabled dates) with an allocation per day. `computed`
+  // keeps it reactive, which the composables' disabled watchEffect depends on.
+  const disabled = computed(() => resolveDisabled(opts.disabled));
+  const disabledIds = computed(() => new Set(
+    disabled.value.dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'disabled')))) ?? [],
+  ));
+
   return {
     get today(): Date {
       // The one place the library reads the clock. Injecting it is what lets a server and a
@@ -49,13 +57,10 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return v ? startOfDay(toValidDate(v, 'maxDate')) : undefined;
     },
     get disabledIds(): Set<string> {
-      const dates = resolveDisabled(opts.disabled).dates;
-      return new Set(
-        dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'disabled')))) ?? [],
-      );
+      return disabledIds.value;
     },
     get disabledFn(): DisabledPredicate | undefined {
-      return resolveDisabled(opts.disabled).predicate;
+      return disabled.value.predicate;
     },
     get firstDayOfWeek(): FirstDayOfWeek {
       // `??`, so an explicit 0 is a choice rather than an omission. Falling back to the

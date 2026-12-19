@@ -41,21 +41,45 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       ? monthIdFromDate(globalOptions.maxDate) as MonthId
       : undefined;
 
-    // Required cache size, based on the date range
     const endMonthId = (): MonthId => maxMonthId() ?? startMonthId();
-    const cacheSize = () => Math.max(13, endMonthId() - startMonthId() + 1, count + 10);
+
+    // The cache is sized for what is on screen, not for the whole range. Sizing it to span
+    // `maxDate` is what let `maxDate: 2200` hold 2,089 months and never evict any of them.
+    const cacheSize = () => Math.max(13, count + 10);
 
     // Create selection state — getOrCreateState is needed by generateMonth
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit } = createSelectionState<T, M>(
+    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode,
       { minRange, maxRange, maxSelections },
       globalOptions,
     );
 
+    // Day states outlive the periods that introduced them unless something drops them, and
+    // nothing did: the registry grew without bound while the period cache stayed capped.
+    // `navReady` guards the initial seed, which runs inside createNavigation() before `nav`
+    // is assigned; `focusedId` is filled in once keyboard navigation exists further down.
+    let navReady = false;
+    let focusedId: () => string | null = () => null;
+
+    function liveDayIds(): Set<string> {
+      const live = new Set<string>();
+      for (const month of nav.allPeriods.value) {
+        for (const day of month.days) { live.add(day.id); }
+      }
+      return live;
+    }
+
+    function pruneEvictedStates() {
+      if (!navReady) { return; }
+      pruneStates(liveDayIds(), focusedId());
+    }
+
     const nav = createNavigation<MonthId, Month<T>>(
       startMonthId(),
-      (id) => generateMonth(id, globalOptions, fullWeeks, getOrCreateState),
+      // Batched: generating a month inserts ~42 days, and an unbatched insert re-ran the
+      // between-sync over the whole registry once per day.
+      (id) => batchStateInserts(() => generateMonth(id, globalOptions, fullWeeks, getOrCreateState)),
       false,
       minMonthId,
       maxMonthId,
@@ -73,10 +97,16 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       },
       count,
       step,
+      undefined,
+      pruneEvictedStates,
     );
+    navReady = true;
 
-    // Pre-generate all months from startOn to maxDate when maxDate is set
-    if (globalOptions.maxDate) {
+    // Pre-generate the whole range only when it fits in the cache. A wider range would be
+    // evicted as fast as it was built, so it is pure cost: `maxDate: 2200` built 76,104 day
+    // objects and blocked for 481 ms inside this call. `infinite` is a deprecated no-op since
+    // step 1, so the fit check — not an `infinite` guard — is what bounds this now.
+    if (globalOptions.maxDate && endMonthId() - startMonthId() + 1 <= cacheSize()) {
       for (let id = startMonthId(); id <= endMonthId(); id++) {
         nav.ensureCached(id);
       }
@@ -250,6 +280,10 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       navigatePrev: () => nav.prev(),
       getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(m => m.days.filter(d => !d.otherMonth).map(d => d.id)),
     });
+
+    // The focused day keeps its state even when its month is evicted, so arrowing back to it
+    // does not land on a day whose state has been recreated from scratch.
+    focusedId = () => focusedDayId.value;
 
     return {
       currentMonth: nav.currentPeriod,

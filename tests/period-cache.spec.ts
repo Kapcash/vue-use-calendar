@@ -60,15 +60,33 @@ describe('S1-03 — the displayed period is never evicted', () => {
     expect(cal.visibleWeeks.value).toHaveLength(20);
   });
 
-  it('keeps every pre-generated week cached up to maxDate', () => {
+  it('pre-generates a bounded range up to maxDate in full', () => {
+    const { useWeeklyCalendar } = useCalendar({
+      startOn: new Date(2026, 0, 1),
+      maxDate: new Date(2026, 2, 1),
+    });
+    const cal = useWeeklyCalendar();
+
+    // Jan 1 2026 falls in the week of Dec 28; Mar 1 is itself a Sunday — 10 weeks, which
+    // fits the period cache, so the whole range is still built eagerly.
+    expect(cal.weeks.value).toHaveLength(10);
+  });
+
+  it('falls back to lazy generation when the range is wider than the cache', () => {
     const { useWeeklyCalendar } = useCalendar({
       startOn: new Date(2026, 0, 1),
       maxDate: new Date(2026, 5, 30),
     });
     const cal = useWeeklyCalendar();
 
-    // Jan 1 2026 falls in the week of Dec 28; June 30 in the week of June 28 — 27 weeks.
-    expect(cal.weeks.value).toHaveLength(27);
+    // 27 weeks could never all stay cached, so building them eagerly was pure cost: they
+    // were evicted as fast as they were made. D6-2 generates on demand instead.
+    expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
+
+    // Navigation still works, and the cache stays bounded while doing it.
+    for (let i = 0; i < 20; i++) { cal.nextWeek(); }
+    expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
+    expect(cal.currentWeek.value).toBeDefined();
   });
 
   it('renders every month of a multi-month window', () => {

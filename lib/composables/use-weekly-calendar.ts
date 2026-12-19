@@ -42,24 +42,41 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       : undefined;
 
     // Create selection state — getOrCreateState is needed by generateWeek
-    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit } = createSelectionState<T, M>(
+    const { selectedIds, listeners, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode as M,
       { minRange, maxRange, maxSelections },
       globalOptions,
     );
 
-    // Required cache size, mirroring the monthly composable.
-    const cacheSize = () => Math.max(13, globalOptions.maxDate
-      ? differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.startOn, weekOptions(globalOptions)) + 1
-      : 1, count + 10);
+    // Sized for what is on screen, mirroring the monthly composable. Sizing it to span
+    // `maxDate` meant a far bound disabled eviction entirely and the cache grew without end.
+    const cacheSize = () => Math.max(13, count + 10);
 
     const nextWeekId = makeNextWeekId(globalOptions);
     const prevWeekId = makePrevWeekId(globalOptions);
 
+    // See the monthly composable: nothing dropped day states when their period was evicted.
+    let navReady = false;
+    let focusedId: () => string | null = () => null;
+
+    function liveDayIds(): Set<string> {
+      const live = new Set<string>();
+      for (const week of nav.allPeriods.value) {
+        for (const day of week.days) { live.add(day.id); }
+      }
+      return live;
+    }
+
+    function pruneEvictedStates() {
+      if (!navReady) { return; }
+      pruneStates(liveDayIds(), focusedId());
+    }
+
     const nav = createNavigation<WeekId, Week<T>>(
       startWeekId(),
-      (id) => generateWeek(id, globalOptions, getOrCreateState),
+      // Batched, so one generated week costs one between-sync rather than seven.
+      (id) => batchStateInserts(() => generateWeek(id, globalOptions, getOrCreateState)),
       false,
       minWeekId,
       maxWeekId,
@@ -81,15 +98,21 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       // WeekId packs year * 100 + week, so two adjacent weeks across a New Year are 49
       // apart by subtraction. Rank eviction by the real number of weeks between them.
       (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekForId(a, globalOptions), startOfWeekForId(b, globalOptions), weekOptions(globalOptions))),
+      pruneEvictedStates,
     );
+    navReady = true;
 
-    // Pre-generate all weeks up to maxDate
+    // Pre-generate the range only when it fits in the cache — past that it would be evicted
+    // as fast as it was built. Matches the monthly composable's rule.
     if (globalOptions.maxDate) {
       const endId = weekIdFromDate(globalOptions.maxDate, globalOptions);
-      let id = startWeekId();
-      while (id <= endId) {
-        nav.ensureCached(id);
-        id = nextWeekId(id);
+      const span = differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.startOn, weekOptions(globalOptions)) + 1;
+      if (span <= cacheSize()) {
+        let id = startWeekId();
+        while (id <= endId) {
+          nav.ensureCached(id);
+          id = nextWeekId(id);
+        }
       }
     }
 
@@ -250,6 +273,9 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       navigatePrev: () => nav.prev(),
       getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(w => w.days.map(d => d.id)),
     });
+
+    // The focused day keeps its state even when its week is evicted.
+    focusedId = () => focusedDayId.value;
 
     return {
       currentWeek: nav.currentPeriod,

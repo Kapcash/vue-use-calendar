@@ -21,6 +21,9 @@ import { normalizePositiveInt } from "../utils/validate";
  * @param distance        - How far apart two period ids are, for eviction ranking. Defaults to
  *                          plain numeric difference, which is wrong for ids that are packed
  *                          rather than sequential — a WeekId jumps ~49 across a New Year.
+ * @param onCacheShrink   - Called once after the cache loses entries, so the owner can drop
+ *                          whatever it keyed on those periods. Fired after the cache has
+ *                          settled, never mid-eviction, and never during the initial seed.
  */
 export function createNavigation<TId extends number, TPeriod>(
   startId: TId,
@@ -35,6 +38,7 @@ export function createNavigation<TId extends number, TPeriod>(
   rawWindowSize = 1,
   rawStep = 1,
   distance: (a: TId, b: TId) => number = (a, b) => Math.abs(a - b),
+  onCacheShrink?: () => void,
 ) {
   // A window or a step of zero — or a negative, fractional or non-finite one — would
   // cache nothing and freeze navigation while the controls stay enabled.
@@ -113,6 +117,7 @@ export function createNavigation<TId extends number, TPeriod>(
     }
 
     const referenceId = currentPeriodId.value;
+    let evicted = false;
     while (periodCache.size > limit) {
       let farthestKey: TId | undefined;
       let farthestDist = -1;
@@ -132,9 +137,13 @@ export function createNavigation<TId extends number, TPeriod>(
       }
       // Prefer a non-pinned entry; fall back to the farthest unprotected one
       const toEvict = farthestEvictableKey ?? farthestKey;
-      if (toEvict === undefined) { return; }
+      if (toEvict === undefined) { break; }
       periodCache.delete(toEvict);
+      evicted = true;
     }
+    // One notification for the whole eviction pass: the owner recomputes what is still live
+    // from the cache, so telling it once per removed period would be repeated identical work.
+    if (evicted) { onCacheShrink?.(); }
   }
 
   const currentPeriod: ComputedRef<TPeriod> = computed(() => {
@@ -206,6 +215,8 @@ export function createNavigation<TId extends number, TPeriod>(
     periodCache.clear();
     if (newCurrentId !== undefined) { currentPeriodId.value = newCurrentId; }
     ensureWindow(currentPeriodId.value);
+    // Everything generated under the old shape is gone; let the owner drop what it keyed on it.
+    onCacheShrink?.();
   }
 
   /** Get all cached periods, sorted by ID. */

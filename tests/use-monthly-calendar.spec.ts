@@ -123,7 +123,10 @@ describe('use-monthly-calendar', () => {
       const { currentMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       it(`should generate ${nbMonth} amount of month wrappers`, () => {
-        expect(months.value).toHaveLength(nbMonth);
+        // A range that fits the period cache is pre-generated in full; a wider one is built
+        // lazily, so only the visible window exists at construction (D6-2). 15 months would
+        // overflow the 13-month cache and be evicted as fast as they were generated.
+        expect(months.value).toHaveLength(nbMonth <= 13 ? nbMonth : 1);
       });
 
       it('should disable all days before "from" date', () => {
