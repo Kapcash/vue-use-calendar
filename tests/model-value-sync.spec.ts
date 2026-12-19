@@ -44,7 +44,7 @@ describe('S5-01 — v-model destroys the caller value', () => {
     const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model });
 
-    cal.nextMonth();
+    cal.next();
     await nextTick();
 
     expect(ids(model.value)).toEqual(['2026-05-10']);
@@ -60,7 +60,7 @@ describe('S5-01 — v-model destroys the caller value', () => {
       const target = new Date(2026, 4 + i, 15);
       const day = cal.gridDays.value.find(d => d.id === ids([target])[0]);
       if (day) { cal.selectMultiple(day); } else { cal.selectDate(target); }
-      cal.nextMonth();
+      cal.next();
     }
     await nextTick();
 

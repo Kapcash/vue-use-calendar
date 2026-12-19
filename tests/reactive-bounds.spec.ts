@@ -19,15 +19,15 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     const maxDate = ref(new Date(2026, 5, 30));
     const cal = useCalendar({ initialDate: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
 
-    cal.nextMonth();
+    cal.next();
     expect(cal.currentMonthAndYear.month).toBe(5);
-    expect(cal.nextMonthEnabled.value).toBe(false);
+    expect(cal.nextEnabled.value).toBe(false);
 
     maxDate.value = new Date(2027, 11, 31);
     await nextTick();
 
-    expect(cal.nextMonthEnabled.value).toBe(true);
-    cal.nextMonth(); cal.nextMonth(); cal.nextMonth();
+    expect(cal.nextEnabled.value).toBe(true);
+    cal.next(); cal.next(); cal.next();
     expect(cal.currentMonthAndYear.month).toBe(8);
     expect(cal.currentMonthAndYear.year).toBe(2026);
   });
@@ -39,30 +39,30 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     maxDate.value = new Date(2026, 5, 30);
     await nextTick();
 
-    cal.nextMonth();
+    cal.next();
     expect(cal.currentMonthAndYear.month).toBe(5);
-    cal.nextMonth();
+    cal.next();
     expect(cal.currentMonthAndYear.month).toBe(5);
-    expect(cal.nextMonthEnabled.value).toBe(false);
+    expect(cal.nextEnabled.value).toBe(false);
   });
 
   it('minDate tracks its ref too', async () => {
     const minDate = ref(new Date(2026, 0, 1));
     const cal = useCalendar({ initialDate: new Date(2026, 4, 1), minDate }).useMonthlyCalendar();
 
-    expect(cal.prevMonthEnabled.value).toBe(true);
+    expect(cal.prevEnabled.value).toBe(true);
 
     minDate.value = new Date(2026, 4, 1);
     await nextTick();
 
-    expect(cal.prevMonthEnabled.value).toBe(false);
+    expect(cal.prevEnabled.value).toBe(false);
   });
 
   it('a initialDate change moves the calendar to the new anchor', async () => {
     const initialDate = ref(new Date(2026, 4, 1));
     const cal = useCalendar({ initialDate }).useMonthlyCalendar();
 
-    cal.nextMonth();
+    cal.next();
     expect(cal.currentMonthAndYear.month).toBe(5);
 
     initialDate.value = new Date(2027, 2, 1);
@@ -76,14 +76,14 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     const maxDate = ref(new Date(2026, 4, 16));
     const cal = useCalendar({ initialDate: new Date(2026, 4, 4), maxDate }).useWeeklyCalendar();
 
-    cal.nextWeek(); cal.nextWeek();
-    expect(cal.nextWeekEnabled.value).toBe(false);
+    cal.next(); cal.next();
+    expect(cal.nextEnabled.value).toBe(false);
 
     maxDate.value = new Date(2026, 7, 31);
     await nextTick();
 
-    expect(cal.nextWeekEnabled.value).toBe(true);
-    cal.nextWeek();
+    expect(cal.nextEnabled.value).toBe(true);
+    cal.next();
     expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThan(20);
   });
 

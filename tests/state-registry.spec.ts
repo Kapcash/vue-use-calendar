@@ -102,7 +102,7 @@ describe('S6-01 — pruning does not cost correctness (public API)', () => {
   it('a selection made before navigating far away survives', () => {
     const monthly = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useMonthlyCalendar({ mode: 'single' }));
     monthly.selectDate(d(2026, 0, 10));
-    for (let i = 0; i < 40; i++) { monthly.nextMonth(); }
+    for (let i = 0; i < 40; i++) { monthly.next(); }
     expect(monthly.selectedDates.value.map(day => day.id)).toEqual(['2026-01-10']);
   });
 
@@ -111,11 +111,11 @@ describe('S6-01 — pruning does not cost correctness (public API)', () => {
     const pick = (dayId: string) => monthly.select(monthly.gridDays.value.find(x => x.id === dayId)!);
 
     pick('2026-01-05');
-    for (let i = 0; i < 3; i++) { monthly.nextMonth(); }
+    for (let i = 0; i < 3; i++) { monthly.next(); }
     pick('2026-04-01');
 
     // Walk far away so the months inside the range are evicted, then navigate back into it.
-    for (let i = 0; i < 30; i++) { monthly.nextMonth(); }
+    for (let i = 0; i < 30; i++) { monthly.next(); }
     monthly.currentMonthAndYear.year = 2026;
     monthly.currentMonthAndYear.month = 1;
 
@@ -174,7 +174,7 @@ describe('Review — the meta registry is pruned with the day states', () => {
     expect(callsFor()).toBe(1);
 
     // Far enough that January is evicted and its day states pruned.
-    for (let i = 0; i < 30; i++) { cal.nextMonth(); }
+    for (let i = 0; i < 30; i++) { cal.next(); }
     cal.goToDate(new Date(2026, 0, 1));
 
     // A bounded registry dropped January's computed, so the revisit evaluates meta afresh.

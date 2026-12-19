@@ -273,7 +273,6 @@ export type WritableModelValue<R> = R extends ComputedRef<unknown>
   : R;
 
 export interface MonthlyOptions<
-  M extends SelectionMode | undefined = undefined,
   T = unknown,
   MV extends Ref<Date[]> = Ref<Date[]>,
 > extends SelectionOptions<T> {
@@ -282,7 +281,7 @@ export interface MonthlyOptions<
   fullWeeks?: boolean;
   /** Always render six week rows, so the grid's height does not change on navigation. */
   fixedWeeks?: boolean;
-  mode?: M;
+  mode?: SelectionMode;
   /** Number of consecutive months to display simultaneously. Defaults to 1. */
   visibleMonths?: number;
   /** Number of months to advance/retreat per navigation step. Defaults to 1. */
@@ -293,13 +292,12 @@ export interface MonthlyOptions<
 }
 
 export interface WeeklyOptions<
-  M extends SelectionMode | undefined = undefined,
   T = unknown,
   MV extends Ref<Date[]> = Ref<Date[]>,
 > extends SelectionOptions<T> {
   /** @deprecated No effect since 1.0: bounds come from `minDate`/`maxDate`. */
   infinite?: boolean;
-  mode?: M;
+  mode?: SelectionMode;
   /** Number of consecutive weeks to display simultaneously. Defaults to 1. */
   visibleWeeks?: number;
   /** Number of weeks to advance/retreat per navigation step. Defaults to 1. */
@@ -319,7 +317,7 @@ export type FocusDirection =
   | 'period-prev' | 'period-next'
   | 'year-prev' | 'year-next';
 
-export interface MonthlyCalendarComposable<T = unknown, M extends SelectionMode | undefined = undefined> {
+export interface MonthlyCalendarComposable<T = unknown> {
   currentMonthAndYear: Reactive<{ month: number; year: number }>;
   currentMonth: ComputedRef<Month<T>>;
   months: ComputedRef<Month<T>[]>;
@@ -328,11 +326,8 @@ export interface MonthlyCalendarComposable<T = unknown, M extends SelectionMode 
   /** Every rendered day, padding included — what the grid iterates. */
   gridDays: ComputedRef<CalendarDay<T>[]>;
   selectedDates: ComputedRef<CalendarDay<T>[]>;
-  nextMonth: () => void;
-  prevMonth: () => void;
-  nextMonthEnabled: ComputedRef<boolean>;
-  prevMonthEnabled: ComputedRef<boolean>;
-  /** Period-neutral aliases, so one component can drive the monthly or the weekly view. */
+  /** Step by `monthsPerStep`. Monthly and weekly share these names, so one navigation
+   *  component can drive either view. */
   next: () => void;
   prev: () => void;
   nextEnabled: ComputedRef<boolean>;
@@ -354,7 +349,7 @@ export interface MonthlyCalendarComposable<T = unknown, M extends SelectionMode 
    *  polite live region that announces navigation. */
   gridLabel: ComputedRef<string>;
   /** The resolved selection mode, read back for a component that forwards it. */
-  mode: M;
+  mode: SelectionMode | undefined;
   /** Select a day, whatever the mode. This replaced the old `listeners` bag: there is one
    *  way to select, and a component whose `mode` is a runtime prop no longer needs a cast
    *  to call it. */
@@ -391,7 +386,7 @@ export interface MonthlyCalendarComposable<T = unknown, M extends SelectionMode 
   onKeydown: (event: KeyboardEvent) => void;
 }
 
-export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode | undefined = undefined> {
+export interface WeeklyCalendarComposable<T = unknown> {
   currentWeek: ComputedRef<Week<T>>;
   currentWeekAndYear: Reactive<{ weekNumber: number; year: number }>;
   weeks: ComputedRef<Week<T>[]>;
@@ -401,11 +396,8 @@ export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode |
    *  either composable. */
   gridDays: ComputedRef<CalendarDay<T>[]>;
   selectedDates: ComputedRef<CalendarDay<T>[]>;
-  nextWeek: () => void;
-  prevWeek: () => void;
-  nextWeekEnabled: ComputedRef<boolean>;
-  prevWeekEnabled: ComputedRef<boolean>;
-  /** Period-neutral aliases, so one component can drive the monthly or the weekly view. */
+  /** Step by `weeksPerStep`. Monthly and weekly share these names, so one navigation
+   *  component can drive either view. */
   next: () => void;
   prev: () => void;
   nextEnabled: ComputedRef<boolean>;
@@ -427,7 +419,7 @@ export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode |
    *  polite live region that announces navigation. */
   gridLabel: ComputedRef<string>;
   /** The resolved selection mode, read back for a component that forwards it. */
-  mode: M;
+  mode: SelectionMode | undefined;
   /** Select a day, whatever the mode. This replaced the old `listeners` bag: there is one
    *  way to select, and a component whose `mode` is a runtime prop no longer needs a cast
    *  to call it. */
@@ -465,10 +457,10 @@ export interface WeeklyCalendarComposable<T = unknown, M extends SelectionMode |
 }
 
 export interface CalendarComposables<T = unknown> {
-  useMonthlyCalendar: <M extends SelectionMode | undefined = undefined, MV extends Ref<Date[]> = Ref<Date[]>>(
-    opts?: MonthlyOptions<M, T, MV>) => MonthlyCalendarComposable<T, M>;
-  useWeeklyCalendar: <M extends SelectionMode | undefined = undefined, MV extends Ref<Date[]> = Ref<Date[]>>(
-    opts?: WeeklyOptions<M, T, MV>) => WeeklyCalendarComposable<T, M>;
+  useMonthlyCalendar: <MV extends Ref<Date[]> = Ref<Date[]>>(
+    opts?: MonthlyOptions<T, MV>) => MonthlyCalendarComposable<T>;
+  useWeeklyCalendar: <MV extends Ref<Date[]> = Ref<Date[]>>(
+    opts?: WeeklyOptions<T, MV>) => WeeklyCalendarComposable<T>;
   useWeekdays: (format?: MaybeRefOrGetter<WeekdayInputFormat>) => ComputedRef<WeekdayItem[]>;
   useMonthsList: (opts?: MonthsListOptions) => ComputedRef<MonthListItem[]>;
   useYearsList: (opts?: YearsListOptions) => ComputedRef<YearListItem[]>;

@@ -36,8 +36,8 @@ describe('S5-05 — meta is a one-shot snapshot', () => {
 
     const before = cal.gridDays.value.find(d => d.id === '2026-05-10')!.meta;
 
-    for (let i = 0; i < 20; i++) { cal.nextMonth(); }
-    for (let i = 0; i < 20; i++) { cal.prevMonth(); }
+    for (let i = 0; i < 20; i++) { cal.next(); }
+    for (let i = 0; i < 20; i++) { cal.prev(); }
     await nextTick();
 
     const after = cal.gridDays.value.find(d => d.id === '2026-05-10')!.meta;
@@ -49,7 +49,7 @@ describe('S5-05 — meta is a one-shot snapshot', () => {
     let n = 0;
     const cal = useCalendar({ initialDate: new Date(2026, 5, 1), meta: () => ({ n: n++ }) })
       .useMonthlyCalendar({ fullWeeks: true });
-    cal.nextMonth();
+    cal.next();
 
     const copies = cal.gridDays.value.filter(d => d.id === '2026-07-01');
     expect(copies.length).toBeGreaterThan(1);

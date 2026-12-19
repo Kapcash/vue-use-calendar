@@ -16,7 +16,7 @@ describe('S7-03 — weekly period cache', () => {
   it('currentWeek is never undefined over a long walk forward', () => {
     const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     for (let i = 0; i < 120; i++) {
-      cal.nextWeek();
+      cal.next();
       expect(cal.currentWeek.value).toBeDefined();
       expect(cal.currentWeek.value.days).toHaveLength(7);
     }
@@ -25,7 +25,7 @@ describe('S7-03 — weekly period cache', () => {
   it('currentWeek is never undefined walking backwards across a New Year', () => {
     const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 20) }).useWeeklyCalendar());
     for (let i = 0; i < 60; i++) {
-      cal.prevWeek();
+      cal.prev();
       expect(cal.currentWeek.value).toBeDefined();
       expect(cal.currentWeek.value.days).toHaveLength(7);
     }
@@ -34,7 +34,7 @@ describe('S7-03 — weekly period cache', () => {
   it('the cache stays bounded while navigating', () => {
     const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     for (let i = 0; i < 80; i++) {
-      cal.nextWeek();
+      cal.next();
       expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
     }
   });
@@ -43,7 +43,7 @@ describe('S7-03 — weekly period cache', () => {
     // Across a New Year two adjacent weeks differ by ~49 as integers. Ranking by subtraction
     // evicts the neighbour you just came from.
     const cal = inScope(() => useCalendar({ initialDate: d(2025, 11, 1) }).useWeeklyCalendar());
-    for (let i = 0; i < 12; i++) { cal.nextWeek(); }
+    for (let i = 0; i < 12; i++) { cal.next(); }
 
     const ids = cal.weeks.value.map(w => w.id);
     const current = cal.currentWeek.value.id;
@@ -58,7 +58,7 @@ describe('S7-03 — weekly period cache', () => {
     const target = cal.currentWeek.value.days[3];
     cal.selectSingle(target);
 
-    for (let i = 0; i < 40; i++) { cal.nextWeek(); }
+    for (let i = 0; i < 40; i++) { cal.next(); }
 
     expect(cal.selectedDates.value.map(x => x.id)).toEqual([target.id]);
     expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
@@ -74,7 +74,7 @@ describe('S7-03 — weekly period cache', () => {
       const day = cal.currentWeek.value.days[0];
       cal.selectMultiple(day);
       picked.push(day.id);
-      cal.nextWeek();
+      cal.next();
     }
 
     expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
@@ -85,7 +85,7 @@ describe('S7-03 — weekly period cache', () => {
   it('a multi-week window stays fully populated while navigating', () => {
     const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar({ visibleWeeks: 4 }));
     for (let i = 0; i < 30; i++) {
-      cal.nextWeek();
+      cal.next();
       expect(cal.visibleWeeks.value).toHaveLength(4);
       expect(cal.visibleWeeks.value.every(w => w.days.length === 7)).toBe(true);
     }

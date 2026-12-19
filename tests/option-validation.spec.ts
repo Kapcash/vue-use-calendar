@@ -74,10 +74,10 @@ describe('S2-04 — the navigation step is normalised to a positive integer', ()
     const cal = monthly({ monthsPerStep, infinite: true });
     const before = cal.currentMonthAndYear.month;
 
-    cal.nextMonth();
+    cal.next();
 
     expect(cal.currentMonthAndYear.month).toBe((before + 1) % 12);
-    expect(cal.nextMonthEnabled.value).toBe(true);
+    expect(cal.nextEnabled.value).toBe(true);
     expect(warn).toHaveBeenCalled();
   });
 
@@ -85,7 +85,7 @@ describe('S2-04 — the navigation step is normalised to a positive integer', ()
     const cal = monthly({ monthsPerStep: 2.7, infinite: true });
     const before = cal.currentMonthAndYear.month;
 
-    cal.nextMonth();
+    cal.next();
 
     expect(cal.currentMonthAndYear.month).toBe((before + 2) % 12);
     expect(warn).toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe('S2-04 — the navigation step is normalised to a positive integer', ()
     const cal = weekly({ weeksPerStep: 0, infinite: true });
     const before = cal.currentWeekAndYear.weekNumber;
 
-    cal.nextWeek();
+    cal.next();
 
     expect(cal.currentWeekAndYear.weekNumber).toBe(before + 1);
     expect(warn).toHaveBeenCalled();

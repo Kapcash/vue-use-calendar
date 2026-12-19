@@ -38,13 +38,13 @@ const probes: Probe[] = [
   {
     option: 'minDate',
     value: d(2026, 5, 1),
-    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).prevMonthEnabled.value,
+    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).prevEnabled.value,
     expected: false,
   },
   {
     option: 'maxDate',
     value: d(2026, 5, 30),
-    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).nextMonthEnabled.value,
+    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).nextEnabled.value,
     expected: false,
   },
   {

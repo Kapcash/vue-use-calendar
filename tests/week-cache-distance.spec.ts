@@ -72,10 +72,10 @@ describe('S3-07 — the weekly composable uses the week distance', () => {
     const january = cal.currentWeek.value.id;
 
     // Reach ten weeks forward, then come back and step one week before New Year.
-    for (let i = 0; i < 10; i++) { cal.nextWeek(); }
+    for (let i = 0; i < 10; i++) { cal.next(); }
     const march = cal.currentWeek.value.id;
-    for (let i = 0; i < 10; i++) { cal.prevWeek(); }
-    for (let i = 0; i < 3; i++) { cal.prevWeek(); }
+    for (let i = 0; i < 10; i++) { cal.prev(); }
+    for (let i = 0; i < 3; i++) { cal.prev(); }
     const december = cal.currentWeek.value.id;
 
     expect(Math.abs(december - january)).toBeGreaterThan(Math.abs(march - january));

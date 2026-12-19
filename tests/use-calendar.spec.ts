@@ -159,14 +159,14 @@ describe('reactive top-level parameters', () => {
         initialDate: new Date(2022, 2, 1), // March 2022
         disabled,
       });
-      const { days, nextMonth } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
+      const { days, next } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // No disabled dates in March initially
       expect(days.value.every(d => !d.state.disabled)).toBeTruthy();
 
       // Add April 10 as a disabled date before navigating to April
       disabled.value = [new Date(2022, 3, 10)];
-      nextMonth(); // generates April using the updated ref
+      next(); // generates April using the updated ref
       await nextTick();
 
       const april10 = days.value.find(d => d.date.getDate() === 10 && d.date.getMonth() === 3);
@@ -186,14 +186,14 @@ describe('reactive top-level parameters', () => {
         initialDate: new Date(2022, 2, 1),
         minDate,
       });
-      const { days, nextMonth } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
+      const { days, next } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // All days in March are enabled (minDate is March 1)
       expect(days.value.every(d => !d.state.disabled)).toBeTruthy();
 
       // Move minDate to April 15 before navigating to April
       minDate.value = new Date(2022, 3, 15);
-      nextMonth(); // generates April using the updated minDate
+      next(); // generates April using the updated minDate
       await nextTick();
 
       const april14 = days.value.find(d => d.date.getDate() === 14 && d.date.getMonth() === 3);
@@ -213,14 +213,14 @@ describe('reactive top-level parameters', () => {
         initialDate: new Date(2022, 2, 6), // week of March 6–12, 2022 (firstDayOfWeek=0)
         disabled,
       });
-      const { days, nextWeek } = useWeeklyCalendar({ infinite: true });
+      const { days, next } = useWeeklyCalendar({ infinite: true });
 
       // No disabled days in the first week
       expect(days.value.every(d => !d.state.disabled)).toBeTruthy();
 
       // Add March 15 as disabled before navigating to the next week (March 13–19)
       disabled.value = [new Date(2022, 2, 15)];
-      nextWeek();
+      next();
       await nextTick();
 
       const march15 = days.value.find(d => d.date.getDate() === 15 && d.date.getMonth() === 2);

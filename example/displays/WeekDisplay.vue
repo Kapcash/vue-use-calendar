@@ -15,8 +15,8 @@
     <div class="week-nav">
       <button
         class="nav-btn"
-        :disabled="!prevWeekEnabled"
-        @click="prevWeek"
+        :disabled="!prevEnabled"
+        @click="prev"
       >
         ‹
       </button>
@@ -26,8 +26,8 @@
       </div>
       <button
         class="nav-btn"
-        :disabled="!nextWeekEnabled"
-        @click="nextWeek"
+        :disabled="!nextEnabled"
+        @click="next"
       >
         ›
       </button>
@@ -88,10 +88,10 @@ const { useWeeklyCalendar, useWeekdays } = useCalendar({
 
 const {
   currentWeek,
-  nextWeek,
-  prevWeek,
-  prevWeekEnabled,
-  nextWeekEnabled,
+  next,
+  prev,
+  prevEnabled,
+  nextEnabled,
   select,
   selectedDates,
   goToToday,

@@ -31,7 +31,14 @@ first, then `pureDays` → `days`.
 (`selectSingle`, `selectRange`, `selectMultiple`, `hoverRange`, `resetHover`) are still
 there, flat on the return rather than inside a bag. The compile-time narrowing by mode went
 with it on purpose: it only worked when `mode` was a literal, which it rarely is in a real
-component. `ModeHandlers` is removed.
+component. `ModeHandlers` is removed, and so is the mode generic: `useMonthlyCalendar` and
+`useWeeklyCalendar` no longer take an `M` type parameter, and the returned `mode` is typed
+`SelectionMode | undefined`.
+
+**Navigation has one set of names.** `nextMonth`/`prevMonth`/`nextMonthEnabled`/
+`prevMonthEnabled` and `nextWeek`/`prevWeek`/`nextWeekEnabled`/`prevWeekEnabled` became
+`next`/`prev`/`nextEnabled`/`prevEnabled` on both composables, so one navigation component
+can drive either view.
 
 **The list composables return objects, not strings.** `useWeekdays`, `useMonthsList` and
 `useYearsList` now yield items with `label`, a `Date`, and state — a bare string cannot drive
@@ -98,9 +105,7 @@ build was shipped and never loaded. If you were reaching into `dist/` directly, 
   `direction: 'rtl'`.
 - **`Month.weeks`** — real week rows with week numbers, for an ARIA grid. **`fixedWeeks`** pins
   the grid to six rows so its height stops changing.
-- **`goToDate(date)` and `goToToday()`**, clamped to the bounds. Period-neutral
-  `next`/`prev`/`nextEnabled`/`prevEnabled` on both composables, so one component can drive
-  either.
+- **`goToDate(date)` and `goToToday()`**, clamped to the bounds.
 - **`presets` and `applyPreset`** for named shortcuts, validated like a click.
 - **`preventDeselect`, `readonly`, `minSelections`.**
 - **Month and year pickers**: the list composables return a `Date`, `isCurrent` and `disabled`

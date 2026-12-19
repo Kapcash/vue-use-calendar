@@ -43,7 +43,7 @@ describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () 
       maxDate: new Date(2200, 0, 1),
     }).useMonthlyCalendar());
 
-    for (let i = 0; i < 60; i++) { monthly.nextMonth(); }
+    for (let i = 0; i < 60; i++) { monthly.next(); }
     expect(monthly.months.value.length).toBeLessThanOrEqual(13);
   });
 });

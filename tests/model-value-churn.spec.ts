@@ -24,7 +24,7 @@ function countingModel(initial: Date[] = []) {
 }
 
 describe('S5-02 — paging emits update:modelValue and momentarily clears the selection', () => {
-  it('nextMonth with a stable selection produces zero onSelect calls and zero writes', async () => {
+  it('next with a stable selection produces zero onSelect calls and zero writes', async () => {
     const { model, writes } = countingModel([new Date(2026, 4, 10)]);
     const seen: string[][] = [];
     const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
@@ -34,9 +34,9 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
     seen.length = 0;
     writes.count = 0;
 
-    cal.nextMonth();
-    cal.nextMonth();
-    cal.prevMonth();
+    cal.next();
+    cal.next();
+    cal.prev();
     await nextTick();
 
     expect(seen).toEqual([]);
@@ -101,8 +101,8 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
     seen.length = 0;
     writes.count = 0;
 
-    cal.nextWeek();
-    cal.nextWeek();
+    cal.next();
+    cal.next();
     await nextTick();
 
     expect(seen).toEqual([]);

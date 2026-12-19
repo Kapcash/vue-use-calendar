@@ -9,11 +9,11 @@ import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from "../
 import { warnDev } from "../utils/validate";
 
 /** What the monthly and weekly views differ on. Everything else is shared, and lives here. */
-export interface PeriodCalendarConfig<TId extends number, TPeriod extends { days: CalendarDay<T>[] }, T, M extends SelectionMode | undefined> {
+export interface PeriodCalendarConfig<TId extends number, TPeriod extends { days: CalendarDay<T>[] }, T> {
   /** The public composable's name, for warnings. */
   name: string;
   options: NormalizedCalendarOptions<T>;
-  selection: SelectionOptions<T> & { mode?: M; modelValue?: unknown };
+  selection: SelectionOptions<T> & { mode?: SelectionMode; modelValue?: unknown };
   /** The id of the period containing `date`, under the current options. */
   periodIdOf: (date: Date) => TId;
   generatePeriod: (id: TId, stateProvider: StateProvider) => TPeriod;
@@ -34,8 +34,8 @@ export interface PeriodCalendarConfig<TId extends number, TPeriod extends { days
  * The composables keep only what is genuinely period-specific — id arithmetic, the
  * current-period accessors, grid-shape watchers and `gridLabel`.
  */
-export function createPeriodCalendar<TId extends number, TPeriod extends { days: CalendarDay<T>[] }, T, M extends SelectionMode | undefined>(
-  config: PeriodCalendarConfig<TId, TPeriod, T, M>,
+export function createPeriodCalendar<TId extends number, TPeriod extends { days: CalendarDay<T>[] }, T>(
+  config: PeriodCalendarConfig<TId, TPeriod, T>,
 ) {
   const { name, options, periodIdOf, shiftPeriod, windowSize } = config;
   const { mode, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, presets = [], onReject, onSelect, modelValue } = config.selection;
@@ -50,7 +50,7 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     );
   }
 
-  const selection = createSelectionState<T, M>(
+  const selection = createSelectionState<T>(
     options.preSelection,
     mode,
     { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
@@ -233,9 +233,6 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     setSelection(typeof resolved.value === 'function' ? resolved.value() : resolved.value);
   }
 
-  const next = () => { nav.next(); };
-  const prev = () => { nav.prev(); };
-
   return {
     nav,
     gridDays,
@@ -243,15 +240,16 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     /** The part of the return value both composables share verbatim. */
     shared: {
       selectedDates,
-      next,
-      prev,
+      // `nav.next`/`nav.prev` take no arguments, so `@click="next"` is safe to bind directly.
+      next: nav.next,
+      prev: nav.prev,
       nextEnabled: nav.nextEnabled,
       prevEnabled: nav.prevEnabled,
       goToDate,
       goToToday,
       firstDayOfWeek: computed(() => options.firstDayOfWeek),
       dayAttrs,
-      mode: mode as M,
+      mode,
       presets,
       applyPreset,
       selectSingle: selection.selectSingle,

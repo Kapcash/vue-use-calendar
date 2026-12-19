@@ -40,7 +40,7 @@ const { useMonthlyCalendar, useWeekdays } = useCalendar({
 });
 
 const {
-  days, currentMonth, nextMonth, prevMonth,
+  days, currentMonth, next, prev,
   dayHandlers, dayAttrs, gridLabel, onKeydown,
 } = useMonthlyCalendar({ mode: 'range' });
 
@@ -50,9 +50,9 @@ const weekdays = useWeekdays();
 <template>
   <div role="application" :aria-label="gridLabel" @keydown="onKeydown">
     <header>
-      <button @click="prevMonth">←</button>
+      <button @click="prev">←</button>
       <span aria-live="polite">{{ gridLabel }}</span>
-      <button @click="nextMonth">→</button>
+      <button @click="next">→</button>
     </header>
 
     <div role="grid">
@@ -139,7 +139,7 @@ In addition to the [selection options](#selection-options) below:
 | `fullWeeks` | `boolean` | `true` | Pad the grid with adjacent-month days so every row holds seven. |
 | `fixedWeeks` | `boolean` | `false` | Always render six rows, so the grid's height never changes as you navigate. |
 | `visibleMonths` | `number` | `1` | How many consecutive months to show at once. |
-| `monthsPerStep` | `number` | `1` | How many months `nextMonth`/`prevMonth` advance. |
+| `monthsPerStep` | `number` | `1` | How many months `next`/`prev` advance. |
 | `modelValue` | `Ref<Date[]>` | — | Two-way binding; see [v-model](#two-way-binding-with-v-model). |
 | `infinite` | `boolean` | — | **Deprecated, no effect.** Bounds come from `minDate`/`maxDate`. |
 
@@ -161,9 +161,8 @@ In addition to the [selection options](#selection-options) below:
 
 | Property | Type | Description |
 |---|---|---|
-| `nextMonth` / `prevMonth` | `() => void` | Move by `monthsPerStep`. |
-| `nextMonthEnabled` / `prevMonthEnabled` | `ComputedRef<boolean>` | False at a bound. |
-| `next` / `prev` / `nextEnabled` / `prevEnabled` | — | Period-neutral aliases, so one component can drive the monthly or the weekly composable. |
+| `next` / `prev` | `() => void` | Move by `monthsPerStep`. The weekly composable uses the same names, so one navigation component can drive either. |
+| `nextEnabled` / `prevEnabled` | `ComputedRef<boolean>` | False at a bound. |
 | `goToDate(date)` | `(date: Date) => void` | Bring a date into view. Clamped to the bounds. |
 | `goToToday()` | `() => void` | Bring the calendar's `today` into view. |
 | `currentMonthAndYear` | `Reactive<{ month, year }>` | Writable: setting either jumps. |
@@ -178,7 +177,7 @@ In addition to the [selection options](#selection-options) below:
 | `selectSingle` / `selectRange` / `selectMultiple` | `(day) => void` | The individual gestures, when you want one explicitly. |
 | `hoverRange(day)` / `resetHover()` | — | Range preview, painted while exactly one day is selected. `dayHandlers` wires them in `range` mode; call them yourself to drive a range by hand. |
 | `selectedDates` | `ComputedRef<CalendarDay<T>[]>` | Selected days, in order. |
-| `mode` | `M` | The resolved mode, read back. |
+| `mode` | `SelectionMode \| undefined` | The resolved mode, read back. |
 | `lastRejection` | `Ref<SelectionRejection \| null>` | Why the last gesture was refused. |
 | `presets` / `applyPreset(preset)` | — | See [Presets](#presets). |
 
@@ -211,7 +210,7 @@ The same shape, by week. `visibleWeeks` and `weeksPerStep` replace `visibleMonth
 | `currentWeek` | `ComputedRef<Week<T>>` | The week in view. |
 | `weeks` / `visibleWeeks` | `ComputedRef<Week<T>[]>` | Cached and on-screen weeks. |
 | `days` / `gridDays` | `ComputedRef<CalendarDay<T>[]>` | Identical here — a week needs no padding. |
-| `nextWeek` / `prevWeek` | `() => void` | Move by `weeksPerStep`. |
+| `next` / `prev` | `() => void` | Move by `weeksPerStep`. |
 | `currentWeekAndYear` | `Reactive<{ weekNumber, year }>` | Writable, like `currentMonthAndYear`. |
 
 Everything else — selection, presets, keyboard, `dayAttrs`, `goToDate`, `gridLabel` — matches

@@ -79,7 +79,7 @@ describe('S3-04 — generateWeek returns a week its own days map back to', () =>
     const seen: number[] = [];
     for (let i = 0; i < 5; i++) {
       seen.push(cal.currentWeek.value.id);
-      cal.nextWeek();
+      cal.next();
     }
 
     expect(seen).toEqual(seen.map((_, i) => (i === 0 ? seen[0] : seen[i])));
@@ -115,7 +115,7 @@ describe('S3-05 — Week.year is the week-year', () => {
     for (let i = 0; i < 10; i++) {
       expect(cal.currentWeek.value.year).toBe(cal.currentWeekAndYear.year);
       expect(cal.currentWeek.value.year).toBe(Math.floor(cal.currentWeek.value.id / 100));
-      cal.nextWeek();
+      cal.next();
     }
   });
 });

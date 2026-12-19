@@ -30,8 +30,8 @@
     <div class="months-wrapper">
       <button
         class="nav-btn"
-        :disabled="!prevMonthEnabled"
-        @click="prevMonth"
+        :disabled="!prevEnabled"
+        @click="prev"
       >
         ‹
       </button>
@@ -68,8 +68,8 @@
 
       <button
         class="nav-btn"
-        :disabled="!nextMonthEnabled"
-        @click="nextMonth"
+        :disabled="!nextEnabled"
+        @click="next"
       >
         ›
       </button>
@@ -116,10 +116,10 @@ const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
 
 const {
   visibleMonths,
-  nextMonth,
-  prevMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
+  next,
+  prev,
+  prevEnabled,
+  nextEnabled,
   currentMonthAndYear,
   select, hoverRange, resetHover,
   selectedDates,

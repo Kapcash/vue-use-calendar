@@ -32,9 +32,9 @@ export interface SelectionConstraints {
  * so days in newly navigated months are immediately flagged as `inRange: true` without
  * requiring a user interaction.
  */
-export function createSelectionState<T, M extends SelectionMode | undefined = undefined>(
+export function createSelectionState<T>(
   preSelection: Date[],
-  mode: M | undefined,
+  mode: SelectionMode | undefined,
   constraints: SelectionConstraints,
   options: NormalizedCalendarOptions<T>,
 ) {
@@ -455,12 +455,8 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     clearHoverStates();
   }
 
-  /** Mode-agnostic selection.
-   *
-   *  `mode` is a type-level generic, so a consumer passing it as a Vue prop — the normal
-   *  case — gets a `listeners` union it cannot call anything on. `select` always exists and
-   *  dispatches at runtime, so a prop-driven component needs no casts. Consumers with a
-   *  literal mode keep the precisely narrowed handlers. */
+  /** Mode-agnostic selection: dispatches on `mode` at runtime, and falls back to single
+   *  selection when no mode was given. */
   function select(day: CalendarDay<T>) {
     switch (mode) {
       case 'single': return selectSingle(day);
@@ -545,8 +541,6 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
       clearHoverStates();
     });
   }
-
-  // ── Build handlers narrowed by mode ─────────────────────────────
 
   return {
     selectedIds,

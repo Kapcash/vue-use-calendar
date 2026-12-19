@@ -30,10 +30,10 @@ describe('use-weekly-calendar', () => {
       expect(isRef(result.weeks)).toBeTruthy();
       expect(isRef(result.days)).toBeTruthy();
       expect(isRef(result.selectedDates)).toBeTruthy();
-      expect(isRef(result.nextWeekEnabled)).toBeTruthy();
-      expect(isRef(result.prevWeekEnabled)).toBeTruthy();
-      expect(typeof result.nextWeek).toBe('function');
-      expect(typeof result.prevWeek).toBe('function');
+      expect(isRef(result.nextEnabled)).toBeTruthy();
+      expect(isRef(result.prevEnabled)).toBeTruthy();
+      expect(typeof result.next).toBe('function');
+      expect(typeof result.prev).toBe('function');
       expect(typeof result.selectDate).toBe('function');
       expect(typeof result.clearSelection).toBe('function');
       expect(typeof result.select).toBe('function');
@@ -150,28 +150,28 @@ describe('use-weekly-calendar', () => {
   });
 
   describe('navigation', () => {
-    it('should advance one week on nextWeek()', async () => {
+    it('should advance one week on next()', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeekAndYear, nextWeek } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeekAndYear, next } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const nextWeekStart = addWeeks(startOfWeek(mockToday, { weekStartsOn: 0 }), 1);
       const expectedWeekId = weekIdFromDate(nextWeekStart, { firstDayOfWeek: 0 });
 
-      nextWeek();
+      next();
       await nextTick();
 
       expect(currentWeekAndYear.weekNumber).toEqual(weekFromWeekId(expectedWeekId));
       expect(currentWeekAndYear.year).toEqual(yearFromWeekId(expectedWeekId));
     });
 
-    it('should retreat one week on prevWeek()', async () => {
+    it('should retreat one week on prev()', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeekAndYear, prevWeek } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeekAndYear, prev } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const prevWeekStart = addWeeks(startOfWeek(mockToday, { weekStartsOn: 0 }), -1);
       const expectedWeekId = weekIdFromDate(prevWeekStart, { firstDayOfWeek: 0 });
 
-      prevWeek();
+      prev();
       await nextTick();
 
       expect(currentWeekAndYear.weekNumber).toEqual(weekFromWeekId(expectedWeekId));
@@ -180,11 +180,11 @@ describe('use-weekly-calendar', () => {
 
     it('should grow the weeks cache on each navigation step', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { nextWeek, weeks } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { next, weeks } = useWeeklyCalendar(defaultWeeklyOptions);
 
       expect(weeks.value).toHaveLength(1);
 
-      nextWeek();
+      next();
       await nextTick();
 
       expect(weeks.value).toHaveLength(2);
@@ -226,9 +226,9 @@ describe('use-weekly-calendar', () => {
 
     it('should produce consecutive days across multiple navigations', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { nextWeek, days } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { next, days } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      nextWeek();
+      next();
       await nextTick();
 
       expect(areConsecutiveDays(days.value)).toBeTruthy();
@@ -240,12 +240,12 @@ describe('use-weekly-calendar', () => {
       // Dec 26, 2022 is a Monday — navigating one week forward lands in Jan 2023
       const decStart = new Date(2022, 11, 26);
       const { useWeeklyCalendar } = useCalendar({ initialDate: decStart, firstDayOfWeek: 1 });
-      const { currentWeek, nextWeek } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, next } = useWeeklyCalendar(defaultWeeklyOptions);
 
       // The week starts on Dec 26 (calendar year 2022)
       expect(currentWeek.value.days[0].date.getFullYear()).toEqual(2022);
 
-      nextWeek();
+      next();
       await nextTick();
 
       // After advancing, the first day of the new week should be in 2023
@@ -255,9 +255,9 @@ describe('use-weekly-calendar', () => {
     it('should cross from Jan 2023 into Dec 2022 when navigating backward (Monday start)', async () => {
       const janStart = new Date(2023, 0, 2); // Monday, Jan 2, 2023
       const { useWeeklyCalendar } = useCalendar({ initialDate: janStart, firstDayOfWeek: 1 });
-      const { currentWeek, prevWeek } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, prev } = useWeeklyCalendar(defaultWeeklyOptions);
 
-      prevWeek();
+      prev();
       await nextTick();
 
       expect(currentWeek.value.days[0].date.getFullYear()).toEqual(2022);
@@ -278,29 +278,29 @@ describe('use-weekly-calendar', () => {
   describe('infinite mode', () => {
     it('should enable both navigation directions', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { prevWeekEnabled, nextWeekEnabled } = useWeeklyCalendar({ infinite: true });
+      const { prevEnabled, nextEnabled } = useWeeklyCalendar({ infinite: true });
 
-      expect(prevWeekEnabled.value).toBeTruthy();
-      expect(nextWeekEnabled.value).toBeTruthy();
+      expect(prevEnabled.value).toBeTruthy();
+      expect(nextEnabled.value).toBeTruthy();
     });
 
     it('should grow the weeks cache when navigating in both directions', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { nextWeek, prevWeek, weeks } = useWeeklyCalendar({ infinite: true });
+      const { next, prev, weeks } = useWeeklyCalendar({ infinite: true });
 
       expect(weeks.value).toHaveLength(1);
 
-      nextWeek();
+      next();
       await nextTick();
       expect(weeks.value).toHaveLength(2);
 
       // Going back to the original week — still cached
-      prevWeek();
+      prev();
       await nextTick();
       expect(weeks.value).toHaveLength(2);
 
       // Going further back generates a new week
-      prevWeek();
+      prev();
       await nextTick();
       expect(weeks.value).toHaveLength(3);
     });
@@ -390,13 +390,13 @@ describe('use-weekly-calendar', () => {
 
     it('should apply between state across a cross-week range', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, nextWeek, weeks, selectRange } = useWeeklyCalendar({ infinite: true });
+      const { currentWeek, next, weeks, selectRange } = useWeeklyCalendar({ infinite: true });
 
       // Select the first day of the current week
       const firstDay = currentWeek.value.days[0];
       selectRange(firstDay);
 
-      nextWeek();
+      next();
       await nextTick();
 
       // Select the last day of the next week
@@ -632,10 +632,10 @@ describe('use-weekly-calendar', () => {
 
     it('visibleWeeks slides by 1 when step defaults to 1', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2 });
+      const { visibleWeeks, next } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2 });
 
       const firstWeekId = visibleWeeks.value[0].id;
-      nextWeek();
+      next();
       await nextTick();
 
       expect(visibleWeeks.value).toHaveLength(2);
@@ -648,10 +648,10 @@ describe('use-weekly-calendar', () => {
 
     it('visibleWeeks jumps by 2 when step is 2', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2, weeksPerStep: 2 });
+      const { visibleWeeks, next } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2, weeksPerStep: 2 });
 
       const firstWeekId = visibleWeeks.value[0].id;
-      nextWeek();
+      next();
       await nextTick();
 
       expect(visibleWeeks.value).toHaveLength(2);
@@ -660,30 +660,30 @@ describe('use-weekly-calendar', () => {
       expect(Math.abs(newFirstWeekNumber - oldFirstWeekNumber)).toEqual(2);
     });
 
-    it('nextWeekEnabled stays true and the window truncates at maxDate', () => {
+    it('nextEnabled stays true and the window truncates at maxDate', () => {
       // 2 weeks visible. maxDate lands in the second visible week.
       const maxDate = addWeeks(mockToday, 1);
       const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextWeekEnabled, nextWeek, visibleWeeks } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
+      const { nextEnabled, next, visibleWeeks } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
 
       // Currently showing week 1 + week 2. Stepping forward keeps the start within
       // maxDate, and the window truncates to week 2 alone.
-      expect(nextWeekEnabled.value).toBeTruthy();
+      expect(nextEnabled.value).toBeTruthy();
 
-      nextWeek();
+      next();
 
       expect(visibleWeeks.value).toHaveLength(1);
-      expect(nextWeekEnabled.value).toBeFalsy();
+      expect(nextEnabled.value).toBeFalsy();
     });
 
-    it('nextWeekEnabled is true when stepping forward keeps the window within maxDate', () => {
+    it('nextEnabled is true when stepping forward keeps the window within maxDate', () => {
       // 2 weeks visible, 3 weeks total range.
       const maxDate = addWeeks(mockToday, 2);
       const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextWeekEnabled } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
+      const { nextEnabled } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
 
       // Currently showing week 1 + week 2. Stepping forward → week 2 + week 3 — both within range.
-      expect(nextWeekEnabled.value).toBeTruthy();
+      expect(nextEnabled.value).toBeTruthy();
     });
 
     it('selection works across visibleWeeks (range spanning both visible weeks)', async () => {

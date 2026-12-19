@@ -36,7 +36,7 @@ describe('S1-03 — the displayed period is never evicted', () => {
     const cal = useWeeklyCalendar();
 
     for (let i = 0; i < 40; i++) {
-      cal.nextWeek();
+      cal.next();
       expect(cal.currentWeek.value).toBeDefined();
       expect(cal.currentWeek.value.days).toHaveLength(7);
     }
@@ -53,10 +53,10 @@ describe('S1-03 — the displayed period is never evicted', () => {
     const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 0, 1) });
     const cal = useWeeklyCalendar({ visibleWeeks: 20, weeksPerStep: 20 });
 
-    cal.nextWeek();
+    cal.next();
     expect(cal.visibleWeeks.value).toHaveLength(20);
 
-    cal.nextWeek();
+    cal.next();
     expect(cal.visibleWeeks.value).toHaveLength(20);
   });
 
@@ -84,7 +84,7 @@ describe('S1-03 — the displayed period is never evicted', () => {
     expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
 
     // Navigation still works, and the cache stays bounded while doing it.
-    for (let i = 0; i < 20; i++) { cal.nextWeek(); }
+    for (let i = 0; i < 20; i++) { cal.next(); }
     expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
     expect(cal.currentWeek.value).toBeDefined();
   });

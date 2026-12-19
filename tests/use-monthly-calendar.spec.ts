@@ -33,8 +33,8 @@ describe('use-monthly-calendar', () => {
       currentMonthAndYear,
       days,
       months,
-      prevMonthEnabled,
-      nextMonthEnabled,
+      prevEnabled,
+      nextEnabled,
       selectedDates,
       select,
       dayHandlers,
@@ -53,8 +53,8 @@ describe('use-monthly-calendar', () => {
 
     expect(isRef(months)).toBeTruthy();
     expect(isReactive(currentMonthAndYear)).toBeTruthy();
-    expect(isRef(prevMonthEnabled)).toBeTruthy();
-    expect(isRef(nextMonthEnabled)).toBeTruthy();
+    expect(isRef(prevEnabled)).toBeTruthy();
+    expect(isRef(nextEnabled)).toBeTruthy();
 
     expect(select).toBeTypeOf('function');
     expect(dayHandlers).toBeTypeOf('function');
@@ -159,10 +159,10 @@ describe('use-monthly-calendar', () => {
   });
 
   describe('months navigation', () => {
-    it('should go to next month from nextMonth function', async () => {
+    it('should go to next month from next function', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
   
-      const { currentMonth, currentMonthAndYear, nextMonth } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, currentMonthAndYear, next } = useMonthlyCalendar(defaultMonthlyOptions);
   
       expect(currentMonth.value.year).toEqual(currentMonthAndYear.year);
       expect(currentMonth.value.month).toEqual(currentMonthAndYear.month);
@@ -171,7 +171,7 @@ describe('use-monthly-calendar', () => {
         year: defaultOptions.minDate!.getFullYear(),
       });
   
-      nextMonth();
+      next();
   
       await nextTick();
       
@@ -183,10 +183,10 @@ describe('use-monthly-calendar', () => {
       });
     });
   
-    it('should go to prev month from prevMonth function', async () => {
+    it('should go to prev month from prev function', async () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
   
-      const { currentMonth, currentMonthAndYear, prevMonth } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, currentMonthAndYear, prev } = useMonthlyCalendar(defaultMonthlyOptions);
   
       expect(currentMonth.value.year).toEqual(currentMonthAndYear.year);
       expect(currentMonth.value.month).toEqual(currentMonthAndYear.month);
@@ -195,7 +195,7 @@ describe('use-monthly-calendar', () => {
         year: defaultOptions.minDate!.getFullYear(),
       });
   
-      prevMonth();
+      prev();
   
       await nextTick();
       
@@ -257,12 +257,12 @@ describe('use-monthly-calendar', () => {
   describe('auto month generation', () => {
     it('should generate previous month if not existing', async () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
-      const { currentMonth, prevMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, prev, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
       expect(months.value[0]).toMatchObject({ month: defaultOptions.minDate!.getMonth(), year: defaultOptions.minDate!.getFullYear() });
       
-      prevMonth();
+      prev();
       await nextTick();
       
       expect(months.value).toHaveLength(2);
@@ -272,12 +272,12 @@ describe('use-monthly-calendar', () => {
     
     it('should generate next month if not existing', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, next, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
       expect(months.value[0]).toMatchObject({ month: defaultOptions.minDate!.getMonth(), year: defaultOptions.minDate!.getFullYear() });
       
-      nextMonth();
+      next();
       await nextTick();
       
       expect(months.value).toHaveLength(2);
@@ -287,13 +287,13 @@ describe('use-monthly-calendar', () => {
 
     it('keeps previously visited months cached when jumping to a non-consecutive month', async () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
-      const { currentMonth, currentMonthAndYear, nextMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, currentMonthAndYear, next, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
       
       const nextMonthsToGenerate = 3;
       for (let i = 0; i < nextMonthsToGenerate; i++) {
-        nextMonth();
+        next();
       }
       await nextTick();
       
@@ -330,11 +330,11 @@ describe('use-monthly-calendar', () => {
 
       it('should mark padding days as isPadding for adjacent generated months', async () => {
         const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { nextMonth, months } = useMonthlyCalendar(fullWeeksOptions);
+        const { next, months } = useMonthlyCalendar(fullWeeksOptions);
 
         expect(months.value).toHaveLength(1);
         
-        nextMonth();
+        next();
         await nextTick();
         
         expect(months.value).toHaveLength(2);
@@ -350,7 +350,7 @@ describe('use-monthly-calendar', () => {
 
       it('should select a day with ID-based selection across months', async () => {
         const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { currentMonth, nextMonth, months, selectSingle } = useMonthlyCalendar(fullWeeksOptions);
+        const { currentMonth, next, months, selectSingle } = useMonthlyCalendar(fullWeeksOptions);
 
         // Find a non-disabled, non-isPadding day to select in the first month
         const selectableDay = currentMonth.value.days.find(d => !d.state.disabled && !d.isPadding);
@@ -360,7 +360,7 @@ describe('use-monthly-calendar', () => {
         expect(selectableDay!.state.selected).toBeTruthy();
         
         // Navigate and selection should persist  
-        nextMonth();
+        next();
         await nextTick();
         
         // The selected day in the original month should still be selected
@@ -380,39 +380,39 @@ describe('use-monthly-calendar', () => {
     describe('navigation guards', () => {
       it('should allow next month if the next month exists', () => {
         const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate: addMonths(defaultOptions.minDate!, 3)});
-        const { prevMonthEnabled, nextMonthEnabled } = useMonthlyCalendar(noAutoGenerationOptions);
+        const { prevEnabled, nextEnabled } = useMonthlyCalendar(noAutoGenerationOptions);
         
-        expect(prevMonthEnabled.value).toBeFalsy();
-        expect(nextMonthEnabled.value).toBeTruthy();
+        expect(prevEnabled.value).toBeFalsy();
+        expect(nextEnabled.value).toBeTruthy();
       });
   
       it('should allow prev month if the prev month exists', () => {
         const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate: addMonths(defaultOptions.minDate!, 2)});
-        const { prevMonthEnabled, nextMonthEnabled, nextMonth } = useMonthlyCalendar(noAutoGenerationOptions);
+        const { prevEnabled, nextEnabled, next } = useMonthlyCalendar(noAutoGenerationOptions);
         
-        expect(prevMonthEnabled.value).toBeFalsy();
-        expect(nextMonthEnabled.value).toBeTruthy();
+        expect(prevEnabled.value).toBeFalsy();
+        expect(nextEnabled.value).toBeTruthy();
         
         // 2nd
-        nextMonth();
+        next();
         
-        expect(prevMonthEnabled.value).toBeTruthy();
-        expect(nextMonthEnabled.value).toBeTruthy();
+        expect(prevEnabled.value).toBeTruthy();
+        expect(nextEnabled.value).toBeTruthy();
   
         // 3rd and last
-        nextMonth();
+        next();
         
-        expect(prevMonthEnabled.value).toBeTruthy();
-        expect(nextMonthEnabled.value).toBeFalsy();
+        expect(prevEnabled.value).toBeTruthy();
+        expect(nextEnabled.value).toBeFalsy();
       });
 
-      it('should not do anything to call prevMonth if not allowed', () => {
+      it('should not do anything to call prev if not allowed', () => {
         const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { prevMonthEnabled, prevMonth, currentMonthAndYear } = useMonthlyCalendar(noAutoGenerationOptions);
+        const { prevEnabled, prev, currentMonthAndYear } = useMonthlyCalendar(noAutoGenerationOptions);
   
-        expect(prevMonthEnabled.value).toBeFalsy();
+        expect(prevEnabled.value).toBeFalsy();
   
-        prevMonth();
+        prev();
   
         expect(currentMonthAndYear.month).toEqual(defaultOptions.minDate!.getMonth());
         expect(currentMonthAndYear.year).toEqual(defaultOptions.minDate!.getFullYear());
@@ -1049,12 +1049,12 @@ describe('use-monthly-calendar', () => {
 
     it('should handle year boundary navigation (Dec → Jan)', async () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2022, 11, 1) });
-      const { currentMonth, nextMonth, currentMonthAndYear } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, next, currentMonthAndYear } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(currentMonth.value.month).toEqual(11);
       expect(currentMonth.value.year).toEqual(2022);
 
-      nextMonth();
+      next();
       await nextTick();
 
       expect(currentMonthAndYear.month).toEqual(0);
@@ -1138,20 +1138,20 @@ describe('use-monthly-calendar', () => {
   describe('cross-month range', () => {
     it('should apply between state to days spanning two months', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, next, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // Select the last enabled day of the current (first) month
       const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       const lastEnabledDay = enabledDays[enabledDays.length - 1];
       selectRange(lastEnabledDay);
 
-      nextMonth();
+      next();
       await nextTick();
 
       // Select the 5th enabled day in the next month
       const nextMonthObj = months.value[months.value.length - 1];
-      const nextMonthEnabled = nextMonthObj.days.filter(d => !d.state.disabled && !d.isPadding);
-      const targetDay = nextMonthEnabled[4];
+      const nextEnabled = nextMonthObj.days.filter(d => !d.state.disabled && !d.isPadding);
+      const targetDay = nextEnabled[4];
       selectRange(targetDay);
 
       // Days strictly between the two endpoints should have inRange: true
@@ -1161,7 +1161,7 @@ describe('use-monthly-calendar', () => {
 
     it('should leave a newly-navigated-to month outside the range unmarked', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, next, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // Build a 2-point range entirely within month 1
       const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
@@ -1169,7 +1169,7 @@ describe('use-monthly-calendar', () => {
       selectRange(enabledDays[enabledDays.length - 1]);
 
       // Navigate forward — the new month is outside the range; no between days expected there
-      nextMonth();
+      next();
       await nextTick();
 
       const secondMonth = months.value[months.value.length - 1];
@@ -1179,7 +1179,7 @@ describe('use-monthly-calendar', () => {
 
     it('should mark newly-navigated-to month days as between when inside an existing range', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, next, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // An endpoint in month 1 and an endpoint two months later, so month 2 sits inside
       // the range and must be painted the moment it is generated — this is the case the
@@ -1187,8 +1187,8 @@ describe('use-monthly-calendar', () => {
       const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       selectRange(enabledDays[0]);
 
-      nextMonth();
-      nextMonth();
+      next();
+      next();
       await nextTick();
       const lastMonth = months.value[months.value.length - 1];
       const lastEnabled = lastMonth.days.filter(d => !d.isPadding);
@@ -1362,7 +1362,7 @@ describe('use-monthly-calendar', () => {
       // Same range as above but this time the intermediate month WAS cached (navigated through)
       // before being evicted. After re-generation the between state must still be correct.
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, nextMonth, selectRange } =
+      const { currentMonth, currentMonthAndYear, next, selectRange } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 (range start)
@@ -1371,7 +1371,7 @@ describe('use-monthly-calendar', () => {
 
       // Step through Feb, Mar, Apr, May — caching them along the way
       for (let i = 0; i < 4; i++) {
-        nextMonth();
+        next();
       }
       await nextTick(); // at May 2022
 
@@ -1437,7 +1437,7 @@ describe('use-monthly-calendar', () => {
 
     it('selecting a padding day reflects in the real month when navigated to', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, selectSingle } =
+      const { currentMonth, next, months, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Find April 1 as an isPadding padding day within March's view
@@ -1451,7 +1451,7 @@ describe('use-monthly-calendar', () => {
       expect(april1Padding!.state.selected).toBeTruthy();
 
       // Navigate to April — April 1 is now a real day
-      nextMonth();
+      next();
       await nextTick();
 
       const aprilMonth = months.value.find(m => m.month === 3)!;
@@ -1465,11 +1465,11 @@ describe('use-monthly-calendar', () => {
 
     it('selecting a real month day reflects immediately in the adjacent month padding', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, prevMonth, selectSingle } =
+      const { currentMonth, next, prev, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Navigate to April and select April 1 from the real view
-      nextMonth();
+      next();
       await nextTick();
 
       const april1Real = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 1);
@@ -1478,7 +1478,7 @@ describe('use-monthly-calendar', () => {
       expect(april1Real!.state.selected).toBeTruthy();
 
       // Navigate back to March
-      prevMonth();
+      prev();
       await nextTick();
 
       // April 1 appears as a padding day in March — must show selected via the shared state
@@ -1492,7 +1492,7 @@ describe('use-monthly-calendar', () => {
 
     it('between state on a padding day mirrors the real month entry', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, selectRange } =
+      const { currentMonth, next, months, selectRange } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select March 28 as range start (last few days of March)
@@ -1501,7 +1501,7 @@ describe('use-monthly-calendar', () => {
       selectRange(march28!);
 
       // Navigate to April and select April 3 as range end
-      nextMonth();
+      next();
       await nextTick();
 
       const april3 = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 3);
@@ -1529,7 +1529,7 @@ describe('use-monthly-calendar', () => {
 
     it('hover state on a padding day mirrors the real month entry', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, hoverRange, selectRange } =
+      const { currentMonth, next, months, hoverRange, selectRange } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select March 28 (1 selection → hover is active)
@@ -1537,7 +1537,7 @@ describe('use-monthly-calendar', () => {
       selectRange(march28!);
 
       // Navigate to April — hover over April 1
-      nextMonth();
+      next();
       await nextTick();
 
       const april1Real = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 1);
@@ -1559,7 +1559,7 @@ describe('use-monthly-calendar', () => {
 
     it('cleared selection removes selected state from both padding and real entries', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, clearSelection, selectSingle } =
+      const { currentMonth, next, months, clearSelection, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select April 1 via March's padding
@@ -1570,7 +1570,7 @@ describe('use-monthly-calendar', () => {
       expect(april1Padding!.state.selected).toBeTruthy();
 
       // Navigate to April so the real day is in cache
-      nextMonth();
+      next();
       await nextTick();
 
       const april1Real = months.value.find(m => m.month === 3)!
@@ -1599,10 +1599,10 @@ describe('use-monthly-calendar', () => {
 
     it('visibleMonths slides by 1 when step defaults to 1', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2 });
+      const { visibleMonths, next } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2 });
 
       const firstMonth = visibleMonths.value[0].month;
-      nextMonth();
+      next();
       await nextTick();
 
       expect(visibleMonths.value[0].month).toEqual((firstMonth + 1) % 12);
@@ -1611,40 +1611,40 @@ describe('use-monthly-calendar', () => {
 
     it('visibleMonths jumps by 2 when step is 2', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2, monthsPerStep: 2 });
+      const { visibleMonths, next } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2, monthsPerStep: 2 });
 
       const firstMonth = visibleMonths.value[0].month;
-      nextMonth();
+      next();
       await nextTick();
 
       expect(visibleMonths.value[0].month).toEqual((firstMonth + 2) % 12);
       expect(visibleMonths.value).toHaveLength(2);
     });
 
-    it('nextMonthEnabled stays true and the window truncates at maxDate', () => {
+    it('nextEnabled stays true and the window truncates at maxDate', () => {
       // 2 months visible: Mar + Apr 2022. maxDate is end of April.
       const maxDate = endOfMonth(addMonths(defaultOptions.minDate!, 1));
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextMonthEnabled, nextMonth, visibleMonths } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
+      const { nextEnabled, next, visibleMonths } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
 
       // Currently showing Mar + Apr. Stepping forward keeps the start within maxDate,
       // and the window truncates to Apr alone.
-      expect(nextMonthEnabled.value).toBeTruthy();
+      expect(nextEnabled.value).toBeTruthy();
 
-      nextMonth();
+      next();
 
       expect(visibleMonths.value.map(m => m.month)).toEqual([3]);
-      expect(nextMonthEnabled.value).toBeFalsy();
+      expect(nextEnabled.value).toBeFalsy();
     });
 
-    it('nextMonthEnabled is true when stepping forward keeps the window within maxDate', () => {
+    it('nextEnabled is true when stepping forward keeps the window within maxDate', () => {
       // 2 months visible, 3 months total range: Mar, Apr, May.
       const maxDate = endOfMonth(addMonths(defaultOptions.minDate!, 2));
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextMonthEnabled } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
+      const { nextEnabled } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
 
       // Currently showing Mar + Apr. Stepping forward shows Apr + May — both within range.
-      expect(nextMonthEnabled.value).toBeTruthy();
+      expect(nextEnabled.value).toBeTruthy();
     });
 
     it('selection works across visibleMonths (select in month 1, shows selected in month 2 range)', async () => {

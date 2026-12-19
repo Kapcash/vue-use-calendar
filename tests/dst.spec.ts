@@ -52,7 +52,7 @@ describe('S2-02 — DST transitions at local midnight', () => {
         expect(areConsecutiveDays(week.days)).toBe(true);
         // generateWeek is also exercised directly: it is what the weekly composable caches
         expect(generateWeek(week.id, options).days).toHaveLength(7);
-        weekly.nextWeek();
+        weekly.next();
       }
     });
   });

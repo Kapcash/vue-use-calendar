@@ -25,7 +25,7 @@ lib/                        # Published source
   types.ts                  # Every shared type
   core/
     calendar-day.ts         # createCalendarDay<T>(), generateConsecutiveDays<T>(), availabilityOf()
-    selection.ts            # createSelectionState<T, M>() — selection, hover, range, rejections
+    selection.ts            # createSelectionState<T>() — selection, hover, range, rejections
     navigation.ts           # createNavigation<TId, TPeriod>({ … }) — lazy cache + LRU eviction
     period-calendar.ts      # createPeriodCalendar() — everything monthly and weekly share
     keyboard-navigation.ts  # createKeyboardNavigation() — the APG grid model

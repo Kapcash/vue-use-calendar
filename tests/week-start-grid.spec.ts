@@ -59,9 +59,9 @@ describe('S7-02 — the month grid under every firstDayOfWeek', () => {
       });
 
       it('navigation preserves the week start', () => {
-        const { currentMonth, nextMonth } = inScope(() => useCalendar({ initialDate: d(2026, 5, 1), firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
+        const { currentMonth, next } = inScope(() => useCalendar({ initialDate: d(2026, 5, 1), firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
         for (let i = 0; i < 5; i++) {
-          nextMonth();
+          next();
           expect(currentMonth.value.days[0].dayOfWeek).toBe(firstDayOfWeek);
           expect(currentMonth.value.days.length % 7).toBe(0);
         }

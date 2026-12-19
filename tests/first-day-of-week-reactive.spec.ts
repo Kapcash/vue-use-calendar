@@ -23,7 +23,7 @@ describe('S5-04 — a firstDayOfWeek change leaves the cache split-brained', () 
     const cal = useMonthlyCalendar();
     const weekdays = useWeekdays();
 
-    cal.nextMonth(); cal.nextMonth(); cal.prevMonth();
+    cal.next(); cal.next(); cal.prev();
     expect(cal.months.value.every(m => m.days[0].dayOfWeek === 0)).toBe(true);
 
     firstDayOfWeek.value = 1;
@@ -56,9 +56,9 @@ describe('S5-04 — a firstDayOfWeek change leaves the cache split-brained', () 
     firstDayOfWeek.value = 1;
     await nextTick();
 
-    cal.nextWeek();
+    cal.next();
     expect(cal.currentWeek.value.days.map(d => d.id)).toContain('2026-05-13');
-    cal.prevWeek();
+    cal.prev();
     expect(cal.currentWeek.value.days.map(d => d.id)).toContain('2026-05-06');
   });
 
@@ -66,7 +66,7 @@ describe('S5-04 — a firstDayOfWeek change leaves the cache split-brained', () 
     const firstDayOfWeek = ref<FirstDayOfWeek>(0);
     const cal = useCalendar({ initialDate: new Date(2026, 4, 6), firstDayOfWeek }).useWeeklyCalendar();
 
-    cal.nextWeek(); cal.nextWeek();
+    cal.next(); cal.next();
     expect(cal.currentWeek.value.days.map(d => d.id)).toContain('2026-05-20');
 
     firstDayOfWeek.value = 1;

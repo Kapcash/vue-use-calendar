@@ -12,19 +12,19 @@ describe('navigation bounds', () => {
       const { useMonthlyCalendar } = useCalendar();
       const cal = useMonthlyCalendar();
 
-      expect(cal.nextMonthEnabled.value).toBe(true);
-      expect(cal.prevMonthEnabled.value).toBe(true);
+      expect(cal.nextEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
     });
 
     it('moves forward and backward on a zero-config monthly calendar', () => {
       const { useMonthlyCalendar } = useCalendar();
       const cal = useMonthlyCalendar();
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 3 });
 
-      cal.prevMonth();
-      cal.prevMonth();
+      cal.prev();
+      cal.prev();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 1 });
     });
 
@@ -32,10 +32,10 @@ describe('navigation bounds', () => {
       const { useMonthlyCalendar } = useCalendar();
       const cal = useMonthlyCalendar();
 
-      for (let i = 0; i < 24; i++) { cal.prevMonth(); }
+      for (let i = 0; i < 24; i++) { cal.prev(); }
       expect(cal.currentMonthAndYear).toEqual({ year: 2024, month: 2 });
 
-      for (let i = 0; i < 48; i++) { cal.nextMonth(); }
+      for (let i = 0; i < 48; i++) { cal.next(); }
       expect(cal.currentMonthAndYear).toEqual({ year: 2028, month: 2 });
     });
 
@@ -43,8 +43,8 @@ describe('navigation bounds', () => {
       const { useWeeklyCalendar } = useCalendar();
       const cal = useWeeklyCalendar();
 
-      expect(cal.nextWeekEnabled.value).toBe(true);
-      expect(cal.prevWeekEnabled.value).toBe(true);
+      expect(cal.nextEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
     });
 
     it('moves forward and backward on a zero-config weekly calendar', () => {
@@ -52,11 +52,11 @@ describe('navigation bounds', () => {
       const cal = useWeeklyCalendar();
       const startWeek = cal.currentWeekAndYear.weekNumber;
 
-      cal.nextWeek();
+      cal.next();
       expect(cal.currentWeekAndYear.weekNumber).toBe(startWeek + 1);
 
-      cal.prevWeek();
-      cal.prevWeek();
+      cal.prev();
+      cal.prev();
       expect(cal.currentWeekAndYear.weekNumber).toBe(startWeek - 1);
     });
   });
@@ -70,9 +70,9 @@ describe('navigation bounds', () => {
       });
       const cal = useMonthlyCalendar();
 
-      expect(cal.prevMonthEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
 
-      for (let i = 0; i < 76; i++) { cal.prevMonth(); }
+      for (let i = 0; i < 76; i++) { cal.prev(); }
       expect(cal.currentMonthAndYear).toEqual({ year: 2020, month: 0 });
     });
 
@@ -83,11 +83,11 @@ describe('navigation bounds', () => {
       });
       const cal = useMonthlyCalendar();
 
-      cal.prevMonth();
+      cal.prev();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 3 });
-      expect(cal.prevMonthEnabled.value).toBe(false);
+      expect(cal.prevEnabled.value).toBe(false);
 
-      cal.prevMonth();
+      cal.prev();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 3 });
     });
 
@@ -98,11 +98,11 @@ describe('navigation bounds', () => {
       });
       const cal = useMonthlyCalendar();
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 5 });
-      expect(cal.nextMonthEnabled.value).toBe(false);
+      expect(cal.nextEnabled.value).toBe(false);
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 5 });
     });
 
@@ -110,9 +110,9 @@ describe('navigation bounds', () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar();
 
-      expect(cal.prevMonthEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
 
-      for (let i = 0; i < 5; i++) { cal.prevMonth(); }
+      for (let i = 0; i < 5; i++) { cal.prev(); }
       expect(cal.currentMonthAndYear).toEqual({ year: 2025, month: 11 });
     });
 
@@ -123,20 +123,20 @@ describe('navigation bounds', () => {
       });
       const cal = useWeeklyCalendar();
 
-      expect(cal.prevWeekEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
 
-      for (let i = 0; i < 5; i++) { cal.prevWeek(); }
+      for (let i = 0; i < 5; i++) { cal.prev(); }
       expect(cal.currentWeek.value.days.some(d => d.date.getTime() === new Date(2026, 4, 1).getTime())).toBe(true);
-      expect(cal.prevWeekEnabled.value).toBe(false);
+      expect(cal.prevEnabled.value).toBe(false);
     });
 
     it('leaves a weekly calendar unbounded backwards when initialDate is set without minDate', () => {
       const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 15) });
       const cal = useWeeklyCalendar();
 
-      expect(cal.prevWeekEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
 
-      for (let i = 0; i < 10; i++) { cal.prevWeek(); }
+      for (let i = 0; i < 10; i++) { cal.prev(); }
       expect(cal.currentWeek.value.days[0].date.getTime()).toBeLessThan(new Date(2026, 2, 15).getTime());
     });
   });
@@ -149,8 +149,8 @@ describe('navigation bounds', () => {
       });
       const cal = useMonthlyCalendar({ infinite: true });
 
-      cal.nextMonth();
-      expect(cal.nextMonthEnabled.value).toBe(false);
+      cal.next();
+      expect(cal.nextEnabled.value).toBe(false);
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 5 });
     });
 
@@ -158,8 +158,8 @@ describe('navigation bounds', () => {
       const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ infinite: false });
 
-      expect(cal.nextMonthEnabled.value).toBe(true);
-      expect(cal.prevMonthEnabled.value).toBe(true);
+      expect(cal.nextEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(true);
     });
 
     it('keeps a weekly calendar bounded by minDate even when infinite is true', () => {
@@ -169,8 +169,8 @@ describe('navigation bounds', () => {
       });
       const cal = useWeeklyCalendar({ infinite: true });
 
-      cal.prevWeek();
-      expect(cal.prevWeekEnabled.value).toBe(false);
+      cal.prev();
+      expect(cal.prevEnabled.value).toBe(false);
     });
 
     it('walks a weekly calendar up to maxDate and stops', () => {
@@ -178,17 +178,17 @@ describe('navigation bounds', () => {
       const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 12), minDate: new Date(2026, 4, 12), maxDate });
       const cal = useWeeklyCalendar();
 
-      expect(cal.prevWeekEnabled.value).toBe(false);
-      expect(cal.nextWeekEnabled.value).toBe(true);
+      expect(cal.prevEnabled.value).toBe(false);
+      expect(cal.nextEnabled.value).toBe(true);
 
-      cal.nextWeek();
-      expect(cal.prevWeekEnabled.value).toBe(true);
-      expect(cal.nextWeekEnabled.value).toBe(true);
+      cal.next();
+      expect(cal.prevEnabled.value).toBe(true);
+      expect(cal.nextEnabled.value).toBe(true);
 
-      cal.nextWeek();
-      expect(cal.nextWeekEnabled.value).toBe(false);
+      cal.next();
+      expect(cal.nextEnabled.value).toBe(false);
 
-      cal.nextWeek();
+      cal.next();
       expect(cal.currentWeek.value.days.some(d => d.date.getTime() === maxDate.getTime())).toBe(true);
     });
   });
@@ -302,13 +302,13 @@ describe('navigation bounds', () => {
 
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([0, 1, 2]);
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([1, 2, 3]);
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([2, 3]);
 
-      cal.nextMonth();
+      cal.next();
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([3]);
     });
 

@@ -24,7 +24,7 @@ describe('S4-02 — selectDate bypasses disabled, minDate and maxDate for uncach
 
     expect(cal.selectedDates.value.map(d => d.id)).toEqual([]);
 
-    cal.nextMonth(); cal.nextMonth(); cal.nextMonth();
+    cal.next(); cal.next(); cal.next();
     const day = cal.gridDays.value.find(d => d.id === '2026-09-15')!;
 
     expect(day.state.disabled).toBe(true);

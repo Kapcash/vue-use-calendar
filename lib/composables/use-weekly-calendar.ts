@@ -1,5 +1,5 @@
 import { reactive, watch, computed, Ref } from "vue";
-import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, WeekSettings } from "../types";
+import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, WeekSettings } from "../types";
 import { createPeriodCalendar } from "../core/period-calendar";
 import { addWeeks, differenceInCalendarWeeks, format } from "../utils/date-lib";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from "../utils/week";
@@ -7,12 +7,11 @@ import { normalizeInt } from "../utils/validate";
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useWeeklyCalendar<
-    M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
-  >(opts: WeeklyOptions<M, T, MV> = {}): WeeklyCalendarComposable<T, M> {
+  >(opts: WeeklyOptions<T, MV> = {}): WeeklyCalendarComposable<T> {
     const { visibleWeeks = 1, weeksPerStep = 1 } = opts;
 
-    const { nav, days, shared } = createPeriodCalendar<WeekId, Week<T>, T, M>({
+    const { nav, days, shared } = createPeriodCalendar<WeekId, Week<T>, T>({
       name: 'useWeeklyCalendar',
       options: globalOptions,
       selection: opts,
@@ -79,10 +78,6 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       // A week never needs padding, so the grid and the period hold the same days.
       // It exists so one component can render either composable.
       gridDays: days,
-      nextWeek: shared.next,
-      prevWeek: shared.prev,
-      nextWeekEnabled: shared.nextEnabled,
-      prevWeekEnabled: shared.prevEnabled,
       gridLabel,
     };
   };

@@ -20,16 +20,16 @@
           <div class="month-nav">
             <button
               class="nav-btn"
-              :disabled="!prevMonthEnabled"
-              @click="prevMonth"
+              :disabled="!prevEnabled"
+              @click="prev"
             >
               ‹
             </button>
             <span class="nav-title">{{ monthNames[currentMonthAndYear.month].label }} {{ currentMonthAndYear.year }}</span>
             <button
               class="nav-btn"
-              :disabled="!nextMonthEnabled"
-              @click="nextMonth"
+              :disabled="!nextEnabled"
+              @click="next"
             >
               ›
             </button>
@@ -153,10 +153,10 @@ const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({});
 
 const {
   currentMonth,
-  nextMonth,
-  prevMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
+  next,
+  prev,
+  prevEnabled,
+  nextEnabled,
   currentMonthAndYear,
   selectSingle,
   selectMultiple,

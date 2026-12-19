@@ -1,5 +1,5 @@
 import { computed, reactive, watch, Ref } from "vue";
-import { Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId, SelectionMode } from "../types";
+import { Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId } from "../types";
 import { monthIdFromDate, monthIdFromYearMonth, monthFromMonthId, yearFromMonthId, generateMonth } from "../utils/month";
 import { createPeriodCalendar } from "../core/period-calendar";
 import { addMonths, format } from "../utils/date-lib";
@@ -7,12 +7,11 @@ import { normalizeInt } from "../utils/validate";
 
 export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useMonthlyCalendar<
-    M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
-  >(opts: MonthlyOptions<M, T, MV> = {}): MonthlyCalendarComposable<T, M> {
+  >(opts: MonthlyOptions<T, MV> = {}): MonthlyCalendarComposable<T> {
     const { fullWeeks = true, fixedWeeks = false, visibleMonths = 1, monthsPerStep = 1 } = opts;
 
-    const { nav, gridDays, days, shared } = createPeriodCalendar<MonthId, Month<T>, T, M>({
+    const { nav, gridDays, days, shared } = createPeriodCalendar<MonthId, Month<T>, T>({
       name: 'useMonthlyCalendar',
       options: globalOptions,
       selection: opts,
@@ -64,10 +63,6 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       // one almost nobody wanted.
       days,
       gridDays,
-      nextMonth: shared.next,
-      prevMonth: shared.prev,
-      nextMonthEnabled: shared.nextEnabled,
-      prevMonthEnabled: shared.prevEnabled,
       gridLabel,
     };
   };
