@@ -71,8 +71,8 @@ const props = defineProps<{
   mode?: SelectionMode;
   infinite: boolean;
   fullWeeks: boolean;
-  count: number;
-  step: number;
+  visibleMonths: number;
+  monthsPerStep: number;
 }>();
 
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
@@ -91,39 +91,33 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
   infinite: props.infinite,
   fullWeeks: props.fullWeeks,
-  count: props.count,
-  step: props.step,
+  visibleMonths: props.count,
+  monthsPerStep: props.step,
 });
 
 const weekdays = useWeekdays();
 const monthNames = useMonthsList();
 
+// `select` dispatches on the mode at runtime, so a mode that arrives as a prop
+// no longer needs a cast per branch.
 function handleClick(day: CalendarDay) {
-  if (props.mode === 'single') {
-    listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
-  } else if (props.mode === 'range') {
-    listeners.selectRange(day as Parameters<typeof listeners.selectRange>[0]);
-  } else if (props.mode === 'multiple') {
-    listeners.selectMultiple(day as Parameters<typeof listeners.selectMultiple>[0]);
-  } else {
-    listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
-  }
+  select(day);
 }
 
 function handleHover(day: CalendarDay) {
   if (props.mode === 'range') {
-    listeners.hoverRange(day as Parameters<typeof listeners.hoverRange>[0]);
+    hoverRange(day);
   }
 }
 
 function handleHoverLeave() {
   if (props.mode === 'range') {
-    listeners.resetHover();
+    resetHover();
   }
 }
 

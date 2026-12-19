@@ -74,7 +74,7 @@ describe('S3-07 — eviction ranks weeks by real distance, not by packed id', ()
 
 describe('S3-07 — the weekly composable uses the week distance', () => {
   it('a week just before New Year outlives a week ten weeks ahead', () => {
-    const cal = useCalendar({ startOn: new Date(2027, 0, 5) }).useWeeklyCalendar({ infinite: true });
+    const cal = useCalendar({ initialDate: new Date(2027, 0, 5) }).useWeeklyCalendar({ infinite: true });
     const january = cal.currentWeek.value.id;
 
     // Reach ten weeks forward, then come back and step one week before New Year.

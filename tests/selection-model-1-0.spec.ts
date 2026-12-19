@@ -8,9 +8,9 @@ beforeAll(() => { vi.setSystemTime(d(2026, 5, 15)); });
 function inScope<R>(fn: () => R): R { return effectScope().run(fn)!; }
 
 const build = (opts = {}, global = {}) =>
-  inScope(() => useCalendar({ startOn: d(2026, 5, 1), ...global }).useMonthlyCalendar(opts));
+  inScope(() => useCalendar({ initialDate: d(2026, 5, 1), ...global }).useMonthlyCalendar(opts));
 const dayOf = (cal: ReturnType<typeof build>, n: number) =>
-  cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+  cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
 describe('S9-05 — unavailable is distinct from disabled', () => {
   it('an unavailable day is not selectable but stays focusable', () => {
@@ -21,7 +21,7 @@ describe('S9-05 — unavailable is distinct from disabled', () => {
     expect(day.state.disabled).toBe(false);
     expect(day.state.disabledReason).toBe('unavailable');
 
-    cal.listeners.selectSingle(day);
+    cal.selectSingle(day);
     expect(cal.selectedDates.value).toHaveLength(0);
   });
 
@@ -54,8 +54,8 @@ describe('S9-07 — a range cannot be selected through a blocked day', () => {
     const cal = build({ mode: 'range', onReject: (r: SelectionRejection) => rejections.push(r) },
       { unavailable: [d(2026, 5, 10)] });
 
-    cal.listeners.selectRange(dayOf(cal, 8));
-    cal.listeners.selectRange(dayOf(cal, 12));
+    cal.selectRange(dayOf(cal, 8));
+    cal.selectRange(dayOf(cal, 12));
 
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-08']);
     expect(rejections).toEqual([{ reason: 'range-blocked', day: '2026-06-12', blocked: '2026-06-10' }]);
@@ -63,23 +63,23 @@ describe('S9-07 — a range cannot be selected through a blocked day', () => {
 
   it('refuses a range through a disabled day too', () => {
     const cal = build({ mode: 'range' }, { disabled: [d(2026, 5, 10)] });
-    cal.listeners.selectRange(dayOf(cal, 8));
-    cal.listeners.selectRange(dayOf(cal, 12));
+    cal.selectRange(dayOf(cal, 8));
+    cal.selectRange(dayOf(cal, 12));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-08']);
     expect(cal.lastRejection.value?.reason).toBe('range-blocked');
   });
 
   it('allows it when allowNonContiguousRanges is set', () => {
     const cal = build({ mode: 'range', allowNonContiguousRanges: true }, { unavailable: [d(2026, 5, 10)] });
-    cal.listeners.selectRange(dayOf(cal, 8));
-    cal.listeners.selectRange(dayOf(cal, 12));
+    cal.selectRange(dayOf(cal, 8));
+    cal.selectRange(dayOf(cal, 12));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-08', '2026-06-12']);
   });
 
   it('a clean range is unaffected', () => {
     const cal = build({ mode: 'range' });
-    cal.listeners.selectRange(dayOf(cal, 8));
-    cal.listeners.selectRange(dayOf(cal, 12));
+    cal.selectRange(dayOf(cal, 8));
+    cal.selectRange(dayOf(cal, 12));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-08', '2026-06-12']);
     expect(cal.lastRejection.value).toBeNull();
   });
@@ -88,28 +88,28 @@ describe('S9-07 — a range cannot be selected through a blocked day', () => {
 describe('S9-07 — every refusal says why', () => {
   it('reports below-min-range and above-max-range with the measured length', () => {
     const cal = build({ mode: 'range', minRange: 5, maxRange: 10 });
-    cal.listeners.selectRange(dayOf(cal, 10));
+    cal.selectRange(dayOf(cal, 10));
 
-    cal.listeners.selectRange(dayOf(cal, 12));
+    cal.selectRange(dayOf(cal, 12));
     expect(cal.lastRejection.value).toEqual({ reason: 'below-min-range', day: '2026-06-12', length: 3, minRange: 5 });
 
-    cal.listeners.selectRange(dayOf(cal, 25));
+    cal.selectRange(dayOf(cal, 25));
     expect(cal.lastRejection.value).toEqual({ reason: 'above-max-range', day: '2026-06-25', length: 16, maxRange: 10 });
   });
 
   it('reports above-max-selections', () => {
     const cal = build({ mode: 'multiple', maxSelections: 2 });
-    cal.listeners.selectMultiple(dayOf(cal, 1));
-    cal.listeners.selectMultiple(dayOf(cal, 2));
-    cal.listeners.selectMultiple(dayOf(cal, 3));
+    cal.selectMultiple(dayOf(cal, 1));
+    cal.selectMultiple(dayOf(cal, 2));
+    cal.selectMultiple(dayOf(cal, 3));
     expect(cal.lastRejection.value).toEqual({ reason: 'above-max-selections', day: '2026-06-03', maxSelections: 2 });
   });
 
   it('reports disabled and unavailable clicks', () => {
     const cal = build({ mode: 'single' }, { disabled: [d(2026, 5, 4)], unavailable: [d(2026, 5, 5)] });
-    cal.listeners.selectSingle(dayOf(cal, 4));
+    cal.selectSingle(dayOf(cal, 4));
     expect(cal.lastRejection.value).toEqual({ reason: 'disabled', day: '2026-06-04' });
-    cal.listeners.selectSingle(dayOf(cal, 5));
+    cal.selectSingle(dayOf(cal, 5));
     expect(cal.lastRejection.value).toEqual({ reason: 'unavailable', day: '2026-06-05' });
   });
 });
@@ -117,8 +117,8 @@ describe('S9-07 — every refusal says why', () => {
 describe('S9-10 — preventDeselect, readonly and minSelections', () => {
   it('preventDeselect keeps a required field from being emptied', () => {
     const cal = build({ mode: 'single', preventDeselect: true });
-    cal.listeners.selectSingle(dayOf(cal, 10));
-    cal.listeners.selectSingle(dayOf(cal, 10));
+    cal.selectSingle(dayOf(cal, 10));
+    cal.selectSingle(dayOf(cal, 10));
 
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10']);
     expect(cal.lastRejection.value).toEqual({ reason: 'deselect-prevented', day: '2026-06-10' });
@@ -126,16 +126,16 @@ describe('S9-10 — preventDeselect, readonly and minSelections', () => {
 
   it('readonly refuses every gesture', () => {
     const cal = build({ mode: 'single', readonly: true });
-    cal.listeners.selectSingle(dayOf(cal, 10));
+    cal.selectSingle(dayOf(cal, 10));
     expect(cal.selectedDates.value).toHaveLength(0);
     expect(cal.lastRejection.value).toEqual({ reason: 'readonly', day: '2026-06-10' });
   });
 
   it('minSelections refuses a deselection that would go below it', () => {
     const cal = build({ mode: 'multiple', minSelections: 2 });
-    cal.listeners.selectMultiple(dayOf(cal, 1));
-    cal.listeners.selectMultiple(dayOf(cal, 2));
-    cal.listeners.selectMultiple(dayOf(cal, 1));
+    cal.selectMultiple(dayOf(cal, 1));
+    cal.selectMultiple(dayOf(cal, 2));
+    cal.selectMultiple(dayOf(cal, 1));
 
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-01', '2026-06-02']);
     expect(cal.lastRejection.value).toEqual({ reason: 'below-min-selections', day: '2026-06-01', minSelections: 2 });
@@ -153,12 +153,12 @@ describe('S9-01 / S9-02 — dayHandlers and select', () => {
 
     // Hovering the anchor marks just the anchor.
     handlers.onMouseenter!();
-    expect(cal.days.value.filter(x => x.state.hovered).map(x => x.id)).toEqual(['2026-06-10']);
+    expect(cal.gridDays.value.filter(x => x.state.hovered).map(x => x.id)).toEqual(['2026-06-10']);
 
     cal.dayHandlers(dayOf(cal, 14)).onMouseenter!();
-    expect(cal.days.value.filter(x => x.state.hovered).length).toBeGreaterThan(0);
+    expect(cal.gridDays.value.filter(x => x.state.hovered).length).toBeGreaterThan(0);
     cal.dayHandlers(dayOf(cal, 14)).onMouseleave!();
-    expect(cal.days.value.filter(x => x.state.hovered)).toHaveLength(0);
+    expect(cal.gridDays.value.filter(x => x.state.hovered)).toHaveLength(0);
   });
 
   it('omits hover handlers where hovering means nothing', () => {

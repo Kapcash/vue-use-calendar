@@ -1,4 +1,4 @@
-import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays, addWeeks, startOfWeekYear } from "date-fns";
+import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays, addWeeks, startOfWeekYear } from "./date-lib";
 import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
 

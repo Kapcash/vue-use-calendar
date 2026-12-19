@@ -25,7 +25,7 @@
             v-for="day of month.days"
             :key="day.id"
             :day="day"
-            @click="listeners.selectSingle(day)"
+            @click="select(day)"
           />
         </div>
       </div>
@@ -52,7 +52,7 @@ const { useMonthlyCalendar, useWeekdays } = useCalendar({
   mode: 'single',
 });
 
-const { months, currentMonth, listeners, selectedDates } = useMonthlyCalendar();
+const { months, currentMonth, select, hoverRange, resetHover, selectedDates } = useMonthlyCalendar();
 
 const weekdays = useWeekdays();
 </script>

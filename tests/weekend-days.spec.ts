@@ -5,7 +5,7 @@ import { normalizeGlobalParameters } from '../lib/use-calendar';
 
 /** 2026-05-01 is a Friday, 05-02 Saturday, 05-03 Sunday. */
 function weekendIds (options: Parameters<typeof useCalendar>[0]) {
-  const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1), ...options });
+  const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1), ...options });
   return useMonthlyCalendar({ infinite: true, fullWeeks: false })
     .currentMonth.value.days.filter(d => d.isWeekend).map(d => d.id).slice(0, 3);
 }
@@ -57,7 +57,7 @@ describe('S3-06 — weekend days follow the locale, with an explicit override', 
   });
 
   it('the reported Gulf case: 2026-05-01 is a weekend day, 2026-05-03 is not', () => {
-    const { useMonthlyCalendar } = useCalendar({ locale: arSA, firstDayOfWeek: 6, startOn: new Date(2026, 4, 1) });
+    const { useMonthlyCalendar } = useCalendar({ locale: arSA, firstDayOfWeek: 6, initialDate: new Date(2026, 4, 1) });
     const days = useMonthlyCalendar({ infinite: true, fullWeeks: false }).currentMonth.value.days;
 
     expect(days.find(d => d.id === '2026-05-01')!.isWeekend).toBe(true);

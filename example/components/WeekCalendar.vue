@@ -38,7 +38,7 @@
           v-for="day of currentWeek.days"
           :key="day.id"
           :day="day"
-          @click="listeners.selectSingle(day)"
+          @click="select(day)"
         />
       </div>
     </div>
@@ -65,7 +65,7 @@ const { useWeeklyCalendar, useWeekdays } = useCalendar({
   mode: 'single',
 });
 
-const { currentWeek, nextWeek, prevWeek, prevWeekEnabled, nextWeekEnabled, listeners, selectedDates } = useWeeklyCalendar();
+const { currentWeek, nextWeek, prevWeek, prevWeekEnabled, nextWeekEnabled, select, hoverRange, resetHover, selectedDates } = useWeeklyCalendar();
 
 const weekdays = useWeekdays();
 </script>

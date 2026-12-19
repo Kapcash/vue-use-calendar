@@ -8,15 +8,15 @@ const mockToday = new Date(2026, 4, 15);
 vi.setSystemTime(mockToday);
 
 describe('selection reaches selectedDates whatever is cached', () => {
-  describe('S1-02 — selecting an otherMonth padding day', () => {
+  describe('S1-02 — selecting an isPadding padding day', () => {
     it('reports a padding day in selectedDates', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'single', fullWeeks: true });
 
-      const padding = cal.days.value.find(d => d.otherMonth)!;
+      const padding = cal.gridDays.value.find(d => d.isPadding)!;
       expect(padding.id).toBe('2026-04-26');
 
-      cal.listeners.selectSingle(padding);
+      cal.selectSingle(padding);
 
       expect(padding.state.selected).toBe(true);
       expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-04-26']);
@@ -24,24 +24,24 @@ describe('selection reaches selectedDates whatever is cached', () => {
 
     it('passes a padding day to the onSelect callback', () => {
       const onSelect = vi.fn();
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'single', fullWeeks: true, onSelect });
 
-      const padding = cal.days.value.find(d => d.otherMonth)!;
-      cal.listeners.selectSingle(padding);
+      const padding = cal.gridDays.value.find(d => d.isPadding)!;
+      cal.selectSingle(padding);
 
       expect(onSelect).toHaveBeenCalled();
       expect(onSelect.mock.lastCall![0].map((d: { id: string }) => d.id)).toEqual(['2026-04-26']);
     });
 
     it('reports a trailing padding day in selectedDates', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'single', fullWeeks: true });
 
-      const padding = cal.days.value.filter(d => d.otherMonth).at(-1)!;
+      const padding = cal.gridDays.value.filter(d => d.isPadding).at(-1)!;
       expect(padding.id).toBe('2026-06-06');
 
-      cal.listeners.selectSingle(padding);
+      cal.selectSingle(padding);
 
       expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-06-06']);
     });
@@ -49,7 +49,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
 
   describe('S1-02 — selecting a date whose period is not cached', () => {
     it('reports a monthly selection made outside the cached months', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'single' });
 
       cal.selectDate(new Date(2026, 7, 3));
@@ -58,7 +58,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
     });
 
     it('reports a weekly selection made outside the cached weeks', () => {
-      const { useWeeklyCalendar } = useCalendar({ startOn: new Date(2026, 4, 15) });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 15) });
       const cal = useWeeklyCalendar({ mode: 'single' });
 
       cal.selectDate(new Date(2026, 7, 3));
@@ -67,7 +67,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
     });
 
     it('keeps a monthly selection marked once navigated to its month', async () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'single' });
 
       cal.selectDate(new Date(2026, 7, 3));
@@ -81,7 +81,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
     });
 
     it('keeps a weekly selection marked once navigated to its week', async () => {
-      const { useWeeklyCalendar } = useCalendar({ startOn: new Date(2026, 4, 15) });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 15) });
       const cal = useWeeklyCalendar({ mode: 'single' });
 
       const farDate = new Date(2026, 7, 3);
@@ -98,7 +98,7 @@ describe('selection reaches selectedDates whatever is cached', () => {
     });
 
     it('keeps selectedDates in chronological order', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ mode: 'multiple' });
 
       cal.selectDate(new Date(2026, 7, 3));

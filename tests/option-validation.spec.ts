@@ -3,6 +3,8 @@ import { getWeek, getWeekYear } from 'date-fns';
 import { effectScope } from 'vue';
 import { useCalendar } from '../lib';
 
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
 /** Build inside an effect scope, the way a consumer does from `setup()`. Without one the
  *  composables warn that their effects can never be stopped, which would land in the
  *  `console.warn` spy these tests use to check option validation. */
@@ -27,16 +29,16 @@ afterEach(() => {
 });
 
 function monthly (opts: Parameters<ReturnType<typeof useCalendar>['useMonthlyCalendar']>[0]) {
-  return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar(opts));
+  return inScope(() => useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar(opts));
 }
 
 function weekly (opts: Parameters<ReturnType<typeof useCalendar>['useWeeklyCalendar']>[0]) {
-  return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar(opts));
+  return inScope(() => useCalendar({ initialDate: new Date(2026, 5, 1) }).useWeeklyCalendar(opts));
 }
 
-describe('S2-03 — `count` is normalised to a positive integer', () => {
-  it.each([0, -1, NaN, Infinity])('monthly count: %s falls back to one month', (count) => {
-    const cal = monthly({ count, infinite: true });
+describe('S2-03 — the visible-period count is normalised to a positive integer', () => {
+  it.each([0, -1, NaN, Infinity])('monthly visibleMonths: %s falls back to one month', (visibleMonths) => {
+    const cal = monthly({ visibleMonths, infinite: true });
 
     expect(cal.currentMonth.value).toBeDefined();
     expect(cal.months.value.length).toBeGreaterThanOrEqual(1);
@@ -44,22 +46,22 @@ describe('S2-03 — `count` is normalised to a positive integer', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('monthly count: 2.5 is floored to 2', () => {
-    const cal = monthly({ count: 2.5, infinite: true });
+  it('monthly visibleMonths: 2.5 is floored to 2', () => {
+    const cal = monthly({ visibleMonths: 2.5, infinite: true });
 
     expect(cal.visibleMonths.value).toHaveLength(2);
     expect(warn).toHaveBeenCalled();
   });
 
-  it('monthly count: 2 is left alone and does not warn', () => {
-    const cal = monthly({ count: 2, infinite: true });
+  it('monthly visibleMonths: 2 is left alone and does not warn', () => {
+    const cal = monthly({ visibleMonths: 2, infinite: true });
 
     expect(cal.visibleMonths.value).toHaveLength(2);
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it.each([0, -1])('weekly count: %s falls back to one week', (count) => {
-    const cal = weekly({ count, infinite: true });
+  it.each([0, -1])('weekly visibleWeeks: %s falls back to one week', (visibleWeeks) => {
+    const cal = weekly({ visibleWeeks, infinite: true });
 
     expect(cal.currentWeek.value).toBeDefined();
     expect(cal.visibleWeeks.value).toHaveLength(1);
@@ -67,9 +69,9 @@ describe('S2-03 — `count` is normalised to a positive integer', () => {
   });
 });
 
-describe('S2-04 — `step` is normalised to a positive integer', () => {
-  it.each([0, -1, NaN])('monthly step: %s still advances one month', (step) => {
-    const cal = monthly({ step, infinite: true });
+describe('S2-04 — the navigation step is normalised to a positive integer', () => {
+  it.each([0, -1, NaN])('monthly monthsPerStep: %s still advances one month', (monthsPerStep) => {
+    const cal = monthly({ monthsPerStep, infinite: true });
     const before = cal.currentMonthAndYear.month;
 
     cal.nextMonth();
@@ -79,8 +81,8 @@ describe('S2-04 — `step` is normalised to a positive integer', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('monthly step: 2.7 is floored to 2', () => {
-    const cal = monthly({ step: 2.7, infinite: true });
+  it('monthly monthsPerStep: 2.7 is floored to 2', () => {
+    const cal = monthly({ monthsPerStep: 2.7, infinite: true });
     const before = cal.currentMonthAndYear.month;
 
     cal.nextMonth();
@@ -89,8 +91,8 @@ describe('S2-04 — `step` is normalised to a positive integer', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('weekly step: 0 still advances one week', () => {
-    const cal = weekly({ step: 0, infinite: true });
+  it('weekly weeksPerStep: 0 still advances one week', () => {
+    const cal = weekly({ weeksPerStep: 0, infinite: true });
     const before = cal.currentWeekAndYear.weekNumber;
 
     cal.nextWeek();
@@ -99,8 +101,8 @@ describe('S2-04 — `step` is normalised to a positive integer', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('step: 1 does not warn', () => {
-    monthly({ step: 1, infinite: true });
+  it('monthsPerStep: 1 does not warn', () => {
+    monthly({ monthsPerStep: 1, infinite: true });
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -116,43 +118,43 @@ describe('S2-05 — `useYearsList` validates its numeric options', () => {
   });
 
   it('amount: -3 yields no years', () => {
-    expect(yearsList({ amount: -3 }).value).toEqual([]);
+    expect(labels(yearsList({ amount: -3 }))).toEqual([]);
     expect(warn).toHaveBeenCalled();
   });
 
   it('amount: 2.5 is floored to 2 years', () => {
-    expect(yearsList({ amount: 2.5 }).value).toEqual(['2026', '2027']);
+    expect(labels(yearsList({ amount: 2.5 }))).toEqual(['2026', '2027']);
     expect(warn).toHaveBeenCalled();
   });
 
   it('an explicit amount: 0 yields no years rather than the default 11', () => {
-    expect(yearsList({ amount: 0 }).value).toEqual([]);
+    expect(labels(yearsList({ amount: 0 }))).toEqual([]);
   });
 
   it('fromYear: 0 is honoured rather than falling back to the current year', () => {
     // 'uuuu' is the astronomical year: 'yyyy' renders year 0 as '0001' (1 BC, era numbering)
-    expect(yearsList({ fromYear: 0, amount: 2, format: 'uuuu' }).value).toEqual(['0000', '0001']);
+    expect(labels(yearsList({ fromYear: 0, amount: 2, format: 'uuuu' }))).toEqual(['0000', '0001']);
   });
 
   it('fromYear: -2, toYear: 0 does not generate thousands of entries', () => {
-    const years = yearsList({ fromYear: -2, toYear: 0 }).value;
+    const years = labels(yearsList({ fromYear: -2, toYear: 0 }));
 
     expect(years.length).toBeLessThanOrEqual(3);
   });
 
   it('a valid amount is left alone and does not warn', () => {
-    expect(yearsList({ amount: 3 }).value).toEqual(['2026', '2027', '2028']);
+    expect(labels(yearsList({ amount: 3 }))).toEqual(['2026', '2027', '2028']);
     expect(warn).not.toHaveBeenCalled();
   });
 });
 
 describe('S2-06 — invalid date input names the option that was wrong', () => {
-  it.each(['startOn', 'minDate', 'maxDate'] as const)('%s: an unparseable string', (option) => {
+  it.each(['initialDate', 'minDate', 'maxDate'] as const)('%s: an unparseable string', (option) => {
     expect(() => useCalendar({ [option]: 'garbage' }).useMonthlyCalendar())
       .toThrowError(new RegExp(`\`${option}\`.*garbage`));
   });
 
-  it.each(['startOn', 'minDate', 'maxDate'] as const)('%s: an Invalid Date object', (option) => {
+  it.each(['initialDate', 'minDate', 'maxDate'] as const)('%s: an Invalid Date object', (option) => {
     expect(() => useCalendar({ [option]: new Date('garbage') }).useMonthlyCalendar())
       .toThrowError(new RegExp(`\`${option}\``));
   });
@@ -169,12 +171,12 @@ describe('S2-06 — invalid date input names the option that was wrong', () => {
 
   it.each([null, undefined, ''] as const)('%s stays graceful', (value) => {
     const nullish = value as unknown as undefined;
-    expect(() => useCalendar({ startOn: nullish, minDate: nullish, maxDate: nullish }).useMonthlyCalendar())
+    expect(() => useCalendar({ initialDate: nullish, minDate: nullish, maxDate: nullish }).useMonthlyCalendar())
       .not.toThrow();
   });
 
   it('valid input is unaffected', () => {
-    const cal = useCalendar({ startOn: '2026-06-15' }).useMonthlyCalendar({ infinite: true });
+    const cal = useCalendar({ initialDate: '2026-06-15' }).useMonthlyCalendar({ infinite: true });
 
     expect(cal.currentMonthAndYear.year).toBe(2026);
   });
@@ -182,7 +184,7 @@ describe('S2-06 — invalid date input names the option that was wrong', () => {
 
 describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () => {
   function weeklyCal () {
-    return inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar({ infinite: true }));
+    return inScope(() => useCalendar({ initialDate: new Date(2026, 5, 1) }).useWeeklyCalendar({ infinite: true }));
   }
 
   /** The accessors and the rendered days must describe the same week. */
@@ -242,17 +244,17 @@ describe('S2-07 — the currentWeekAndYear setters clamp to a valid week', () =>
 
 describe('S2-08 — `maxRange` below one is rejected at the options boundary', () => {
   function rangeCal (maxRange: number) {
-    const cal = inScope(() => useCalendar({ startOn: new Date(2026, 5, 1) })
+    const cal = inScope(() => useCalendar({ initialDate: new Date(2026, 5, 1) })
       .useMonthlyCalendar({ mode: 'range', maxRange, infinite: true }));
-    const day = (iso: string) => cal.days.value.find(d => d.id === iso)!;
+    const day = (iso: string) => cal.gridDays.value.find(d => d.id === iso)!;
     return { cal, day };
   }
 
   it.each([0, -1, 0.5])('maxRange: %s never highlights on the far side of the anchor', (maxRange) => {
     const { cal, day } = rangeCal(maxRange);
 
-    cal.listeners.selectRange(day('2026-06-10'));
-    cal.listeners.hoverRange(day('2026-06-20'));
+    cal.select(day('2026-06-10'));
+    cal.hoverRange(day('2026-06-20'));
 
     expect(day('2026-06-09').state.hovered).toBe(false);
     expect(warn).toHaveBeenCalled();
@@ -261,8 +263,8 @@ describe('S2-08 — `maxRange` below one is rejected at the options boundary', (
   it('maxRange: 0 behaves as a one-day range', () => {
     const { cal, day } = rangeCal(0);
 
-    cal.listeners.selectRange(day('2026-06-10'));
-    cal.listeners.hoverRange(day('2026-06-20'));
+    cal.select(day('2026-06-10'));
+    cal.hoverRange(day('2026-06-20'));
 
     expect(day('2026-06-10').state.hovered).toBe(true);
     expect(day('2026-06-11').state.hovered).toBe(false);
@@ -271,8 +273,8 @@ describe('S2-08 — `maxRange` below one is rejected at the options boundary', (
   it('a valid maxRange is left alone and does not warn', () => {
     const { cal, day } = rangeCal(3);
 
-    cal.listeners.selectRange(day('2026-06-10'));
-    cal.listeners.hoverRange(day('2026-06-20'));
+    cal.select(day('2026-06-10'));
+    cal.hoverRange(day('2026-06-20'));
 
     expect(day('2026-06-12').state.hovered).toBe(true);
     expect(day('2026-06-13').state.hovered).toBe(false);

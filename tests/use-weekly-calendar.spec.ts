@@ -12,7 +12,7 @@ import { dayIdFromDate } from '../lib/utils/date';
  * With firstDayOfWeek: 0 (Sunday, default), this week spans March 6–12, 2022.
  */
 const mockToday = new Date(2022, 2, 8);
-const defaultOptions = { startOn: mockToday };
+const defaultOptions = { initialDate: mockToday };
 const defaultWeeklyOptions: WeeklyOptions = { infinite: true };
 
 beforeAll(() => {
@@ -36,18 +36,21 @@ describe('use-weekly-calendar', () => {
       expect(typeof result.prevWeek).toBe('function');
       expect(typeof result.selectDate).toBe('function');
       expect(typeof result.clearSelection).toBe('function');
-      expect(typeof result.listeners).toBe('object');
+      expect(typeof result.select).toBe('function');
+      expect(typeof result.dayHandlers).toBe('function');
     });
 
-    it('should have all selection listeners when no mode is specified', () => {
+    it('should expose the whole selection surface when no mode is specified', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const cal = useWeeklyCalendar(defaultWeeklyOptions);
 
-      expect(Object.keys(listeners)).toEqual(
-        expect.arrayContaining(['selectSingle', 'selectRange', 'selectMultiple', 'hoverRange', 'resetHover']),
-      );
-      expect(Object.keys(listeners)).toHaveLength(5);
-      Object.values(listeners).forEach(fn => expect(fn).toBeTypeOf('function'));
+      for (const fn of [cal.select, cal.hoverRange, cal.resetHover, cal.dayHandlers]) {
+        expect(fn).toBeTypeOf('function');
+      }
+      // With no mode the calendar tracks hover, so a day cell gets all three handlers.
+      const handlers = cal.dayHandlers(cal.days.value[0]);
+      expect(Object.keys(handlers)).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
+      Object.values(handlers).forEach(fn => expect(fn).toBeTypeOf('function'));
     });
 
     it('should start with the correct weekNumber and year', () => {
@@ -233,7 +236,7 @@ describe('use-weekly-calendar', () => {
     it('should cross from Dec 2022 into Jan 2023 when navigating forward (Monday start)', async () => {
       // Dec 26, 2022 is a Monday — navigating one week forward lands in Jan 2023
       const decStart = new Date(2022, 11, 26);
-      const { useWeeklyCalendar } = useCalendar({ startOn: decStart, firstDayOfWeek: 1 });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: decStart, firstDayOfWeek: 1 });
       const { currentWeek, nextWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       // The week starts on Dec 26 (calendar year 2022)
@@ -248,7 +251,7 @@ describe('use-weekly-calendar', () => {
 
     it('should cross from Jan 2023 into Dec 2022 when navigating backward (Monday start)', async () => {
       const janStart = new Date(2023, 0, 2); // Monday, Jan 2, 2023
-      const { useWeeklyCalendar } = useCalendar({ startOn: janStart, firstDayOfWeek: 1 });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: janStart, firstDayOfWeek: 1 });
       const { currentWeek, prevWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       prevWeek();
@@ -303,92 +306,92 @@ describe('use-weekly-calendar', () => {
   describe('selection', () => {
     it('should toggle single selection on/off', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, selectSingle } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDay = currentWeek.value.days.find(d => !d.state.disabled)!;
 
-      listeners.selectSingle(enabledDay);
+      selectSingle(enabledDay);
       expect(enabledDay.state.selected).toBeTruthy();
       expect(selectedDates.value).toHaveLength(1);
 
-      listeners.selectSingle(enabledDay);
+      selectSingle(enabledDay);
       expect(enabledDay.state.selected).toBeFalsy();
       expect(selectedDates.value).toHaveLength(0);
     });
 
     it('should select a range within the same week', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
       const first = enabledDays[0];
       const last = enabledDays[4];
 
-      listeners.selectRange(first);
+      selectRange(first);
       expect(selectedDates.value).toHaveLength(1);
 
-      listeners.selectRange(last);
+      selectRange(last);
       expect(selectedDates.value).toHaveLength(2);
 
       // 3 days between index 0 and index 4
-      const betweenDays = currentWeek.value.days.filter(d => d.state.between);
+      const betweenDays = currentWeek.value.days.filter(d => d.state.inRange);
       expect(betweenDays).toHaveLength(3);
     });
 
     it('should clear range on a 3rd click and restart with 1 selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[4]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[4]);
       expect(selectedDates.value).toHaveLength(2);
 
-      listeners.selectRange(enabledDays[2]);
+      selectRange(enabledDays[2]);
       expect(selectedDates.value).toHaveLength(1);
 
       // No between state with only 1 selected
-      const betweenDays = currentWeek.value.days.filter(d => d.state.between);
+      const betweenDays = currentWeek.value.days.filter(d => d.state.inRange);
       expect(betweenDays).toHaveLength(0);
     });
 
     it('should toggle multiple dates on/off', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, selectMultiple } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
 
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[2]);
-      listeners.selectMultiple(enabledDays[4]);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[4]);
       expect(selectedDates.value).toHaveLength(3);
 
       // Toggle one off
-      listeners.selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[2]);
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should not select a disabled day', () => {
       const minDate = new Date(2022, 2, 9); // Wednesday — days before it are disabled
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, minDate });
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, minDate });
+      const { currentWeek, selectedDates, selectSingle } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const disabledDay = currentWeek.value.days.find(d => d.state.disabled);
       expect(disabledDay).toBeDefined();
 
-      listeners.selectSingle(disabledDay!);
+      selectSingle(disabledDay!);
       expect(disabledDay!.state.selected).toBeFalsy();
       expect(selectedDates.value).toHaveLength(0);
     });
 
     it('should apply between state across a cross-week range', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, nextWeek, weeks, listeners } = useWeeklyCalendar({ infinite: true });
+      const { currentWeek, nextWeek, weeks, selectRange } = useWeeklyCalendar({ infinite: true });
 
       // Select the first day of the current week
       const firstDay = currentWeek.value.days[0];
-      listeners.selectRange(firstDay);
+      selectRange(firstDay);
 
       nextWeek();
       await nextTick();
@@ -396,14 +399,14 @@ describe('use-weekly-calendar', () => {
       // Select the last day of the next week
       const secondWeek = weeks.value[weeks.value.length - 1];
       const lastDay = secondWeek.days[secondWeek.days.length - 1];
-      listeners.selectRange(lastDay);
+      selectRange(lastDay);
 
       // Days after firstDay in week 1 should be between
-      const betweenInFirstWeek = weeks.value[0].days.filter(d => d.state.between);
+      const betweenInFirstWeek = weeks.value[0].days.filter(d => d.state.inRange);
       expect(betweenInFirstWeek.length).toBeGreaterThan(0);
 
       // Days before lastDay in week 2 should be between
-      const betweenInSecondWeek = secondWeek.days.filter(d => d.state.between);
+      const betweenInSecondWeek = secondWeek.days.filter(d => d.state.inRange);
       expect(betweenInSecondWeek.length).toBeGreaterThan(0);
     });
   });
@@ -411,11 +414,11 @@ describe('use-weekly-calendar', () => {
   describe('hover', () => {
     it('should set hovered state on hoverRange when 1 date is selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, hoverRange, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
-      listeners.selectRange(enabledDays[0]);
-      listeners.hoverRange(enabledDays[4]);
+      selectRange(enabledDays[0]);
+      hoverRange(enabledDays[4]);
 
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
       expect(hoveredDays.length).toBeGreaterThan(0);
@@ -423,12 +426,12 @@ describe('use-weekly-calendar', () => {
 
     it('should clear hover on resetHover()', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, hoverRange, resetHover, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
-      listeners.selectRange(enabledDays[0]);
-      listeners.hoverRange(enabledDays[4]);
-      listeners.resetHover();
+      selectRange(enabledDays[0]);
+      hoverRange(enabledDays[4]);
+      resetHover();
 
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
       expect(hoveredDays).toHaveLength(0);
@@ -436,10 +439,10 @@ describe('use-weekly-calendar', () => {
 
     it('should be a no-op when no dates are selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, hoverRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
-      listeners.hoverRange(enabledDays[4]);
+      hoverRange(enabledDays[4]);
 
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
       expect(hoveredDays).toHaveLength(0);
@@ -447,13 +450,13 @@ describe('use-weekly-calendar', () => {
 
     it('should be a no-op when 2 dates are already selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, hoverRange, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[2]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[2]);
 
-      listeners.hoverRange(enabledDays[5]);
+      hoverRange(enabledDays[5]);
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
       expect(hoveredDays).toHaveLength(0);
     });
@@ -497,7 +500,7 @@ describe('use-weekly-calendar', () => {
   describe('disabled dates', () => {
     it('should disable days before minDate', () => {
       const minDate = new Date(2022, 2, 9); // Wednesday
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, minDate });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, minDate });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const disabledDays = currentWeek.value.days.filter(d => d.state.disabled);
@@ -509,7 +512,7 @@ describe('use-weekly-calendar', () => {
 
     it('should not disable minDate itself', () => {
       const minDate = new Date(2022, 2, 9);
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, minDate });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, minDate });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const minDay = currentWeek.value.days.find(d => isSameDay(d.date, minDate));
@@ -519,7 +522,7 @@ describe('use-weekly-calendar', () => {
 
     it('should disable days after maxDate', () => {
       const maxDate = new Date(2022, 2, 9); // Wednesday
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, maxDate });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, maxDate });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
@@ -530,7 +533,7 @@ describe('use-weekly-calendar', () => {
 
     it('should not disable maxDate itself', () => {
       const maxDate = new Date(2022, 2, 9);
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, maxDate });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, maxDate });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const maxDay = currentWeek.value.days.find(d => isSameDay(d.date, maxDate));
@@ -540,7 +543,7 @@ describe('use-weekly-calendar', () => {
 
     it('should disable individually specified dates without affecting neighbours', () => {
       const disabledDate = new Date(2022, 2, 9); // Wednesday
-      const { useWeeklyCalendar } = useCalendar({ startOn: mockToday, disabled: [disabledDate] });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: mockToday, disabled: [disabledDate] });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const disabledDay = currentWeek.value.days.find(d => isSameDay(d.date, disabledDate));
@@ -566,11 +569,11 @@ describe('use-weekly-calendar', () => {
 
     it('should clear all selections via clearSelection()', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates, clearSelection } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, clearSelection, selectMultiple } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const enabledDays = currentWeek.value.days.filter(d => !d.state.disabled);
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[1]);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[1]);
       expect(selectedDates.value).toHaveLength(2);
 
       clearSelection();
@@ -579,35 +582,34 @@ describe('use-weekly-calendar', () => {
   });
 
   describe('mode narrowing', () => {
-    it('should expose only selectSingle for mode: single', () => {
+    it('should expose only a click handler for mode: single', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'single' as const });
+      const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'single' as const });
 
-      expect(Object.keys(listeners)).toEqual(['selectSingle']);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['onClick']);
     });
 
-    it('should expose only range handlers for mode: range', () => {
+    it('should expose hover handlers for mode: range', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'range' as const });
+      const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'range' as const });
 
-      expect(Object.keys(listeners)).toEqual(
-        expect.arrayContaining(['selectRange', 'hoverRange', 'resetHover']),
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(
+        ['onClick', 'onMouseenter', 'onMouseleave'],
       );
-      expect(Object.keys(listeners)).toHaveLength(3);
     });
 
-    it('should expose only selectMultiple for mode: multiple', () => {
+    it('should expose only a click handler for mode: multiple', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'multiple' as const });
+      const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'multiple' as const });
 
-      expect(Object.keys(listeners)).toEqual(['selectMultiple']);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['onClick']);
     });
 
-    it('should expose all 5 handlers when no mode is provided', () => {
+    it('should track hover when no mode is provided', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const cal = useWeeklyCalendar(defaultWeeklyOptions);
 
-      expect(Object.keys(listeners)).toHaveLength(5);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toHaveLength(3);
     });
   });
 
@@ -615,7 +617,7 @@ describe('use-weekly-calendar', () => {
   describe('count and step options (visibleWeeks)', () => {
     it('visibleWeeks returns exactly count consecutive weeks on initialisation', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks } = useWeeklyCalendar({ ...defaultWeeklyOptions, count: 2 });
+      const { visibleWeeks } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2 });
 
       expect(visibleWeeks.value).toHaveLength(2);
       // The second visible week immediately follows the first
@@ -627,7 +629,7 @@ describe('use-weekly-calendar', () => {
 
     it('visibleWeeks slides by 1 when step defaults to 1', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, count: 2 });
+      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2 });
 
       const firstWeekId = visibleWeeks.value[0].id;
       nextWeek();
@@ -643,7 +645,7 @@ describe('use-weekly-calendar', () => {
 
     it('visibleWeeks jumps by 2 when step is 2', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, count: 2, step: 2 });
+      const { visibleWeeks, nextWeek } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2, weeksPerStep: 2 });
 
       const firstWeekId = visibleWeeks.value[0].id;
       nextWeek();
@@ -659,7 +661,7 @@ describe('use-weekly-calendar', () => {
       // 2 weeks visible. maxDate lands in the second visible week.
       const maxDate = addWeeks(mockToday, 1);
       const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextWeekEnabled, nextWeek, visibleWeeks } = useWeeklyCalendar({ infinite: false, count: 2 });
+      const { nextWeekEnabled, nextWeek, visibleWeeks } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
 
       // Currently showing week 1 + week 2. Stepping forward keeps the start within
       // maxDate, and the window truncates to week 2 alone.
@@ -675,7 +677,7 @@ describe('use-weekly-calendar', () => {
       // 2 weeks visible, 3 weeks total range.
       const maxDate = addWeeks(mockToday, 2);
       const { useWeeklyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextWeekEnabled } = useWeeklyCalendar({ infinite: false, count: 2 });
+      const { nextWeekEnabled } = useWeeklyCalendar({ infinite: false, visibleWeeks: 2 });
 
       // Currently showing week 1 + week 2. Stepping forward → week 2 + week 3 — both within range.
       expect(nextWeekEnabled.value).toBeTruthy();
@@ -683,29 +685,29 @@ describe('use-weekly-calendar', () => {
 
     it('selection works across visibleWeeks (range spanning both visible weeks)', async () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { visibleWeeks, listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, count: 2 });
+      const { visibleWeeks, selectRange } = useWeeklyCalendar({ ...defaultWeeklyOptions, visibleWeeks: 2 });
 
       // Select first day of week 1 and last day of week 2 as a range
       const week1Days = visibleWeeks.value[0].days.filter(d => !d.state.disabled);
       const week2Days = visibleWeeks.value[1].days.filter(d => !d.state.disabled);
 
-      listeners.selectRange(week1Days[0]);
-      listeners.selectRange(week2Days[week2Days.length - 1]);
+      selectRange(week1Days[0]);
+      selectRange(week2Days[week2Days.length - 1]);
 
       // Days after the start in week 1 should be between
-      const betweenInWeek1 = visibleWeeks.value[0].days.filter(d => d.state.between);
+      const betweenInWeek1 = visibleWeeks.value[0].days.filter(d => d.state.inRange);
       expect(betweenInWeek1.length).toBeGreaterThan(0);
 
       // Days before the end in week 2 should be between
-      const betweenInWeek2 = visibleWeeks.value[1].days.filter(d => d.state.between);
+      const betweenInWeek2 = visibleWeeks.value[1].days.filter(d => d.state.inRange);
       expect(betweenInWeek2.length).toBeGreaterThan(0);
     });
 
-    it('count: 1 (default) behaves identically to not passing count', () => {
+    it('visibleMonths: 1 (default) behaves identically to not passing count', () => {
       const { useWeeklyCalendar: withCount } = useCalendar(defaultOptions);
       const { useWeeklyCalendar: withoutCount } = useCalendar(defaultOptions);
 
-      const a = withCount({ ...defaultWeeklyOptions, count: 1 });
+      const a = withCount({ ...defaultWeeklyOptions, visibleWeeks: 1 });
       const b = withoutCount(defaultWeeklyOptions);
 
       expect(a.visibleWeeks.value).toHaveLength(1);
@@ -717,7 +719,7 @@ describe('use-weekly-calendar', () => {
   describe('disabled function predicate', () => {
     it('should disable all Saturdays when disabled is a function', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: mockToday,
+        initialDate: mockToday,
         disabled: (date: Date) => date.getDay() === 6,
       });
       const { currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
@@ -732,13 +734,13 @@ describe('use-weekly-calendar', () => {
 
     it('should not allow selecting a function-disabled date', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: mockToday,
+        initialDate: mockToday,
         disabled: (date: Date) => date.getDay() === 6,
       });
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectedDates, selectSingle } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const saturday = currentWeek.value.days.find(d => d.dayOfWeek === 6)!;
-      listeners.selectSingle(saturday);
+      selectSingle(saturday);
 
       expect(selectedDates.value).toHaveLength(0);
     });
@@ -747,13 +749,13 @@ describe('use-weekly-calendar', () => {
   describe('selection constraints', () => {
     it('should reject range selection shorter than minRange', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'range' as const, minRange: 4,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[2]); // 3 days — less than minRange=4
+      selectRange(days[0]);
+      selectRange(days[2]); // 3 days — less than minRange=4
 
       expect(selectedDates.value).toHaveLength(1);
       expect(days[2].state.selected).toBe(false);
@@ -761,26 +763,26 @@ describe('use-weekly-calendar', () => {
 
     it('should accept range selection at exactly minRange', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'range' as const, minRange: 4,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[3]); // 4 days — exactly minRange=4
+      selectRange(days[0]);
+      selectRange(days[3]); // 4 days — exactly minRange=4
 
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should reject range selection longer than maxRange', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'range' as const, maxRange: 3,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[5]); // 6 days — exceeds maxRange=3
+      selectRange(days[0]);
+      selectRange(days[5]); // 6 days — exceeds maxRange=3
 
       expect(selectedDates.value).toHaveLength(1);
       expect(days[5].state.selected).toBe(false);
@@ -788,27 +790,27 @@ describe('use-weekly-calendar', () => {
 
     it('should accept range selection at exactly maxRange', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectRange } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'range' as const, maxRange: 3,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[2]); // 3 days — exactly maxRange=3
+      selectRange(days[0]);
+      selectRange(days[2]); // 3 days — exactly maxRange=3
 
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should block selection beyond maxSelections in multiple mode', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectMultiple } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'multiple' as const, maxSelections: 2,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectMultiple(days[0]);
-      listeners.selectMultiple(days[1]);
-      listeners.selectMultiple(days[2]); // Should be blocked
+      selectMultiple(days[0]);
+      selectMultiple(days[1]);
+      selectMultiple(days[2]); // Should be blocked
 
       expect(selectedDates.value).toHaveLength(2);
       expect(days[2].state.selected).toBe(false);
@@ -816,30 +818,30 @@ describe('use-weekly-calendar', () => {
 
     it('should allow deselecting when at maxSelections', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({
+      const { currentWeek, selectedDates, selectMultiple } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'multiple' as const, maxSelections: 2,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectMultiple(days[0]);
-      listeners.selectMultiple(days[1]);
+      selectMultiple(days[0]);
+      selectMultiple(days[1]);
 
-      listeners.selectMultiple(days[0]); // Deselect one
+      selectMultiple(days[0]); // Deselect one
       expect(selectedDates.value).toHaveLength(1);
 
-      listeners.selectMultiple(days[2]); // Now allowed
+      selectMultiple(days[2]); // Now allowed
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should clamp hoverRange preview to maxRange', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar({
+      const { currentWeek, hoverRange, selectRange } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'range' as const, maxRange: 3,
       });
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.hoverRange(days[6]); // Hover far beyond maxRange=3
+      selectRange(days[0]);
+      hoverRange(days[6]); // Hover far beyond maxRange=3
 
       const hoveredDays = currentWeek.value.days.filter(d => d.state.hovered);
       // maxRange = 3 anchored on days[0], so the clamp lands on days[2].
@@ -853,9 +855,9 @@ describe('use-weekly-calendar', () => {
     it('should fire onSelect when a date is selected', async () => {
       const onSelect = vi.fn();
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, onSelect });
+      const { currentWeek, selectSingle } = useWeeklyCalendar({ ...defaultWeeklyOptions, onSelect });
 
-      listeners.selectSingle(currentWeek.value.days[0]);
+      selectSingle(currentWeek.value.days[0]);
       await nextTick();
 
       expect(onSelect).toHaveBeenCalledTimes(1);
@@ -865,9 +867,9 @@ describe('use-weekly-calendar', () => {
     it('should fire onSelect with empty array when selection is cleared', async () => {
       const onSelect = vi.fn();
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, clearSelection } = useWeeklyCalendar({ ...defaultWeeklyOptions, onSelect });
+      const { currentWeek, clearSelection, selectSingle } = useWeeklyCalendar({ ...defaultWeeklyOptions, onSelect });
 
-      listeners.selectSingle(currentWeek.value.days[0]);
+      selectSingle(currentWeek.value.days[0]);
       await nextTick();
       onSelect.mockClear();
 
@@ -881,12 +883,12 @@ describe('use-weekly-calendar', () => {
     it('should fire onSelect for each selection in multiple mode', async () => {
       const onSelect = vi.fn();
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar({
+      const { currentWeek, selectMultiple } = useWeeklyCalendar({
         ...defaultWeeklyOptions, mode: 'multiple' as const, onSelect,
       });
 
-      listeners.selectMultiple(currentWeek.value.days[0]);
-      listeners.selectMultiple(currentWeek.value.days[1]);
+      selectMultiple(currentWeek.value.days[0]);
+      selectMultiple(currentWeek.value.days[1]);
       await nextTick();
 
       expect(onSelect).toHaveBeenCalledTimes(2);
@@ -899,11 +901,11 @@ describe('use-weekly-calendar', () => {
   describe('isRangeStart / isRangeEnd', () => {
     it('should mark range start and end when two dates are selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[5]);
+      selectRange(days[0]);
+      selectRange(days[5]);
 
       expect(days[0].state.isRangeStart).toBe(true);
       expect(days[0].state.isRangeEnd).toBe(false);
@@ -913,10 +915,10 @@ describe('use-weekly-calendar', () => {
 
     it('should not mark range endpoints when only one date is selected', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[2]);
+      selectRange(days[2]);
 
       expect(days[2].state.isRangeStart).toBe(false);
       expect(days[2].state.isRangeEnd).toBe(false);
@@ -924,11 +926,11 @@ describe('use-weekly-calendar', () => {
 
     it('should clear range endpoints when selection is cleared', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, clearSelection } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, clearSelection, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[5]);
+      selectRange(days[0]);
+      selectRange(days[5]);
 
       clearSelection();
 
@@ -938,14 +940,14 @@ describe('use-weekly-calendar', () => {
 
     it('should update range endpoints when a new range is started', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const days = currentWeek.value.days;
-      listeners.selectRange(days[0]);
-      listeners.selectRange(days[5]);
+      selectRange(days[0]);
+      selectRange(days[5]);
 
       // 3rd click clears the previous range and starts fresh
-      listeners.selectRange(days[3]);
+      selectRange(days[3]);
 
       expect(days[0].state.isRangeStart).toBe(false);
       expect(days[5].state.isRangeEnd).toBe(false);
@@ -953,12 +955,12 @@ describe('use-weekly-calendar', () => {
 
     it('should handle reversed selection order correctly', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar(defaultWeeklyOptions);
+      const { currentWeek, selectRange } = useWeeklyCalendar(defaultWeeklyOptions);
 
       const days = currentWeek.value.days;
       // Select the chronologically later day first
-      listeners.selectRange(days[5]);
-      listeners.selectRange(days[1]);
+      selectRange(days[5]);
+      selectRange(days[1]);
 
       expect(days[1].state.isRangeStart).toBe(true);
       expect(days[5].state.isRangeEnd).toBe(true);
@@ -969,10 +971,10 @@ describe('use-weekly-calendar', () => {
     it('should sync internal selection to external modelValue ref', () => {
       const model = ref<Date[]>([]);
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model });
+      const { currentWeek, selectSingle } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model });
 
       const day = currentWeek.value.days[2];
-      listeners.selectSingle(day);
+      selectSingle(day);
 
       expect(model.value).toHaveLength(1);
       expect(isSameDay(model.value[0], day.date)).toBe(true);
@@ -993,9 +995,9 @@ describe('use-weekly-calendar', () => {
     it('should clear internal selection when modelValue is set to empty', async () => {
       const model = ref<Date[]>([]);
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners, selectedDates } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model });
+      const { currentWeek, selectedDates, selectSingle } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model });
 
-      listeners.selectSingle(currentWeek.value.days[2]);
+      selectSingle(currentWeek.value.days[2]);
       expect(selectedDates.value).toHaveLength(1);
 
       model.value = [];
@@ -1008,9 +1010,9 @@ describe('use-weekly-calendar', () => {
       const model = ref<Date[]>([]);
       const onSelect = vi.fn();
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
-      const { currentWeek, listeners } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model, onSelect });
+      const { currentWeek, selectSingle } = useWeeklyCalendar({ ...defaultWeeklyOptions, modelValue: model, onSelect });
 
-      listeners.selectSingle(currentWeek.value.days[0]);
+      selectSingle(currentWeek.value.days[0]);
       await nextTick();
 
       // Exactly one, for the same reason as the monthly spec.
@@ -1074,7 +1076,7 @@ describe('use-weekly-calendar', () => {
 
     it('should skip disabled days when moving right', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: mockToday,
+        initialDate: mockToday,
         disabled: [new Date(2022, 2, 8)], // Tuesday = days[2]
       });
       const { focusedDayId, moveFocus, currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
@@ -1090,7 +1092,7 @@ describe('use-weekly-calendar', () => {
 
     it('focusToday moves focus onto today', () => {
       const today = new Date();
-      const { useWeeklyCalendar } = useCalendar({ startOn: today });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: today });
       const { focusToday, focusedDayId } = useWeeklyCalendar(defaultWeeklyOptions);
 
       expect(focusedDayId.value).toBeNull();

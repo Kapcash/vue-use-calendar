@@ -14,7 +14,7 @@ function inScope<R>(fn: () => R): R { return effectScope().run(fn)!; }
  *  exactly where S1-03 lived. This mirrors them, plus the case the monthly suite lacks. */
 describe('S7-03 — weekly period cache', () => {
   it('currentWeek is never undefined over a long walk forward', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useWeeklyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     for (let i = 0; i < 120; i++) {
       cal.nextWeek();
       expect(cal.currentWeek.value).toBeDefined();
@@ -23,7 +23,7 @@ describe('S7-03 — weekly period cache', () => {
   });
 
   it('currentWeek is never undefined walking backwards across a New Year', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 20) }).useWeeklyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 20) }).useWeeklyCalendar());
     for (let i = 0; i < 60; i++) {
       cal.prevWeek();
       expect(cal.currentWeek.value).toBeDefined();
@@ -32,7 +32,7 @@ describe('S7-03 — weekly period cache', () => {
   });
 
   it('the cache stays bounded while navigating', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useWeeklyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     for (let i = 0; i < 80; i++) {
       cal.nextWeek();
       expect(cal.weeks.value.length).toBeLessThanOrEqual(13);
@@ -42,7 +42,7 @@ describe('S7-03 — weekly period cache', () => {
   it('evicts by real week distance, not by subtracting packed ids', () => {
     // Across a New Year two adjacent weeks differ by ~49 as integers. Ranking by subtraction
     // evicts the neighbour you just came from.
-    const cal = inScope(() => useCalendar({ startOn: d(2025, 11, 1) }).useWeeklyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2025, 11, 1) }).useWeeklyCalendar());
     for (let i = 0; i < 12; i++) { cal.nextWeek(); }
 
     const ids = cal.weeks.value.map(w => w.id);
@@ -54,9 +54,9 @@ describe('S7-03 — weekly period cache', () => {
   });
 
   it('pins the week holding a selection so navigating away keeps it', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 5) }).useWeeklyCalendar({ mode: 'single' }));
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 5) }).useWeeklyCalendar({ mode: 'single' }));
     const target = cal.currentWeek.value.days[3];
-    cal.listeners.selectSingle(target);
+    cal.selectSingle(target);
 
     for (let i = 0; i < 40; i++) { cal.nextWeek(); }
 
@@ -67,12 +67,12 @@ describe('S7-03 — weekly period cache', () => {
   it('keeps a selection spread across more weeks than the cache can hold', () => {
     // The case the monthly suite lacks: every cached period is pinned, so eviction has to
     // fall back to the farthest unprotected entry rather than growing without bound.
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 5) }).useWeeklyCalendar({ mode: 'multiple' }));
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 5) }).useWeeklyCalendar({ mode: 'multiple' }));
 
     const picked: string[] = [];
     for (let i = 0; i < 20; i++) {
       const day = cal.currentWeek.value.days[0];
-      cal.listeners.selectMultiple(day);
+      cal.selectMultiple(day);
       picked.push(day.id);
       cal.nextWeek();
     }
@@ -83,7 +83,7 @@ describe('S7-03 — weekly period cache', () => {
   });
 
   it('a multi-week window stays fully populated while navigating', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useWeeklyCalendar({ count: 4 }));
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar({ visibleWeeks: 4 }));
     for (let i = 0; i < 30; i++) {
       cal.nextWeek();
       expect(cal.visibleWeeks.value).toHaveLength(4);
@@ -92,7 +92,7 @@ describe('S7-03 — weekly period cache', () => {
   });
 
   it('jumping far away and back leaves the calendar usable', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useWeeklyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     const startId = cal.currentWeek.value.id;
 
     cal.currentWeekAndYear.year = 2031;

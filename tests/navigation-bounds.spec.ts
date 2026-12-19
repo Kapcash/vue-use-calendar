@@ -64,7 +64,7 @@ describe('navigation bounds', () => {
   describe('S1-04 — minDate bounds backwards navigation', () => {
     it('lets a monthly calendar navigate back to minDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 1),
+        initialDate: new Date(2026, 4, 1),
         minDate: new Date(2020, 0, 1),
         maxDate: new Date(2026, 11, 31),
       });
@@ -78,7 +78,7 @@ describe('navigation bounds', () => {
 
     it('stops a monthly calendar at minDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 1),
+        initialDate: new Date(2026, 4, 1),
         minDate: new Date(2026, 3, 1),
       });
       const cal = useMonthlyCalendar();
@@ -93,7 +93,7 @@ describe('navigation bounds', () => {
 
     it('stops a monthly calendar at maxDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 1),
+        initialDate: new Date(2026, 4, 1),
         maxDate: new Date(2026, 5, 30),
       });
       const cal = useMonthlyCalendar();
@@ -106,8 +106,8 @@ describe('navigation bounds', () => {
       expect(cal.currentMonthAndYear).toEqual({ year: 2026, month: 5 });
     });
 
-    it('leaves a monthly calendar unbounded backwards when startOn is set without minDate', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+    it('leaves a monthly calendar unbounded backwards when initialDate is set without minDate', () => {
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar();
 
       expect(cal.prevMonthEnabled.value).toBe(true);
@@ -118,7 +118,7 @@ describe('navigation bounds', () => {
 
     it('lets a weekly calendar navigate back to minDate and no further', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 15),
+        initialDate: new Date(2026, 4, 15),
         minDate: new Date(2026, 4, 1),
       });
       const cal = useWeeklyCalendar();
@@ -130,8 +130,8 @@ describe('navigation bounds', () => {
       expect(cal.prevWeekEnabled.value).toBe(false);
     });
 
-    it('leaves a weekly calendar unbounded backwards when startOn is set without minDate', () => {
-      const { useWeeklyCalendar } = useCalendar({ startOn: new Date(2026, 4, 15) });
+    it('leaves a weekly calendar unbounded backwards when initialDate is set without minDate', () => {
+      const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 15) });
       const cal = useWeeklyCalendar();
 
       expect(cal.prevWeekEnabled.value).toBe(true);
@@ -144,7 +144,7 @@ describe('navigation bounds', () => {
   describe('S1-01 — `infinite` is a deprecated no-op; bounds come from minDate/maxDate', () => {
     it('keeps a monthly calendar bounded by maxDate even when infinite is true', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 1),
+        initialDate: new Date(2026, 4, 1),
         maxDate: new Date(2026, 5, 30),
       });
       const cal = useMonthlyCalendar({ infinite: true });
@@ -155,7 +155,7 @@ describe('navigation bounds', () => {
     });
 
     it('leaves a monthly calendar unbounded when infinite is false and no bounds are given', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
       const cal = useMonthlyCalendar({ infinite: false });
 
       expect(cal.nextMonthEnabled.value).toBe(true);
@@ -164,7 +164,7 @@ describe('navigation bounds', () => {
 
     it('keeps a weekly calendar bounded by minDate even when infinite is true', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 15),
+        initialDate: new Date(2026, 4, 15),
         minDate: new Date(2026, 4, 11),
       });
       const cal = useWeeklyCalendar({ infinite: true });
@@ -175,7 +175,7 @@ describe('navigation bounds', () => {
 
     it('walks a weekly calendar up to maxDate and stops', () => {
       const maxDate = new Date(2026, 4, 29);
-      const { useWeeklyCalendar } = useCalendar({ startOn: new Date(2026, 4, 12), minDate: new Date(2026, 4, 12), maxDate });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 12), minDate: new Date(2026, 4, 12), maxDate });
       const cal = useWeeklyCalendar();
 
       expect(cal.prevWeekEnabled.value).toBe(false);
@@ -196,7 +196,7 @@ describe('navigation bounds', () => {
   describe('S1-05 — jumpTo honours the bounds that next/prev enforce', () => {
     it('clamps a monthly year jump past maxDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 5, 1),
+        initialDate: new Date(2026, 5, 1),
         maxDate: new Date(2026, 7, 31),
       });
       const cal = useMonthlyCalendar();
@@ -209,7 +209,7 @@ describe('navigation bounds', () => {
 
     it('clamps a monthly month jump past maxDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 5, 1),
+        initialDate: new Date(2026, 5, 1),
         maxDate: new Date(2026, 7, 31),
       });
       const cal = useMonthlyCalendar();
@@ -221,7 +221,7 @@ describe('navigation bounds', () => {
 
     it('clamps a monthly jump before minDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 5, 1),
+        initialDate: new Date(2026, 5, 1),
         minDate: new Date(2026, 3, 1),
       });
       const cal = useMonthlyCalendar();
@@ -233,7 +233,7 @@ describe('navigation bounds', () => {
 
     it('leaves an in-range monthly jump alone', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 5, 1),
+        initialDate: new Date(2026, 5, 1),
         minDate: new Date(2026, 3, 1),
         maxDate: new Date(2026, 7, 31),
       });
@@ -245,7 +245,7 @@ describe('navigation bounds', () => {
     });
 
     it('leaves an unbounded monthly jump alone', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 5, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 5, 1) });
       const cal = useMonthlyCalendar();
 
       cal.currentMonthAndYear.year = 2030;
@@ -255,7 +255,7 @@ describe('navigation bounds', () => {
 
     it('clamps a weekly year jump past maxDate', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2026, 5, 1),
+        initialDate: new Date(2026, 5, 1),
         maxDate: new Date(2026, 7, 31),
       });
       const cal = useWeeklyCalendar();
@@ -274,10 +274,10 @@ describe('navigation bounds', () => {
   describe('S1-06 — the visible window is truncated at maxDate', () => {
     it('renders only the months within bounds', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 2, 1),
+        initialDate: new Date(2026, 2, 1),
         maxDate: new Date(2026, 2, 31),
       });
-      const cal = useMonthlyCalendar({ count: 2 });
+      const cal = useMonthlyCalendar({ visibleMonths: 2 });
 
       expect(cal.visibleMonths.value).toHaveLength(1);
       expect(cal.visibleMonths.value[0]).toMatchObject({ year: 2026, month: 2 });
@@ -285,20 +285,20 @@ describe('navigation bounds', () => {
 
     it('does not cache months past maxDate for the window', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 2, 1),
+        initialDate: new Date(2026, 2, 1),
         maxDate: new Date(2026, 2, 31),
       });
-      const cal = useMonthlyCalendar({ count: 2 });
+      const cal = useMonthlyCalendar({ visibleMonths: 2 });
 
       expect(cal.months.value).toHaveLength(1);
     });
 
     it('truncates the window as it approaches maxDate', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 0, 1),
+        initialDate: new Date(2026, 0, 1),
         maxDate: new Date(2026, 3, 30),
       });
-      const cal = useMonthlyCalendar({ count: 3 });
+      const cal = useMonthlyCalendar({ visibleMonths: 3 });
 
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([0, 1, 2]);
 
@@ -314,20 +314,20 @@ describe('navigation bounds', () => {
 
     it('renders a full window when it fits', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2026, 2, 1),
+        initialDate: new Date(2026, 2, 1),
         maxDate: new Date(2026, 11, 31),
       });
-      const cal = useMonthlyCalendar({ count: 2 });
+      const cal = useMonthlyCalendar({ visibleMonths: 2 });
 
       expect(cal.visibleMonths.value.map(m => m.month)).toEqual([2, 3]);
     });
 
     it('renders only the weeks within bounds', () => {
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2026, 4, 12),
+        initialDate: new Date(2026, 4, 12),
         maxDate: new Date(2026, 4, 20),
       });
-      const cal = useWeeklyCalendar({ count: 4 });
+      const cal = useWeeklyCalendar({ visibleWeeks: 4 });
 
       expect(cal.visibleWeeks.value).toHaveLength(2);
     });

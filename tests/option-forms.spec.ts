@@ -30,7 +30,7 @@ type Probe = {
 
 const probes: Probe[] = [
   {
-    option: 'startOn',
+    option: 'initialDate',
     value: d(2026, 2, 1),
     read: (o) => inScope(() => useCalendar(o).useMonthlyCalendar()).currentMonthAndYear.month,
     expected: 2,
@@ -38,20 +38,20 @@ const probes: Probe[] = [
   {
     option: 'minDate',
     value: d(2026, 5, 1),
-    read: (o) => inScope(() => useCalendar({ ...o, startOn: d(2026, 5, 15) }).useMonthlyCalendar()).prevMonthEnabled.value,
+    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).prevMonthEnabled.value,
     expected: false,
   },
   {
     option: 'maxDate',
     value: d(2026, 5, 30),
-    read: (o) => inScope(() => useCalendar({ ...o, startOn: d(2026, 5, 15) }).useMonthlyCalendar()).nextMonthEnabled.value,
+    read: (o) => inScope(() => useCalendar({ ...o, initialDate: d(2026, 5, 15) }).useMonthlyCalendar()).nextMonthEnabled.value,
     expected: false,
   },
   {
     option: 'disabled',
     value: [d(2026, 5, 10)],
     read: (o) => inScope(() => useCalendar(o).useMonthlyCalendar())
-      .days.value.find(x => x.id === '2026-06-10')?.state.disabled,
+      .gridDays.value.find(x => x.id === '2026-06-10')?.state.disabled,
     expected: true,
   },
   {
@@ -76,14 +76,14 @@ const probes: Probe[] = [
     option: 'today',
     value: d(2026, 5, 20),
     read: (o) => inScope(() => useCalendar(o).useMonthlyCalendar())
-      .days.value.filter(x => x.isToday && !x.otherMonth).map(x => x.id),
+      .gridDays.value.filter(x => x.isToday && !x.isPadding).map(x => x.id),
     expected: ['2026-06-20'],
   },
   {
     option: 'weekendDays',
     value: [5, 6],
     read: (o) => inScope(() => useCalendar(o).useMonthlyCalendar())
-      .days.value.find(x => x.id === '2026-06-05')?.isWeekend,
+      .gridDays.value.find(x => x.id === '2026-06-05')?.isWeekend,
     expected: true,
   },
 ];
@@ -104,11 +104,11 @@ describe('S7-02 — a disabled predicate may close over a ref', () => {
   it('tracks the ref it closes over', async () => {
     const blocked = ref(10);
     const monthly = inScope(() => useCalendar({
-      startOn: d(2026, 5, 1),
+      initialDate: d(2026, 5, 1),
       disabled: (date: Date) => date.getDate() === blocked.value,
     }).useMonthlyCalendar());
 
-    const dayAt = (n: number) => monthly.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`);
+    const dayAt = (n: number) => monthly.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`);
     expect(dayAt(10)!.state.disabled).toBe(true);
     expect(dayAt(11)!.state.disabled).toBe(false);
 

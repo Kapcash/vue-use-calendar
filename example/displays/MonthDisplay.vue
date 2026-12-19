@@ -103,7 +103,7 @@ const props = defineProps<{
   listAll: boolean;
 }>();
 
-// Use without mode generic to get all listeners regardless of mode prop.
+// No mode generic: `select` dispatches at runtime, whatever the mode prop holds.
 // The mode prop controls which listener is called at runtime.
 const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
   minDate: props.minDate,
@@ -122,7 +122,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
   infinite: props.infinite,
@@ -140,27 +140,21 @@ const yearRange = computed(() => {
   return years;
 });
 
+// `select` dispatches on the mode at runtime, so a mode that arrives as a prop
+// no longer needs a cast per branch.
 function handleClick(day: CalendarDay) {
-  if (props.mode === 'single') {
-    listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
-  } else if (props.mode === 'range') {
-    listeners.selectRange(day as Parameters<typeof listeners.selectRange>[0]);
-  } else if (props.mode === 'multiple') {
-    listeners.selectMultiple(day as Parameters<typeof listeners.selectMultiple>[0]);
-  } else {
-    listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
-  }
+  select(day);
 }
 
 function handleHover(day: CalendarDay) {
   if (props.mode === 'range') {
-    listeners.hoverRange(day as Parameters<typeof listeners.hoverRange>[0]);
+    hoverRange(day);
   }
 }
 
 function handleHoverLeave() {
   if (props.mode === 'range') {
-    listeners.resetHover();
+    resetHover();
   }
 }
 

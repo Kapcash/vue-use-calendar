@@ -27,7 +27,7 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
   it('nextMonth with a stable selection produces zero onSelect calls and zero writes', async () => {
     const { model, writes } = countingModel([new Date(2026, 4, 10)]);
     const seen: string[][] = [];
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model, onSelect: d => seen.push(d.map(x => x.id)) });
 
     await nextTick();
@@ -47,13 +47,13 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
   it('one click with modelValue attached produces exactly one onSelect call', async () => {
     const { model } = countingModel([]);
     const seen: string[][] = [];
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model, onSelect: d => seen.push(d.map(x => x.id)) });
 
     await nextTick();
     seen.length = 0;
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(seen).toEqual([['2026-05-10']]);
@@ -61,13 +61,13 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
 
   it('one click writes the model exactly once', async () => {
     const { model, writes, raw } = countingModel([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model });
 
     await nextTick();
     writes.count = 0;
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(writes.count).toBe(1);
@@ -76,10 +76,10 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
 
   it('does not rewrite the model when the incoming value already matches', async () => {
     const { model, writes } = countingModel([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model });
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
     writes.count = 0;
 
@@ -94,7 +94,7 @@ describe('S5-02 — paging emits update:modelValue and momentarily clears the se
   it('the weekly calendar does not churn on navigation either', async () => {
     const { model, writes } = countingModel([new Date(2026, 4, 6)]);
     const seen: string[][] = [];
-    const cal = useCalendar({ startOn: new Date(2026, 4, 4) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 4) })
       .useWeeklyCalendar({ mode: 'single', modelValue: model, onSelect: d => seen.push(d.map(x => x.id)) });
 
     await nextTick();

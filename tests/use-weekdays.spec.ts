@@ -4,7 +4,9 @@ import { ref } from 'vue';
 import { FirstDayOfWeek, WeekdayInputFormat } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 
-const defaultOptions = { startOn: new Date() };
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
+const defaultOptions = { initialDate: new Date() };
 
 describe('use-weekdays', () => {
   it('should returns 7 days', () => {
@@ -12,7 +14,7 @@ describe('use-weekdays', () => {
 
     const weekdays = useWeekdays();
 
-    expect(weekdays.value).toHaveLength(7);
+    expect(labels(weekdays)).toHaveLength(7);
   });
 
   const firstDayOfWeekInputs: Array<FirstDayOfWeek> = [1, 2, 6];
@@ -23,7 +25,7 @@ describe('use-weekdays', () => {
 
       const defaultExpected = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
       const offsetArray = [...defaultExpected.slice(firstDayOfWeek), ...defaultExpected.slice(0, firstDayOfWeek)];
-      expect(weekdays.value).toEqual(offsetArray);
+      expect(labels(weekdays)).toEqual(offsetArray);
     });
   });
 
@@ -32,14 +34,14 @@ describe('use-weekdays', () => {
       const { useWeekdays } = useCalendar(defaultOptions);
       const weekdays = useWeekdays();
   
-      expect(weekdays.value).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+      expect(labels(weekdays)).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
     });
 
     it('should returns 7 days with custom format', () => {
       const { useWeekdays } = useCalendar(defaultOptions);
       const weekdays = useWeekdays('iii');
   
-      expect(weekdays.value).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+      expect(labels(weekdays)).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     });
   });
 
@@ -48,7 +50,7 @@ describe('use-weekdays', () => {
       const { useWeekdays } = useCalendar({ ...defaultOptions, firstDayOfWeek: 0 });
       const weekdays = useWeekdays();
 
-      expect(weekdays.value[0]).toEqual('S'); // Sunday
+      expect(labels(weekdays)[0]).toEqual('S'); // Sunday
     });
 
     it('should start on Wednesday when firstDayOfWeek is 3', () => {
@@ -57,14 +59,14 @@ describe('use-weekdays', () => {
 
       const defaultOrder = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
       const expected = [...defaultOrder.slice(3), ...defaultOrder.slice(0, 3)];
-      expect(weekdays.value).toEqual(expected);
+      expect(labels(weekdays)).toEqual(expected);
     });
 
     it('should start on Saturday when firstDayOfWeek is 6', () => {
       const { useWeekdays } = useCalendar({ ...defaultOptions, firstDayOfWeek: 6 });
       const weekdays = useWeekdays('iiii');
 
-      expect(weekdays.value[0]).toEqual('Saturday');
+      expect(labels(weekdays)[0]).toEqual('Saturday');
     });
   });
 
@@ -76,14 +78,14 @@ describe('use-weekdays', () => {
       const weekdays = useWeekdays();
   
       // fr.options.weekStartsOn is 1, so the French week starts on lundi
-      expect(weekdays.value).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+      expect(labels(weekdays)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
     });
 
     it('should returns 7 days with custom format', () => {
       const { useWeekdays } = useCalendar(frenchOptions);
       const weekdays = useWeekdays('iii');
   
-      expect(weekdays.value).toEqual(['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']);
+      expect(labels(weekdays)).toEqual(['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']);
     });
   });
 
@@ -93,17 +95,17 @@ describe('use-weekdays', () => {
       const format = ref<WeekdayInputFormat>('iiiii');
       const weekdays = useWeekdays(format);
 
-      expect(weekdays.value).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+      expect(labels(weekdays)).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
 
       format.value = 'iiii';
-      expect(weekdays.value).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+      expect(labels(weekdays)).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
     });
 
     it('should work with a getter as format', () => {
       const { useWeekdays } = useCalendar(defaultOptions);
       const weekdays = useWeekdays(() => 'iii' as WeekdayInputFormat);
 
-      expect(weekdays.value).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+      expect(labels(weekdays)).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     });
   });
 });

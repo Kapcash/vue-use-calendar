@@ -25,7 +25,7 @@ function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {})
   const options = normalizeGlobalParameters(opts);
   const sel = createSelectionState(options.preSelection, undefined, {}, options);
   const nav = createNavigation<MonthId, Month<unknown>>(
-    monthIdFromDate(options.startOn) as MonthId,
+    monthIdFromDate(options.initialDate) as MonthId,
     (mid) => sel.batchStateInserts(() => generateMonth(mid, options, true, sel.getOrCreateState)),
     false,
     () => undefined,
@@ -51,7 +51,7 @@ function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {})
 
 describe('S6-01 — the day-state registry is bounded', () => {
   it('prunes states for days no longer in any cached period', () => {
-    const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
+    const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, undefined, {}, options);
 
     for (let day = 1; day <= 28; day++) {
@@ -71,7 +71,7 @@ describe('S6-01 — the day-state registry is bounded', () => {
   });
 
   it('never prunes a selected day, even when its period is gone', () => {
-    const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
+    const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, undefined, {}, options);
 
     sel.getOrCreateState('2026-01-10', free);
@@ -85,14 +85,14 @@ describe('S6-01 — the day-state registry is bounded', () => {
   });
 
   it('never prunes a hovered day', () => {
-    const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
+    const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, 'range', {}, options);
     sel.getOrCreateState('2026-01-10', free);
     sel.getOrCreateState('2026-01-15', free);
     sel.getOrCreateState('2026-03-01', free);
 
     sel.selectDate(d(2026, 0, 10));
-    sel.listeners.hoverRange!({ id: '2026-01-15', state: sel.getOrCreateState('2026-01-15', free) } as never);
+    sel.hoverRange({ id: '2026-01-15', state: sel.getOrCreateState('2026-01-15', free) } as never);
     expect(sel.stateMap.get('2026-01-15')!.hovered).toBe(true);
 
     sel.pruneStates(new Set(['2026-03-01']));
@@ -100,7 +100,7 @@ describe('S6-01 — the day-state registry is bounded', () => {
   });
 
   it('stays bounded across 100 navigations', () => {
-    const { sel, nav } = wireMonthly({ startOn: d(2026, 0, 1) });
+    const { sel, nav } = wireMonthly({ initialDate: d(2026, 0, 1) });
     for (let i = 0; i < 100; i++) { nav.next(); }
     // 13 cached months of full weeks, so at most 13 * 42 distinct day ids.
     expect(sel.stateMap.size).toBeLessThanOrEqual(13 * 42);
@@ -109,15 +109,15 @@ describe('S6-01 — the day-state registry is bounded', () => {
 
 describe('S6-01 — pruning does not cost correctness (public API)', () => {
   it('a selection made before navigating far away survives', () => {
-    const monthly = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useMonthlyCalendar({ mode: 'single' }));
+    const monthly = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useMonthlyCalendar({ mode: 'single' }));
     monthly.selectDate(d(2026, 0, 10));
     for (let i = 0; i < 40; i++) { monthly.nextMonth(); }
     expect(monthly.selectedDates.value.map(day => day.id)).toEqual(['2026-01-10']);
   });
 
   it('an open range still paints days in a month revisited after eviction', () => {
-    const monthly = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useMonthlyCalendar({ mode: 'range' }));
-    const pick = (dayId: string) => monthly.listeners.selectRange!(monthly.days.value.find(x => x.id === dayId)!);
+    const monthly = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useMonthlyCalendar({ mode: 'range' }));
+    const pick = (dayId: string) => monthly.select(monthly.gridDays.value.find(x => x.id === dayId)!);
 
     pick('2026-01-05');
     for (let i = 0; i < 3; i++) { monthly.nextMonth(); }
@@ -128,15 +128,15 @@ describe('S6-01 — pruning does not cost correctness (public API)', () => {
     monthly.currentMonthAndYear.year = 2026;
     monthly.currentMonthAndYear.month = 1;
 
-    const feb14 = monthly.days.value.find(x => x.id === '2026-02-14');
+    const feb14 = monthly.gridDays.value.find(x => x.id === '2026-02-14');
     expect(feb14).toBeDefined();
-    expect(feb14!.state.between).toBe(true);
+    expect(feb14!.state.inRange).toBe(true);
   });
 });
 
 describe('S6-02 — the between-sync runs once per period, not once per day', () => {
   it('batches state inserts during period generation', () => {
-    const options = normalizeGlobalParameters({ startOn: d(2026, 0, 1) });
+    const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
     const sel = createSelectionState(options.preSelection, 'range', {}, options);
 
     sel.getOrCreateState('2026-01-01', free);
@@ -144,27 +144,27 @@ describe('S6-02 — the between-sync runs once per period, not once per day', ()
     sel.selectDate(d(2026, 0, 1));
     sel.selectDate(d(2026, 2, 1));
 
-    const before = sel.betweenSyncRuns.value;
+    const before = sel.inRangeSyncRuns.value;
     sel.batchStateInserts(() => {
       for (let day = 1; day <= 28; day++) {
         sel.getOrCreateState(`2026-02-${String(day).padStart(2, '0')}`, free);
       }
     });
 
-    expect(sel.betweenSyncRuns.value - before).toBe(1);
-    expect(sel.stateMap.get('2026-02-14')!.between).toBe(true);
+    expect(sel.inRangeSyncRuns.value - before).toBe(1);
+    expect(sel.stateMap.get('2026-02-14')!.inRange).toBe(true);
   });
 
   it('navigating N periods with an open range syncs O(N) times, not O(N x days)', () => {
-    const { sel, nav, options } = wireMonthly({ startOn: d(2026, 0, 1) });
+    const { sel, nav, options } = wireMonthly({ initialDate: d(2026, 0, 1) });
     sel.getOrCreateState('2026-01-05', free);
     sel.selectDate(d(2026, 0, 5));
     sel.selectDate(d(2027, 0, 5));
     void options;
 
-    const before = sel.betweenSyncRuns.value;
+    const before = sel.inRangeSyncRuns.value;
     for (let i = 0; i < 10; i++) { nav.next(); }
-    const runs = sel.betweenSyncRuns.value - before;
+    const runs = sel.inRangeSyncRuns.value - before;
 
     // One per generated period, plus a small constant. Nowhere near 10 * 42.
     expect(runs).toBeLessThanOrEqual(25);

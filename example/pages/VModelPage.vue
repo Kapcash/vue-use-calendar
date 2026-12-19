@@ -90,7 +90,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
   infinite: true,
@@ -110,11 +110,7 @@ const gridOffset = computed(() => {
 });
 
 function handleClick(day: CalendarDay) {
-  if (mode.value === 'single') {
-    listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
-  } else {
-    listeners.selectMultiple(day as Parameters<typeof listeners.selectMultiple>[0]);
-  }
+  select(day);
 }
 
 // ── External controls ──────────────────────────────────────────────

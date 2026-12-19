@@ -41,8 +41,8 @@
         :day="day"
         :style="i === 0 && gridOffset ? { gridColumnStart: gridOffset + 1 } : undefined"
         @click="handleClick(day)"
-        @mouseover="listeners.hoverRange(day)"
-        @mouseleave="listeners.resetHover()"
+        @mouseover="hoverRange(day)"
+        @mouseleave="resetHover()"
       />
     </div>
 
@@ -101,7 +101,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({
   infinite: true,
@@ -138,7 +138,7 @@ const rangeLength = computed(() => {
 });
 
 function handleClick(day: CalendarDay) {
-  listeners.selectRange(day as Parameters<typeof listeners.selectRange>[0]);
+  select(day);
 }
 
 function formatDate(date: Date) {

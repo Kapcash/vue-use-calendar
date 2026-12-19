@@ -36,7 +36,8 @@ describe('use-monthly-calendar', () => {
       prevMonthEnabled,
       nextMonthEnabled,
       selectedDates,
-      listeners,
+      select,
+      dayHandlers,
     } = useMonthlyCalendar(defaultMonthlyOptions);
 
     expect(isRef(currentMonth)).toBeTruthy();
@@ -55,10 +56,10 @@ describe('use-monthly-calendar', () => {
     expect(isRef(prevMonthEnabled)).toBeTruthy();
     expect(isRef(nextMonthEnabled)).toBeTruthy();
 
-    expect(listeners).toBeTypeOf('object');
-    expect(Object.keys(listeners)).toEqual(expect.arrayContaining(['selectSingle', 'selectRange', 'selectMultiple', 'hoverRange', 'resetHover']));
-    Object.values(listeners).forEach((listener) => {
-      expect(listener).toBeTypeOf('function');
+    expect(select).toBeTypeOf('function');
+    expect(dayHandlers).toBeTypeOf('function');
+    Object.values(dayHandlers(days.value[0])).forEach((handler) => {
+      expect(handler).toBeTypeOf('function');
     });
   });
 
@@ -90,7 +91,7 @@ describe('use-monthly-calendar', () => {
     // Is multiple of 7 means complete lines of 7 items
     expect(currentMonth.value.days.length % 7).toEqual(0);
 
-    const otherMonthDays = currentMonth.value.days.filter(day => day.otherMonth);
+    const otherMonthDays = currentMonth.value.days.filter(day => day.isPadding);
     expect(otherMonthDays.length).toBeGreaterThan(0);
   });
 
@@ -103,13 +104,13 @@ describe('use-monthly-calendar', () => {
 
     expect(firstDay.isToday).toBeDefined();
     expect(firstDay.isToday).toBeFalsy();
-    expect(firstDay.otherMonth).toBeDefined();
+    expect(firstDay.isPadding).toBeDefined();
     expect(firstDay.id).toBeDefined();
     expect(firstDay.id).toEqual(expect.any(String));
 
     expect(firstDay.state.disabled).toBeTruthy();
     expect(firstDay.state.selected).toBeFalsy();
-    expect(firstDay.state.between).toBeFalsy();
+    expect(firstDay.state.inRange).toBeFalsy();
     expect(firstDay.state.hovered).toBeFalsy();
   });
 
@@ -183,7 +184,7 @@ describe('use-monthly-calendar', () => {
     });
   
     it('should go to prev month from prevMonth function', async () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
   
       const { currentMonth, currentMonthAndYear, prevMonth } = useMonthlyCalendar(defaultMonthlyOptions);
   
@@ -255,7 +256,7 @@ describe('use-monthly-calendar', () => {
 
   describe('auto month generation', () => {
     it('should generate previous month if not existing', async () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
       const { currentMonth, prevMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
@@ -285,7 +286,7 @@ describe('use-monthly-calendar', () => {
     });
 
     it('keeps previously visited months cached when jumping to a non-consecutive month', async () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: defaultOptions.minDate });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: defaultOptions.minDate });
       const { currentMonth, currentMonthAndYear, nextMonth, months } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(months.value).toHaveLength(1);
@@ -323,11 +324,11 @@ describe('use-monthly-calendar', () => {
 
         const otherMonthDays = currentMonth.value.days.slice(lastDayOfCurrentMonthIndex + 1);
         otherMonthDays.forEach((otherMonthDay) => {
-          expect(otherMonthDay.otherMonth).toBeTruthy();
+          expect(otherMonthDay.isPadding).toBeTruthy();
         });
       });
 
-      it('should mark padding days as otherMonth for adjacent generated months', async () => {
+      it('should mark padding days as isPadding for adjacent generated months', async () => {
         const { useMonthlyCalendar } = useCalendar(defaultOptions);
         const { nextMonth, months } = useMonthlyCalendar(fullWeeksOptions);
 
@@ -338,24 +339,24 @@ describe('use-monthly-calendar', () => {
         
         expect(months.value).toHaveLength(2);
 
-        // In the second month, any padding days should have otherMonth=true
+        // In the second month, any padding days should have isPadding=true
         const secondMonth = months.value[1];
         secondMonth.days.forEach((day) => {
           if (day.date.getMonth() !== secondMonth.month) {
-            expect(day.otherMonth).toBeTruthy();
+            expect(day.isPadding).toBeTruthy();
           }
         });
       });
 
       it('should select a day with ID-based selection across months', async () => {
         const { useMonthlyCalendar } = useCalendar(defaultOptions);
-        const { currentMonth, nextMonth, listeners, months } = useMonthlyCalendar(fullWeeksOptions);
+        const { currentMonth, nextMonth, months, selectSingle } = useMonthlyCalendar(fullWeeksOptions);
 
-        // Find a non-disabled, non-otherMonth day to select in the first month
-        const selectableDay = currentMonth.value.days.find(d => !d.state.disabled && !d.otherMonth);
+        // Find a non-disabled, non-isPadding day to select in the first month
+        const selectableDay = currentMonth.value.days.find(d => !d.state.disabled && !d.isPadding);
         expect(selectableDay).toBeDefined();
         
-        listeners.selectSingle(selectableDay!);
+        selectSingle(selectableDay!);
         expect(selectableDay!.state.selected).toBeTruthy();
         
         // Navigate and selection should persist  
@@ -429,14 +430,14 @@ describe('use-monthly-calendar', () => {
       });
       const { currentMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, infinite: false });
 
-      const sundays = currentMonth.value.days.filter(d => !d.otherMonth && d.dayOfWeek === 0);
+      const sundays = currentMonth.value.days.filter(d => !d.isPadding && d.dayOfWeek === 0);
       expect(sundays.length).toBeGreaterThan(0);
       sundays.forEach(d => {
         expect(d.state.disabled).toBe(true);
       });
 
       // Non-Sundays should not be disabled by the function
-      const nonSundays = currentMonth.value.days.filter(d => !d.otherMonth && d.dayOfWeek !== 0);
+      const nonSundays = currentMonth.value.days.filter(d => !d.isPadding && d.dayOfWeek !== 0);
       nonSundays.forEach(d => {
         expect(d.state.disabled).toBe(false);
       });
@@ -448,10 +449,10 @@ describe('use-monthly-calendar', () => {
         maxDate: new Date(2022, 2, 31),
         disabled: (date: Date) => date.getDay() === 0,
       });
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, infinite: false });
+      const { currentMonth, selectedDates, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, infinite: false });
 
-      const sunday = currentMonth.value.days.find(d => !d.otherMonth && d.dayOfWeek === 0)!;
-      listeners.selectSingle(sunday);
+      const sunday = currentMonth.value.days.find(d => !d.isPadding && d.dayOfWeek === 0)!;
+      selectSingle(sunday);
 
       expect(selectedDates.value).toHaveLength(0);
     });
@@ -460,65 +461,65 @@ describe('use-monthly-calendar', () => {
   describe('selection', () => {
     it('should toggle single selection', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, selectSingle } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const selectableDay = currentMonth.value.days.find(d => !d.state.disabled && !d.otherMonth)!;
+      const selectableDay = currentMonth.value.days.find(d => !d.state.disabled && !d.isPadding)!;
       
-      listeners.selectSingle(selectableDay);
+      selectSingle(selectableDay);
       expect(selectableDay.state.selected).toBeTruthy();
       expect(selectedDates.value).toHaveLength(1);
 
-      listeners.selectSingle(selectableDay);
+      selectSingle(selectableDay);
       expect(selectableDay.state.selected).toBeFalsy();
       expect(selectedDates.value).toHaveLength(0);
     });
 
     it('should select a range of two dates', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       const first = enabledDays[0];
       const second = enabledDays[4];
       
-      listeners.selectRange(first);
+      selectRange(first);
       expect(selectedDates.value).toHaveLength(1);
 
-      listeners.selectRange(second);
+      selectRange(second);
       expect(selectedDates.value).toHaveLength(2);
 
       // Between should be derived
-      const betweenDays = currentMonth.value.days.filter(d => d.state.between);
+      const betweenDays = currentMonth.value.days.filter(d => d.state.inRange);
       expect(betweenDays.length).toEqual(3); // 3 days between index 0 and 4
     });
 
     it('should clear range on 3rd click', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[4]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[4]);
       expect(selectedDates.value).toHaveLength(2);
 
-      listeners.selectRange(enabledDays[2]);
+      selectRange(enabledDays[2]);
       expect(selectedDates.value).toHaveLength(1);
     });
 
     it('should select multiple dates', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, selectMultiple } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[2]);
-      listeners.selectMultiple(enabledDays[4]);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[4]);
       expect(selectedDates.value).toHaveLength(3);
 
       // Toggle off
-      listeners.selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[2]);
       expect(selectedDates.value).toHaveLength(2);
     });
   });
@@ -526,12 +527,12 @@ describe('use-monthly-calendar', () => {
   describe('hover', () => {
     it('should set hovered state on range hover with 1 selected', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, hoverRange, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectRange(enabledDays[0]);
-      listeners.hoverRange(enabledDays[4]);
+      selectRange(enabledDays[0]);
+      hoverRange(enabledDays[4]);
 
       const hoveredDays = currentMonth.value.days.filter(d => d.state.hovered);
       expect(hoveredDays.length).toBeGreaterThan(0);
@@ -539,13 +540,13 @@ describe('use-monthly-calendar', () => {
 
     it('should clear hover on resetHover', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, hoverRange, resetHover, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectRange(enabledDays[0]);
-      listeners.hoverRange(enabledDays[4]);
-      listeners.resetHover();
+      selectRange(enabledDays[0]);
+      hoverRange(enabledDays[4]);
+      resetHover();
 
       const hoveredDays = currentMonth.value.days.filter(d => d.state.hovered);
       expect(hoveredDays).toHaveLength(0);
@@ -553,12 +554,12 @@ describe('use-monthly-calendar', () => {
 
     it('should not hover if selection count is not 1', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, hoverRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
       // No selection yet
-      listeners.hoverRange(enabledDays[4]);
+      hoverRange(enabledDays[4]);
       const hoveredDays = currentMonth.value.days.filter(d => d.state.hovered);
       expect(hoveredDays).toHaveLength(0);
     });
@@ -567,32 +568,32 @@ describe('use-monthly-calendar', () => {
   describe('between', () => {
     it('should derive between from 2 selected dates', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
 
-      const betweenDays = currentMonth.value.days.filter(d => d.state.between);
+      const betweenDays = currentMonth.value.days.filter(d => d.state.inRange);
       expect(betweenDays.length).toEqual(5); // 5 days between index 0 and 6
     });
 
     it('should clear between when selection changes', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
 
-      let betweenDays = currentMonth.value.days.filter(d => d.state.between);
+      let betweenDays = currentMonth.value.days.filter(d => d.state.inRange);
       expect(betweenDays.length).toEqual(5);
 
       // Start new range
-      listeners.selectRange(enabledDays[2]);
-      betweenDays = currentMonth.value.days.filter(d => d.state.between);
+      selectRange(enabledDays[2]);
+      betweenDays = currentMonth.value.days.filter(d => d.state.inRange);
       expect(betweenDays.length).toEqual(0); // only 1 selected, no between
     });
   });
@@ -600,12 +601,12 @@ describe('use-monthly-calendar', () => {
   describe('selection constraints', () => {
     it('should reject range selection shorter than minRange', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', minRange: 5 });
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', minRange: 5 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[2]); // 3 days range, less than minRange=5
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[2]); // 3 days range, less than minRange=5
 
       // Second selection rejected — only 1 selected
       expect(selectedDates.value).toHaveLength(1);
@@ -614,24 +615,24 @@ describe('use-monthly-calendar', () => {
 
     it('should accept range selection at exactly minRange', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', minRange: 5 });
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', minRange: 5 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[4]); // 5 days range, exactly minRange=5
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[4]); // 5 days range, exactly minRange=5
 
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should reject range selection longer than maxRange', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]); // 7 days, exceeds maxRange=5
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]); // 7 days, exceeds maxRange=5
 
       expect(selectedDates.value).toHaveLength(1);
       expect(enabledDays[6].state.selected).toBe(false);
@@ -639,26 +640,26 @@ describe('use-monthly-calendar', () => {
 
     it('should accept range selection at exactly maxRange', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
+      const { currentMonth, selectedDates, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[4]); // 5 days, exactly maxRange=5
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[4]); // 5 days, exactly maxRange=5
 
       expect(selectedDates.value).toHaveLength(2);
     });
 
     it('should block selection beyond maxSelections in multiple mode', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', maxSelections: 3 });
+      const { currentMonth, selectedDates, selectMultiple } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', maxSelections: 3 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[1]);
-      listeners.selectMultiple(enabledDays[2]);
-      listeners.selectMultiple(enabledDays[3]); // Should be blocked
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[1]);
+      selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[3]); // Should be blocked
 
       expect(selectedDates.value).toHaveLength(3);
       expect(enabledDays[3].state.selected).toBe(false);
@@ -666,31 +667,31 @@ describe('use-monthly-calendar', () => {
 
     it('should allow deselecting when at maxSelections', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', maxSelections: 3 });
+      const { currentMonth, selectedDates, selectMultiple } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', maxSelections: 3 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[1]);
-      listeners.selectMultiple(enabledDays[2]);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[1]);
+      selectMultiple(enabledDays[2]);
 
       // Deselect one
-      listeners.selectMultiple(enabledDays[1]);
+      selectMultiple(enabledDays[1]);
       expect(selectedDates.value).toHaveLength(2);
 
       // Now can select a new one
-      listeners.selectMultiple(enabledDays[3]);
+      selectMultiple(enabledDays[3]);
       expect(selectedDates.value).toHaveLength(3);
     });
 
     it('should clamp hoverRange preview to maxRange', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
+      const { currentMonth, hoverRange, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'range', maxRange: 5 });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.hoverRange(enabledDays[10]); // Hover far beyond maxRange
+      selectRange(enabledDays[0]);
+      hoverRange(enabledDays[10]); // Hover far beyond maxRange
 
       const hoveredDays = currentMonth.value.days.filter(d => d.state.hovered);
       // maxRange = 5 with the anchor at enabledDays[0], so the clamp lands exactly on
@@ -705,11 +706,11 @@ describe('use-monthly-calendar', () => {
     it('should fire onSelect when a date is selected', () => {
       const onSelect = vi.fn();
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, onSelect });
+      const { currentMonth, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, onSelect });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectSingle(enabledDays[0]);
+      selectSingle(enabledDays[0]);
 
       expect(onSelect).toHaveBeenCalledTimes(1);
       expect(onSelect).toHaveBeenCalledWith([enabledDays[0]]);
@@ -718,11 +719,11 @@ describe('use-monthly-calendar', () => {
     it('should fire onSelect with empty array when selection is cleared', () => {
       const onSelect = vi.fn();
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, clearSelection } = useMonthlyCalendar({ ...defaultMonthlyOptions, onSelect });
+      const { currentMonth, clearSelection, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, onSelect });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectSingle(enabledDays[0]);
+      selectSingle(enabledDays[0]);
       onSelect.mockClear();
 
       clearSelection();
@@ -734,12 +735,12 @@ describe('use-monthly-calendar', () => {
     it('should fire onSelect for each selection in multiple mode', () => {
       const onSelect = vi.fn();
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', onSelect });
+      const { currentMonth, selectMultiple } = useMonthlyCalendar({ ...defaultMonthlyOptions, mode: 'multiple', onSelect });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[1]);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[1]);
 
       expect(onSelect).toHaveBeenCalledTimes(2);
       expect(onSelect).toHaveBeenLastCalledWith(expect.arrayContaining([enabledDays[0], enabledDays[1]]));
@@ -749,12 +750,12 @@ describe('use-monthly-calendar', () => {
   describe('isRangeStart / isRangeEnd', () => {
     it('should mark range start and end when two dates are selected', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
 
       expect(enabledDays[0].state.isRangeStart).toBe(true);
       expect(enabledDays[0].state.isRangeEnd).toBe(false);
@@ -764,11 +765,11 @@ describe('use-monthly-calendar', () => {
 
     it('should not mark range endpoints when only one date is selected', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[3]);
+      selectRange(enabledDays[3]);
 
       expect(enabledDays[3].state.isRangeStart).toBe(false);
       expect(enabledDays[3].state.isRangeEnd).toBe(false);
@@ -776,12 +777,12 @@ describe('use-monthly-calendar', () => {
 
     it('should clear range endpoints when selection is cleared', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, clearSelection } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, clearSelection, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
 
       expect(enabledDays[0].state.isRangeStart).toBe(true);
       expect(enabledDays[6].state.isRangeEnd).toBe(true);
@@ -794,15 +795,15 @@ describe('use-monthly-calendar', () => {
 
     it('should update range endpoints when a new range is started', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
 
       // Start new range (3rd click clears previous)
-      listeners.selectRange(enabledDays[10]);
+      selectRange(enabledDays[10]);
 
       expect(enabledDays[0].state.isRangeStart).toBe(false);
       expect(enabledDays[6].state.isRangeEnd).toBe(false);
@@ -812,13 +813,13 @@ describe('use-monthly-calendar', () => {
 
     it('should handle reversed selection order correctly', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
       // Select end before start
-      listeners.selectRange(enabledDays[6]);
-      listeners.selectRange(enabledDays[0]);
+      selectRange(enabledDays[6]);
+      selectRange(enabledDays[0]);
 
       expect(enabledDays[0].state.isRangeStart).toBe(true);
       expect(enabledDays[6].state.isRangeEnd).toBe(true);
@@ -829,11 +830,11 @@ describe('use-monthly-calendar', () => {
     it('should sync internal selection to external modelValue ref', () => {
       const model = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
+      const { currentMonth, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectSingle(enabledDays[0]);
+      selectSingle(enabledDays[0]);
 
       expect(model.value).toHaveLength(1);
       expect(isSameDay(model.value[0], enabledDays[0].date)).toBe(true);
@@ -844,7 +845,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { selectedDates, currentMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
       // Set from external
       model.value = [enabledDays[2].date];
@@ -857,11 +858,11 @@ describe('use-monthly-calendar', () => {
     it('should clear internal selection when modelValue is set to empty', async () => {
       const model = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
+      const { currentMonth, selectedDates, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectSingle(enabledDays[0]);
+      selectSingle(enabledDays[0]);
       expect(selectedDates.value).toHaveLength(1);
 
       model.value = [];
@@ -874,11 +875,11 @@ describe('use-monthly-calendar', () => {
       const model = ref<Date[]>([]);
       const onSelect = vi.fn();
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model, onSelect });
+      const { currentMonth, selectSingle } = useMonthlyCalendar({ ...defaultMonthlyOptions, modelValue: model, onSelect });
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectSingle(enabledDays[0]);
+      selectSingle(enabledDays[0]);
       await nextTick();
 
       // Exactly one. Every mutation goes through a single commit, so one click is one
@@ -901,7 +902,7 @@ describe('use-monthly-calendar', () => {
 
       moveFocus('right');
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       expect(focusedDayId.value).toBe(enabledDays[0].id);
     });
 
@@ -909,7 +910,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, moveFocus, currentMonth } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       focusedDayId.value = enabledDays[0].id;
 
       moveFocus('right');
@@ -921,7 +922,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, moveFocus, currentMonth } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       focusedDayId.value = enabledDays[3].id;
 
       moveFocus('left');
@@ -933,7 +934,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, moveFocus, currentMonth } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       focusedDayId.value = enabledDays[0].id;
 
       moveFocus('down');
@@ -945,7 +946,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, moveFocus, currentMonth } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       focusedDayId.value = enabledDays[10].id;
 
       moveFocus('up');
@@ -957,7 +958,7 @@ describe('use-monthly-calendar', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, selectFocused, currentMonth, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       focusedDayId.value = enabledDays[5].id;
 
       selectFocused();
@@ -992,7 +993,7 @@ describe('use-monthly-calendar', () => {
 
       // Not circular: derive the expectation from the raw Date, never from `isWeekend`,
       // and check that weekdays are excluded rather than only that weekends qualify.
-      const pure = currentMonth.value.days.filter(d => !d.otherMonth);
+      const pure = currentMonth.value.days.filter(d => !d.isPadding);
       const expected = pure.filter(d => d.date.getDay() === 0 || d.date.getDay() === 6);
       expect(expected.length).toBeGreaterThan(0);
       expect(pure.filter(d => d.isWeekend).map(d => d.id)).toEqual(expected.map(d => d.id));
@@ -1047,7 +1048,7 @@ describe('use-monthly-calendar', () => {
     });
 
     it('should handle year boundary navigation (Dec → Jan)', async () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2022, 11, 1) });
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2022, 11, 1) });
       const { currentMonth, nextMonth, currentMonthAndYear } = useMonthlyCalendar(defaultMonthlyOptions);
 
       expect(currentMonth.value.month).toEqual(11);
@@ -1061,23 +1062,23 @@ describe('use-monthly-calendar', () => {
     });
   });
 
-  describe('pureDays', () => {
-    it('should exclude otherMonth padding days when fullWeeks is true', () => {
+  describe('days', () => {
+    it('should exclude padding days when fullWeeks is true', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { days, pureDays } = useMonthlyCalendar({ ...defaultMonthlyOptions, fullWeeks: true });
+      const { days, gridDays } = useMonthlyCalendar({ ...defaultMonthlyOptions, fullWeeks: true });
 
-      // fullWeeks pads the month so days > pureDays
-      expect(pureDays.value.length).toBeLessThan(days.value.length);
-      pureDays.value.forEach(d => {
-        expect(d.otherMonth).toBeFalsy();
+      // fullWeeks pads the grid, so gridDays is the longer of the two
+      expect(days.value.length).toBeLessThan(gridDays.value.length);
+      days.value.forEach(d => {
+        expect(d.isPadding).toBeFalsy();
       });
     });
 
     it('should equal days when fullWeeks is false', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { days, pureDays } = useMonthlyCalendar({ ...defaultMonthlyOptions, fullWeeks: false });
+      const { days, gridDays } = useMonthlyCalendar({ ...defaultMonthlyOptions, fullWeeks: false });
 
-      expect(pureDays.value).toHaveLength(days.value.length);
+      expect(days.value).toHaveLength(gridDays.value.length);
     });
   });
 
@@ -1094,11 +1095,11 @@ describe('use-monthly-calendar', () => {
 
     it('should clear all selections via clearSelection()', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, listeners, selectedDates, clearSelection } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, clearSelection, selectMultiple } = useMonthlyCalendar(defaultMonthlyOptions);
 
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
-      listeners.selectMultiple(enabledDays[0]);
-      listeners.selectMultiple(enabledDays[1]);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
+      selectMultiple(enabledDays[0]);
+      selectMultiple(enabledDays[1]);
       expect(selectedDates.value).toHaveLength(2);
 
       clearSelection();
@@ -1117,17 +1118,17 @@ describe('use-monthly-calendar', () => {
       expect(disabledDay!.state.disabled).toBeTruthy();
 
       // Neighbours should not be disabled by this rule
-      const march18 = currentMonth.value.days.find(d => d.date.getDate() === 18 && !d.otherMonth);
+      const march18 = currentMonth.value.days.find(d => d.date.getDate() === 18 && !d.isPadding);
       expect(march18?.state.disabled).toBeFalsy();
     });
 
     it('should not allow selecting a day that is in the disabled array', () => {
       const disabledDate = new Date(2022, 2, 20);
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, disabled: [disabledDate] });
-      const { currentMonth, listeners, selectedDates } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, selectedDates, selectSingle } = useMonthlyCalendar(defaultMonthlyOptions);
 
       const disabledDay = currentMonth.value.days.find(d => isSameDay(d.date, disabledDate))!;
-      listeners.selectSingle(disabledDay);
+      selectSingle(disabledDay);
 
       expect(disabledDay.state.selected).toBeFalsy();
       expect(selectedDates.value).toHaveLength(0);
@@ -1137,69 +1138,69 @@ describe('use-monthly-calendar', () => {
   describe('cross-month range', () => {
     it('should apply between state to days spanning two months', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // Select the last enabled day of the current (first) month
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
       const lastEnabledDay = enabledDays[enabledDays.length - 1];
-      listeners.selectRange(lastEnabledDay);
+      selectRange(lastEnabledDay);
 
       nextMonth();
       await nextTick();
 
       // Select the 5th enabled day in the next month
       const nextMonthObj = months.value[months.value.length - 1];
-      const nextMonthEnabled = nextMonthObj.days.filter(d => !d.state.disabled && !d.otherMonth);
+      const nextMonthEnabled = nextMonthObj.days.filter(d => !d.state.disabled && !d.isPadding);
       const targetDay = nextMonthEnabled[4];
-      listeners.selectRange(targetDay);
+      selectRange(targetDay);
 
-      // Days strictly between the two endpoints should have between: true
-      const betweenInNextMonth = nextMonthObj.days.filter(d => d.state.between);
+      // Days strictly between the two endpoints should have inRange: true
+      const betweenInNextMonth = nextMonthObj.days.filter(d => d.state.inRange);
       expect(betweenInNextMonth.length).toBeGreaterThan(0);
     });
 
     it('should leave a newly-navigated-to month outside the range unmarked', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // Build a 2-point range entirely within month 1
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
-      listeners.selectRange(enabledDays[0]);
-      listeners.selectRange(enabledDays[enabledDays.length - 1]);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
+      selectRange(enabledDays[0]);
+      selectRange(enabledDays[enabledDays.length - 1]);
 
       // Navigate forward — the new month is outside the range; no between days expected there
       nextMonth();
       await nextTick();
 
       const secondMonth = months.value[months.value.length - 1];
-      const betweenInSecondMonth = secondMonth.days.filter(d => d.state.between);
+      const betweenInSecondMonth = secondMonth.days.filter(d => d.state.inRange);
       expect(betweenInSecondMonth).toHaveLength(0);
     });
 
     it('should mark newly-navigated-to month days as between when inside an existing range', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { currentMonth, nextMonth, months, listeners } = useMonthlyCalendar(defaultMonthlyOptions);
+      const { currentMonth, nextMonth, months, selectRange } = useMonthlyCalendar(defaultMonthlyOptions);
 
       // An endpoint in month 1 and an endpoint two months later, so month 2 sits inside
       // the range and must be painted the moment it is generated — this is the case the
       // test above was named for but never exercised.
-      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.otherMonth);
-      listeners.selectRange(enabledDays[0]);
+      const enabledDays = currentMonth.value.days.filter(d => !d.state.disabled && !d.isPadding);
+      selectRange(enabledDays[0]);
 
       nextMonth();
       nextMonth();
       await nextTick();
       const lastMonth = months.value[months.value.length - 1];
-      const lastEnabled = lastMonth.days.filter(d => !d.otherMonth);
-      listeners.selectRange(lastEnabled[lastEnabled.length - 1]);
+      const lastEnabled = lastMonth.days.filter(d => !d.isPadding);
+      selectRange(lastEnabled[lastEnabled.length - 1]);
       await nextTick();
 
       const middle = months.value.find(mo => mo.days.some(d => d.id.startsWith(
         `${enabledDays[0].date.getFullYear()}-${String(enabledDays[0].date.getMonth() + 2).padStart(2, '0')}`)));
       expect(middle).toBeDefined();
-      const betweenInMiddle = middle!.days.filter(d => !d.otherMonth && d.state.between);
+      const betweenInMiddle = middle!.days.filter(d => !d.isPadding && d.state.inRange);
       expect(betweenInMiddle.length).toBeGreaterThan(0);
-      expect(betweenInMiddle).toHaveLength(middle!.days.filter(d => !d.otherMonth).length);
+      expect(betweenInMiddle).toHaveLength(middle!.days.filter(d => !d.isPadding).length);
     });
   });
 
@@ -1220,7 +1221,7 @@ describe('use-monthly-calendar', () => {
   // eviction without needing to step through 14 individual navigation calls.
   // No minDate is set in these tests so all days are enabled.
   describe('cache eviction and state persistence', () => {
-    const noConstraints = { startOn: new Date(2022, 0, 1) }; // January 2022, no minDate
+    const noConstraints = { initialDate: new Date(2022, 0, 1) }; // January 2022, no minDate
 
     it('should correctly regenerate the structure of an evicted month', async () => {
       const { useMonthlyCalendar } = useCalendar(noConstraints);
@@ -1242,12 +1243,12 @@ describe('use-monthly-calendar', () => {
 
     it('should keep a month with a selected day in cache (pinning prevents eviction)', async () => {
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, listeners, selectedDates } =
+      const { currentMonth, currentMonthAndYear, selectedDates, selectSingle } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 — this pins January 2022 in the cache
       const jan15 = currentMonth.value.days[14];
-      listeners.selectSingle(jan15);
+      selectSingle(jan15);
       const jan15Id = jan15.id;
 
       // Jump 10 years forward
@@ -1266,7 +1267,7 @@ describe('use-monthly-calendar', () => {
 
     it('should allow selecting days in a regenerated evicted month', async () => {
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, listeners, selectedDates } =
+      const { currentMonth, currentMonthAndYear, selectedDates, selectSingle } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // No selection — January 2022 is evictable
@@ -1280,7 +1281,7 @@ describe('use-monthly-calendar', () => {
       const jan15 = currentMonth.value.days[14];
       expect(jan15.state.disabled).toBeFalsy();
 
-      listeners.selectSingle(jan15);
+      selectSingle(jan15);
 
       expect(jan15.state.selected).toBeTruthy();
       expect(selectedDates.value).toHaveLength(1);
@@ -1291,18 +1292,18 @@ describe('use-monthly-calendar', () => {
       // Scenario: select in month A (pinned), then navigate far so intermediate months are evicted.
       // Navigate back to an intermediate month — its days should reflect any prior state.
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, listeners, selectedDates } =
+      const { currentMonth, currentMonthAndYear, selectedDates, selectSingle } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 (pins January)
       const jan15 = currentMonth.value.days[14];
-      listeners.selectSingle(jan15);
+      selectSingle(jan15);
 
       // Jump to March 2022, select March 15 (replaces single selection)
       currentMonthAndYear.month = 2;
       await nextTick();
       const march15 = currentMonth.value.days[14];
-      listeners.selectSingle(march15);
+      selectSingle(march15);
       const march15Id = march15.id;
 
       // Jump far away — March 2022 is now pinned; January and February are evictable
@@ -1324,12 +1325,12 @@ describe('use-monthly-calendar', () => {
       // Intermediate months (Feb–Aug) are NOT navigated through, so they start uncached.
       // After a big jump and return, navigating to May (intermediate) should show between.
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, listeners } =
+      const { currentMonth, currentMonthAndYear, selectRange } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 (range start) — pins January
       const jan15 = currentMonth.value.days[14];
-      listeners.selectRange(jan15);
+      selectRange(jan15);
 
       // Jump directly to September 2022, skipping Feb–Aug so they stay uncached
       currentMonthAndYear.month = 8;
@@ -1337,7 +1338,7 @@ describe('use-monthly-calendar', () => {
 
       // Select September 15 (range end) — pins September
       const sept15 = currentMonth.value.days[14];
-      listeners.selectRange(sept15);
+      selectRange(sept15);
 
       // Both endpoints are now pinned. Jump far forward to evict everything else.
       currentMonthAndYear.year = 2032;
@@ -1349,11 +1350,11 @@ describe('use-monthly-calendar', () => {
       await nextTick();
 
       // May is entirely within the Jan 15 → Sept 15 range.
-      // The flush:'sync' watchEffect must have applied between: true to all May days.
+      // The flush:'sync' watchEffect must have applied inRange: true to all May days.
       const mayDays = currentMonth.value.days;
       expect(mayDays).toHaveLength(31);
       mayDays.forEach(d => {
-        expect(d.state.between).toBeTruthy();
+        expect(d.state.inRange).toBeTruthy();
       });
     });
 
@@ -1361,12 +1362,12 @@ describe('use-monthly-calendar', () => {
       // Same range as above but this time the intermediate month WAS cached (navigated through)
       // before being evicted. After re-generation the between state must still be correct.
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, nextMonth, listeners } =
+      const { currentMonth, currentMonthAndYear, nextMonth, selectRange } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 (range start)
       const jan15 = currentMonth.value.days[14];
-      listeners.selectRange(jan15);
+      selectRange(jan15);
 
       // Step through Feb, Mar, Apr, May — caching them along the way
       for (let i = 0; i < 4; i++) {
@@ -1378,7 +1379,7 @@ describe('use-monthly-calendar', () => {
       currentMonthAndYear.month = 8;
       await nextTick();
       const sept15 = currentMonth.value.days[14];
-      listeners.selectRange(sept15);
+      selectRange(sept15);
 
       // May was cached when the range was incomplete (only 1 selected).
       // After completing the range, the watchEffect retroactively sets May's between state.
@@ -1394,17 +1395,17 @@ describe('use-monthly-calendar', () => {
       const mayDays = currentMonth.value.days;
       expect(mayDays).toHaveLength(31);
       mayDays.forEach(d => {
-        expect(d.state.between).toBeTruthy();
+        expect(d.state.inRange).toBeTruthy();
       });
     });
 
     it('should clear pinning once selection is cleared, allowing future eviction', async () => {
       const { useMonthlyCalendar } = useCalendar(noConstraints);
-      const { currentMonth, currentMonthAndYear, listeners, clearSelection } =
+      const { currentMonth, currentMonthAndYear, clearSelection, selectSingle } =
         useMonthlyCalendar({ infinite: true, fullWeeks: false });
 
       // Select January 15 (pins January), then clear the selection (unpins it)
-      listeners.selectSingle(currentMonth.value.days[14]);
+      selectSingle(currentMonth.value.days[14]);
       clearSelection();
 
       // Jump far away — January 2022 is no longer pinned, must be evictable
@@ -1418,35 +1419,35 @@ describe('use-monthly-calendar', () => {
       // Day should exist and be selectable, but not selected
       const jan15 = currentMonth.value.days[14];
       expect(jan15.state.selected).toBeFalsy();
-      listeners.selectSingle(jan15);
+      selectSingle(jan15);
       expect(jan15.state.selected).toBeTruthy();
     });
   });
 
-  // ── Shared state between otherMonth padding and real month days ─────────────
+  // ── Shared state between isPadding padding and real month days ─────────────
   //
   // With fullWeeks: true, March 2022 (starts Tuesday, ends Thursday) is padded:
-  //   Start: Feb 27 (Sun) Feb 28 (Mon) — otherMonth
-  //   End:   Apr 1  (Fri) Apr 2  (Sat) — otherMonth
+  //   Start: Feb 27 (Sun) Feb 28 (Mon) — isPadding
+  //   End:   Apr 1  (Fri) Apr 2  (Sat) — isPadding
   //
   // All these padding days share the exact same CalendarDayState object as the
   // corresponding day in the adjacent real month (via the shared stateMap).
-  describe('shared state between otherMonth padding and real month', () => {
-    const marchStart = { startOn: new Date(2022, 2, 1) }; // March 2022, no minDate
+  describe('shared state between isPadding padding and real month', () => {
+    const marchStart = { initialDate: new Date(2022, 2, 1) }; // March 2022, no minDate
 
     it('selecting a padding day reflects in the real month when navigated to', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, listeners } =
+      const { currentMonth, nextMonth, months, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
-      // Find April 1 as an otherMonth padding day within March's view
+      // Find April 1 as an isPadding padding day within March's view
       const april1Padding = currentMonth.value.days.find(
-        d => d.otherMonth && d.date.getMonth() === 3 && d.date.getDate() === 1,
+        d => d.isPadding && d.date.getMonth() === 3 && d.date.getDate() === 1,
       );
       expect(april1Padding).toBeDefined();
 
       // Select it via March's view
-      listeners.selectSingle(april1Padding!);
+      selectSingle(april1Padding!);
       expect(april1Padding!.state.selected).toBeTruthy();
 
       // Navigate to April — April 1 is now a real day
@@ -1454,7 +1455,7 @@ describe('use-monthly-calendar', () => {
       await nextTick();
 
       const aprilMonth = months.value.find(m => m.month === 3)!;
-      const april1Real = aprilMonth.days.find(d => !d.otherMonth && d.date.getDate() === 1);
+      const april1Real = aprilMonth.days.find(d => !d.isPadding && d.date.getDate() === 1);
       expect(april1Real).toBeDefined();
 
       // Must share the exact same state object and be selected
@@ -1464,16 +1465,16 @@ describe('use-monthly-calendar', () => {
 
     it('selecting a real month day reflects immediately in the adjacent month padding', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, prevMonth, listeners } =
+      const { currentMonth, nextMonth, prevMonth, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Navigate to April and select April 1 from the real view
       nextMonth();
       await nextTick();
 
-      const april1Real = currentMonth.value.days.find(d => !d.otherMonth && d.date.getDate() === 1);
+      const april1Real = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 1);
       expect(april1Real).toBeDefined();
-      listeners.selectSingle(april1Real!);
+      selectSingle(april1Real!);
       expect(april1Real!.state.selected).toBeTruthy();
 
       // Navigate back to March
@@ -1482,7 +1483,7 @@ describe('use-monthly-calendar', () => {
 
       // April 1 appears as a padding day in March — must show selected via the shared state
       const april1Padding = currentMonth.value.days.find(
-        d => d.otherMonth && d.date.getMonth() === 3 && d.date.getDate() === 1,
+        d => d.isPadding && d.date.getMonth() === 3 && d.date.getDate() === 1,
       );
       expect(april1Padding).toBeDefined();
       expect(april1Padding!.state.selected).toBeTruthy();
@@ -1491,57 +1492,57 @@ describe('use-monthly-calendar', () => {
 
     it('between state on a padding day mirrors the real month entry', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, listeners } =
+      const { currentMonth, nextMonth, months, selectRange } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select March 28 as range start (last few days of March)
-      const march28 = currentMonth.value.days.find(d => !d.otherMonth && d.date.getDate() === 28);
+      const march28 = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 28);
       expect(march28).toBeDefined();
-      listeners.selectRange(march28!);
+      selectRange(march28!);
 
       // Navigate to April and select April 3 as range end
       nextMonth();
       await nextTick();
 
-      const april3 = currentMonth.value.days.find(d => !d.otherMonth && d.date.getDate() === 3);
+      const april3 = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 3);
       expect(april3).toBeDefined();
-      listeners.selectRange(april3!);
+      selectRange(april3!);
 
       // Range: March 28 → April 3. Between days: March 29, 30, 31, April 1, 2.
-      // April 1 appears as a real day in April AND as an otherMonth padding in March.
+      // April 1 appears as a real day in April AND as an isPadding padding in March.
       const aprilMonth = months.value.find(m => m.month === 3)!;
       const marchMonth = months.value.find(m => m.month === 2)!;
 
-      const april1Real = aprilMonth.days.find(d => !d.otherMonth && d.date.getDate() === 1);
+      const april1Real = aprilMonth.days.find(d => !d.isPadding && d.date.getDate() === 1);
       const april1Padding = marchMonth.days.find(
-        d => d.otherMonth && d.date.getMonth() === 3 && d.date.getDate() === 1,
+        d => d.isPadding && d.date.getMonth() === 3 && d.date.getDate() === 1,
       );
 
       expect(april1Real).toBeDefined();
       expect(april1Padding).toBeDefined();
 
       // Both are between — same state object
-      expect(april1Real!.state.between).toBeTruthy();
-      expect(april1Padding!.state.between).toBeTruthy();
+      expect(april1Real!.state.inRange).toBeTruthy();
+      expect(april1Padding!.state.inRange).toBeTruthy();
       expect(april1Padding!.state).toBe(april1Real!.state);
     });
 
     it('hover state on a padding day mirrors the real month entry', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, listeners } =
+      const { currentMonth, nextMonth, months, hoverRange, selectRange } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select March 28 (1 selection → hover is active)
-      const march28 = currentMonth.value.days.find(d => !d.otherMonth && d.date.getDate() === 28);
-      listeners.selectRange(march28!);
+      const march28 = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 28);
+      selectRange(march28!);
 
       // Navigate to April — hover over April 1
       nextMonth();
       await nextTick();
 
-      const april1Real = currentMonth.value.days.find(d => !d.otherMonth && d.date.getDate() === 1);
+      const april1Real = currentMonth.value.days.find(d => !d.isPadding && d.date.getDate() === 1);
       expect(april1Real).toBeDefined();
-      listeners.hoverRange(april1Real!);
+      hoverRange(april1Real!);
 
       // April 1 in April's view should be hovered
       expect(april1Real!.state.hovered).toBeTruthy();
@@ -1549,7 +1550,7 @@ describe('use-monthly-calendar', () => {
       // Navigate back to March — padding day for April 1 should share hovered state
       const marchMonth = months.value.find(m => m.month === 2)!;
       const april1Padding = marchMonth.days.find(
-        d => d.otherMonth && d.date.getMonth() === 3 && d.date.getDate() === 1,
+        d => d.isPadding && d.date.getMonth() === 3 && d.date.getDate() === 1,
       );
       expect(april1Padding).toBeDefined();
       expect(april1Padding!.state.hovered).toBeTruthy();
@@ -1558,14 +1559,14 @@ describe('use-monthly-calendar', () => {
 
     it('cleared selection removes selected state from both padding and real entries', async () => {
       const { useMonthlyCalendar } = useCalendar(marchStart);
-      const { currentMonth, nextMonth, months, listeners, clearSelection } =
+      const { currentMonth, nextMonth, months, clearSelection, selectSingle } =
         useMonthlyCalendar({ fullWeeks: true, infinite: true });
 
       // Select April 1 via March's padding
       const april1Padding = currentMonth.value.days.find(
-        d => d.otherMonth && d.date.getMonth() === 3 && d.date.getDate() === 1,
+        d => d.isPadding && d.date.getMonth() === 3 && d.date.getDate() === 1,
       );
-      listeners.selectSingle(april1Padding!);
+      selectSingle(april1Padding!);
       expect(april1Padding!.state.selected).toBeTruthy();
 
       // Navigate to April so the real day is in cache
@@ -1573,7 +1574,7 @@ describe('use-monthly-calendar', () => {
       await nextTick();
 
       const april1Real = months.value.find(m => m.month === 3)!
-        .days.find(d => !d.otherMonth && d.date.getDate() === 1);
+        .days.find(d => !d.isPadding && d.date.getDate() === 1);
       expect(april1Real!.state.selected).toBeTruthy();
 
       // Clear selection — both the padding and the real entry must deselect
@@ -1588,7 +1589,7 @@ describe('use-monthly-calendar', () => {
   describe('count and step options (visibleMonths)', () => {
     it('visibleMonths returns exactly count consecutive months on initialisation', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths } = useMonthlyCalendar({ ...defaultMonthlyOptions, count: 2 });
+      const { visibleMonths } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2 });
 
       expect(visibleMonths.value).toHaveLength(2);
       expect(visibleMonths.value[0].month).toEqual(defaultOptions.minDate.getMonth());
@@ -1598,7 +1599,7 @@ describe('use-monthly-calendar', () => {
 
     it('visibleMonths slides by 1 when step defaults to 1', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, count: 2 });
+      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2 });
 
       const firstMonth = visibleMonths.value[0].month;
       nextMonth();
@@ -1610,7 +1611,7 @@ describe('use-monthly-calendar', () => {
 
     it('visibleMonths jumps by 2 when step is 2', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, count: 2, step: 2 });
+      const { visibleMonths, nextMonth } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2, monthsPerStep: 2 });
 
       const firstMonth = visibleMonths.value[0].month;
       nextMonth();
@@ -1624,7 +1625,7 @@ describe('use-monthly-calendar', () => {
       // 2 months visible: Mar + Apr 2022. maxDate is end of April.
       const maxDate = endOfMonth(addMonths(defaultOptions.minDate!, 1));
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextMonthEnabled, nextMonth, visibleMonths } = useMonthlyCalendar({ infinite: false, count: 2 });
+      const { nextMonthEnabled, nextMonth, visibleMonths } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
 
       // Currently showing Mar + Apr. Stepping forward keeps the start within maxDate,
       // and the window truncates to Apr alone.
@@ -1640,7 +1641,7 @@ describe('use-monthly-calendar', () => {
       // 2 months visible, 3 months total range: Mar, Apr, May.
       const maxDate = endOfMonth(addMonths(defaultOptions.minDate!, 2));
       const { useMonthlyCalendar } = useCalendar({ ...defaultOptions, maxDate });
-      const { nextMonthEnabled } = useMonthlyCalendar({ infinite: false, count: 2 });
+      const { nextMonthEnabled } = useMonthlyCalendar({ infinite: false, visibleMonths: 2 });
 
       // Currently showing Mar + Apr. Stepping forward shows Apr + May — both within range.
       expect(nextMonthEnabled.value).toBeTruthy();
@@ -1648,25 +1649,25 @@ describe('use-monthly-calendar', () => {
 
     it('selection works across visibleMonths (select in month 1, shows selected in month 2 range)', async () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);
-      const { visibleMonths, listeners } = useMonthlyCalendar({ ...defaultMonthlyOptions, count: 2 });
+      const { visibleMonths, selectRange } = useMonthlyCalendar({ ...defaultMonthlyOptions, visibleMonths: 2 });
 
       // Select a day in the first visible month and a day in the second as a range
-      const month1Days = visibleMonths.value[0].days.filter(d => !d.state.disabled && !d.otherMonth);
-      const month2Days = visibleMonths.value[1].days.filter(d => !d.state.disabled && !d.otherMonth);
+      const month1Days = visibleMonths.value[0].days.filter(d => !d.state.disabled && !d.isPadding);
+      const month2Days = visibleMonths.value[1].days.filter(d => !d.state.disabled && !d.isPadding);
 
-      listeners.selectRange(month1Days[0]);
-      listeners.selectRange(month2Days[4]);
+      selectRange(month1Days[0]);
+      selectRange(month2Days[4]);
 
       // Days between the two endpoints should have between state
-      const betweenInMonth2 = visibleMonths.value[1].days.filter(d => d.state.between);
+      const betweenInMonth2 = visibleMonths.value[1].days.filter(d => d.state.inRange);
       expect(betweenInMonth2.length).toBeGreaterThan(0);
     });
 
-    it('count: 1 (default) behaves identically to not passing count', () => {
+    it('visibleMonths: 1 (default) behaves identically to not passing count', () => {
       const { useMonthlyCalendar: withCount } = useCalendar(defaultOptions);
       const { useMonthlyCalendar: withoutCount } = useCalendar(defaultOptions);
 
-      const a = withCount({ ...defaultMonthlyOptions, count: 1 });
+      const a = withCount({ ...defaultMonthlyOptions, visibleMonths: 1 });
       const b = withoutCount(defaultMonthlyOptions);
 
       expect(a.visibleMonths.value).toHaveLength(1);

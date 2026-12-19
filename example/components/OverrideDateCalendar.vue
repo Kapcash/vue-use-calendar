@@ -31,9 +31,9 @@
           v-for="day of currentMonth.days"
           :key="day.id"
           :day="day"
-          @click="listeners.selectRange(day)"
-          @mouseover="listeners.hoverRange(day)"
-          @mouseleave="listeners.resetHover()"
+          @click="select(day)"
+          @mouseover="hoverRange(day)"
+          @mouseleave="resetHover()"
         />
       </div>
     </div>
@@ -71,7 +71,7 @@ const { useMonthlyCalendar, useWeekdays } = useCalendar<PriceMeta>({
   mode: 'range',
 });
 
-const { nextMonth, prevMonth, prevMonthEnabled, nextMonthEnabled, currentMonth, listeners } = useMonthlyCalendar({ infinite: false });
+const { nextMonth, prevMonth, prevMonthEnabled, nextMonthEnabled, currentMonth, select, hoverRange, resetHover } = useMonthlyCalendar({ infinite: false });
 
 const weekdays = useWeekdays();
 </script>

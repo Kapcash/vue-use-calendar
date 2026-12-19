@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from "vue";
-import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
-import { CalendarDay, CalendarDayState, DayAvailability, ModeHandlers, NormalizedCalendarOptions, SelectionHandlers, SelectionMode, SelectionRejection, StateProvider } from "../types";
+import { addDays, differenceInCalendarDays, parseISO } from "../utils/date-lib";
+import { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection, StateProvider } from "../types";
 import { dayAvailability, dayIdFromDate, isDateBlocked } from "../utils/date";
 import { normalizePositiveInt } from "../utils/validate";
 
@@ -23,13 +23,13 @@ export interface SelectionConstraints {
  * the same `id` share the **same** state reference via `getOrCreateState()`.
  *
  * Range computations use lexicographic ID comparison ("YYYY-MM-DD") over the
- * stateMap keys, so duplicate entries from otherMonth padding never distort ranges.
+ * stateMap keys, so duplicate entries from isPadding padding never distort ranges.
  *
  * State updates are targeted — only the IDs that actually change state are touched,
  * keeping hover and selection fast even for large calendars.
  *
- * `betweenIds` reacts to both `selectedIds` and `stateMap` (which is shallowReactive),
- * so days in newly navigated months are immediately flagged as `between: true` without
+ * `inRangeIds` reacts to both `selectedIds` and `stateMap` (which is shallowReactive),
+ * so days in newly navigated months are immediately flagged as `inRange: true` without
  * requiring a user interaction.
  */
 export function createSelectionState<T, M extends SelectionMode | undefined = undefined>(
@@ -82,7 +82,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
       state = shallowReactive<CalendarDayState>({
         selected: selectedIds.has(id),
         hovered: hoveredIds.has(id),
-        between: false,
+        inRange: false,
         disabled: availability.disabled,
         unavailable: availability.unavailable,
         disabledReason: availability.reason,
@@ -99,7 +99,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   /** Compute the set of day IDs strictly between the two selected endpoints.
    *  Reacts to both selectedIds and stateMap, so newly navigated months that
    *  fall within the range get flagged immediately without a user interaction. */
-  const betweenIds = computed<Set<string>>(() => {
+  const inRangeIds = computed<Set<string>>(() => {
     if (!decoratesRange || selectedIds.size !== 2) {
       return new Set();
     }
@@ -124,16 +124,16 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   let prevRangeStartId: string | null = null;
   let prevRangeEndId: string | null = null;
 
-  function syncBetweenState(next: Set<string>) {
+  function syncInRangeState(next: Set<string>) {
     for (const id of prevBetweenIds) {
       if (!next.has(id)) {
         const state = stateMap.get(id);
-        if (state) { state.between = false; }
+        if (state) { state.inRange = false; }
       }
     }
     for (const id of next) {
       const state = stateMap.get(id);
-      if (state) { state.between = true; }
+      if (state) { state.inRange = true; }
     }
     prevBetweenIds = new Set(next);
   }
@@ -169,23 +169,23 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   // composables never surface it — and used by the tests to pin the shape of S6-02: the sync
   // must be O(periods), not O(periods x days). A plain holder rather than a ref, so reading it
   // can never make a test's own effect depend on it.
-  const betweenSyncRuns = { value: 0 };
+  const inRangeSyncRuns = { value: 0 };
 
   let insertDepth = 0;
   let syncDeferred = false;
 
   function runSync() {
-    betweenSyncRuns.value++;
-    syncBetweenState(betweenIds.value);
+    inRangeSyncRuns.value++;
+    syncInRangeState(inRangeIds.value);
     syncRangeEndpoints();
   }
 
   watchEffect(() => {
-    // Read eagerly, so the effect keeps tracking `betweenIds` even while the sync is suspended.
-    const next = betweenIds.value;
+    // Read eagerly, so the effect keeps tracking `inRangeIds` even while the sync is suspended.
+    const next = inRangeIds.value;
     if (insertDepth > 0) { syncDeferred = true; return; }
-    betweenSyncRuns.value++;
-    syncBetweenState(next);
+    inRangeSyncRuns.value++;
+    syncInRangeState(next);
     syncRangeEndpoints();
   }, { flush: 'sync' });
 
@@ -508,7 +508,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     if (isDateBlocked(date, options.availabilityRules)) { return; }
     const id = dayIdFromDate(date);
     const state = stateMap.get(id);
-    const fakeDay: CalendarDay<T> = { id, state: state ?? { selected: false, hovered: false, between: false, disabled: false, unavailable: false, isRangeStart: false, isRangeEnd: false } } as CalendarDay<T>;
+    const fakeDay: CalendarDay<T> = { id, state: state ?? { selected: false, hovered: false, inRange: false, disabled: false, unavailable: false, isRangeStart: false, isRangeEnd: false } } as CalendarDay<T>;
     select(fakeDay);
   }
 
@@ -541,25 +541,14 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
 
   // ── Build handlers narrowed by mode ─────────────────────────────
 
-  const allHandlers: SelectionHandlers<T> = {
+  return {
+    selectedIds,
+    select,
     selectSingle,
     selectRange,
     selectMultiple,
     hoverRange,
     resetHover,
-  };
-
-  const listeners: ModeHandlers<T, M> = (
-    mode === 'single' ? { selectSingle } :
-    mode === 'range' ? { selectRange, hoverRange, resetHover } :
-    mode === 'multiple' ? { selectMultiple } :
-    allHandlers
-  ) as ModeHandlers<T, M>;
-
-  return {
-    selectedIds,
-    listeners,
-    select,
     dayHandlers,
     getOrCreateState,
     stateMap,
@@ -572,7 +561,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
     lastRejection,
     batchStateInserts,
     pruneStates,
-    betweenSyncRuns,
+    inRangeSyncRuns,
   };
 }
 

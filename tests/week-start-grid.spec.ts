@@ -18,8 +18,8 @@ describe('S7-02 — the month grid under every firstDayOfWeek', () => {
   for (const firstDayOfWeek of WEEK_STARTS) {
     describe(`firstDayOfWeek: ${firstDayOfWeek}`, () => {
       it('fullWeeks grid opens on the configured day and holds whole weeks', () => {
-        for (const startOn of MONTHS) {
-          const { currentMonth } = inScope(() => useCalendar({ startOn, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
+        for (const initialDate of MONTHS) {
+          const { currentMonth } = inScope(() => useCalendar({ initialDate, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
           const days = currentMonth.value.days;
 
           expect(days[0].dayOfWeek).toBe(firstDayOfWeek);
@@ -30,36 +30,36 @@ describe('S7-02 — the month grid under every firstDayOfWeek', () => {
       });
 
       it('fullWeeks grid contains every day of the month exactly once', () => {
-        for (const startOn of MONTHS) {
-          const { currentMonth } = inScope(() => useCalendar({ startOn, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
-          const own = currentMonth.value.days.filter(x => !x.otherMonth);
+        for (const initialDate of MONTHS) {
+          const { currentMonth } = inScope(() => useCalendar({ initialDate, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
+          const own = currentMonth.value.days.filter(x => !x.isPadding);
 
-          expect(own).toHaveLength(getDaysInMonth(startOn));
+          expect(own).toHaveLength(getDaysInMonth(initialDate));
           expect(new Set(own.map(x => x.id)).size).toBe(own.length);
           expect(own[0].date.getDate()).toBe(1);
         }
       });
 
       it('without fullWeeks the grid is exactly the month, with no padding', () => {
-        for (const startOn of MONTHS) {
-          const { currentMonth } = inScope(() => useCalendar({ startOn, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: false }));
+        for (const initialDate of MONTHS) {
+          const { currentMonth } = inScope(() => useCalendar({ initialDate, firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: false }));
           const days = currentMonth.value.days;
 
-          expect(days).toHaveLength(getDaysInMonth(startOn));
-          expect(days.every(x => !x.otherMonth)).toBe(true);
+          expect(days).toHaveLength(getDaysInMonth(initialDate));
+          expect(days.every(x => !x.isPadding)).toBe(true);
           expect(days[0].date.getDate()).toBe(1);
-          expect(days[days.length - 1].date.getDate()).toBe(getDaysInMonth(startOn));
+          expect(days[days.length - 1].date.getDate()).toBe(getDaysInMonth(initialDate));
         }
       });
 
       it('the weekly grid opens on the configured day', () => {
-        const { currentWeek } = inScope(() => useCalendar({ startOn: d(2026, 5, 15), firstDayOfWeek }).useWeeklyCalendar());
+        const { currentWeek } = inScope(() => useCalendar({ initialDate: d(2026, 5, 15), firstDayOfWeek }).useWeeklyCalendar());
         expect(currentWeek.value.days).toHaveLength(7);
         expect(currentWeek.value.days[0].dayOfWeek).toBe(firstDayOfWeek);
       });
 
       it('navigation preserves the week start', () => {
-        const { currentMonth, nextMonth } = inScope(() => useCalendar({ startOn: d(2026, 5, 1), firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
+        const { currentMonth, nextMonth } = inScope(() => useCalendar({ initialDate: d(2026, 5, 1), firstDayOfWeek }).useMonthlyCalendar({ fullWeeks: true }));
         for (let i = 0; i < 5; i++) {
           nextMonth();
           expect(currentMonth.value.days[0].dayOfWeek).toBe(firstDayOfWeek);

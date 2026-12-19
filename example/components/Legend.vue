@@ -18,7 +18,7 @@ import { createCalendarDay } from '../../lib/core/calendar-day';
 import type { NormalizedCalendarOptions } from '../../lib/types';
 
 const defaultOptions: NormalizedCalendarOptions = {
-  startOn: startOfDay(new Date()),
+  initialDate: startOfDay(new Date()),
   disabledIds: new Set(),
   firstDayOfWeek: 0,
   locale: undefined,
@@ -33,7 +33,7 @@ const todayCell = createCalendarDay(new Date(), defaultOptions);
 const otherMonthCell = createCalendarDay(
   startOfMonth(addMonths(referenceDay, 1)),
   defaultOptions,
-  { otherMonth: true },
+  { isPadding: true },
 );
 </script>
 

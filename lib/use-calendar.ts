@@ -4,7 +4,7 @@ import { monthlyCalendar } from "./composables/use-monthly-calendar";
 import { weeklyCalendar } from "./composables/use-weekly-calendar";
 import { useMonthsList } from './composables/use-months-list';
 import { useYearsList } from './composables/use-years-list';
-import { startOfDay } from 'date-fns';
+import { startOfDay } from "./utils/date-lib";
 import { computed, toValue } from 'vue';
 import { dayIdFromDate, toValidDate, weekendDaysOfLocale, DEFAULT_WEEKEND_DAYS } from './utils/date';
 
@@ -59,11 +59,11 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       const v = toValue(opts.today);
       return v ? startOfDay(toValidDate(v, 'today')) : startOfDay(new Date());
     },
-    get startOn(): Date {
+    get initialDate(): Date {
       const minDateVal = toValue(opts.minDate);
       const minDate = minDateVal ? startOfDay(toValidDate(minDateVal, 'minDate')) : undefined;
-      const startOnVal = toValue(opts.startOn);
-      return startOnVal ? startOfDay(toValidDate(startOnVal, 'startOn')) : (minDate || this.today);
+      const startOnVal = toValue(opts.initialDate);
+      return startOnVal ? startOfDay(toValidDate(startOnVal, 'initialDate')) : (minDate || this.today);
     },
     get minDate(): Date | undefined {
       const v = toValue(opts.minDate);

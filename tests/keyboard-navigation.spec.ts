@@ -8,7 +8,7 @@ beforeAll(() => { vi.setSystemTime(d(2026, 5, 15)); });
 function inScope<R>(fn: () => R): R { return effectScope().run(fn)!; }
 
 const monthly = (opts = {}, global = {}) =>
-  inScope(() => useCalendar({ startOn: d(2026, 5, 15), ...global }).useMonthlyCalendar(opts));
+  inScope(() => useCalendar({ initialDate: d(2026, 5, 15), ...global }).useMonthlyCalendar(opts));
 
 describe('S7-05 — keyboard focus on the monthly calendar', () => {
   it('starts with no focus and lands on the first enabled day', () => {
@@ -92,13 +92,13 @@ describe('S7-05 — keyboard focus on the monthly calendar', () => {
     cal.focusToday();
     cal.moveFocus('left');
     // 14 June is before minDate and therefore disabled, so focus must not rest on it.
-    const landed = cal.days.value.find(x => x.id === cal.focusedDayId.value);
+    const landed = cal.gridDays.value.find(x => x.id === cal.focusedDayId.value);
     expect(landed?.state.disabled ?? false).toBe(false);
   });
 });
 
 describe('S7-05 — keyboard focus on the weekly calendar', () => {
-  const weekly = (opts = {}) => inScope(() => useCalendar({ startOn: d(2026, 5, 15) }).useWeeklyCalendar(opts));
+  const weekly = (opts = {}) => inScope(() => useCalendar({ initialDate: d(2026, 5, 15) }).useWeeklyCalendar(opts));
 
   it('left and right move within the week', () => {
     const cal = weekly();
@@ -134,52 +134,52 @@ describe('S7-05 — keyboard focus on the weekly calendar', () => {
 describe('S7-05 — selection constraints combined with hover', () => {
   it('maxRange clamps the hover preview and the selection alike', () => {
     const cal = monthly({ mode: 'range', maxRange: 3 });
-    const day = (n: number) => cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+    const day = (n: number) => cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
-    cal.listeners.selectRange(day(10));
-    cal.listeners.hoverRange(day(20));
-    const hovered = cal.days.value.filter(x => x.state.hovered && !x.otherMonth).map(x => x.id);
+    cal.selectRange(day(10));
+    cal.hoverRange(day(20));
+    const hovered = cal.gridDays.value.filter(x => x.state.hovered && !x.isPadding).map(x => x.id);
     expect(hovered).toEqual(['2026-06-11', '2026-06-12']);
 
     // A second endpoint beyond maxRange is refused outright.
-    cal.listeners.selectRange(day(20));
+    cal.selectRange(day(20));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10']);
     // And the refused gesture leaves no hover paint behind.
-    expect(cal.days.value.filter(x => x.state.hovered)).toHaveLength(0);
+    expect(cal.gridDays.value.filter(x => x.state.hovered)).toHaveLength(0);
   });
 
   it('minRange refuses a range that is too short and keeps the anchor', () => {
     const cal = monthly({ mode: 'range', minRange: 5 });
-    const day = (n: number) => cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+    const day = (n: number) => cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
-    cal.listeners.selectRange(day(10));
-    cal.listeners.selectRange(day(12));
+    cal.selectRange(day(10));
+    cal.selectRange(day(12));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10']);
 
-    cal.listeners.selectRange(day(14));
+    cal.selectRange(day(14));
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10', '2026-06-14']);
   });
 
   it('maxSelections caps multiple mode and leaves earlier picks intact', () => {
     const cal = monthly({ mode: 'multiple', maxSelections: 2 });
-    const day = (n: number) => cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+    const day = (n: number) => cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
-    cal.listeners.selectMultiple(day(1));
-    cal.listeners.selectMultiple(day(2));
-    cal.listeners.selectMultiple(day(3));
+    cal.selectMultiple(day(1));
+    cal.selectMultiple(day(2));
+    cal.selectMultiple(day(3));
 
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-01', '2026-06-02']);
   });
 
   it('range decoration never appears in multiple mode', () => {
     const cal = monthly({ mode: 'multiple' });
-    const day = (n: number) => cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+    const day = (n: number) => cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
-    cal.listeners.selectMultiple(day(5));
-    cal.listeners.selectMultiple(day(10));
+    cal.selectMultiple(day(5));
+    cal.selectMultiple(day(10));
 
-    expect(cal.days.value.filter(x => x.state.between)).toHaveLength(0);
-    expect(cal.days.value.filter(x => x.state.isRangeStart)).toHaveLength(0);
-    expect(cal.days.value.filter(x => x.state.isRangeEnd)).toHaveLength(0);
+    expect(cal.gridDays.value.filter(x => x.state.inRange)).toHaveLength(0);
+    expect(cal.gridDays.value.filter(x => x.state.isRangeStart)).toHaveLength(0);
+    expect(cal.gridDays.value.filter(x => x.state.isRangeEnd)).toHaveLength(0);
   });
 });

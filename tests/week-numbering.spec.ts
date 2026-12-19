@@ -15,7 +15,7 @@ describe('S3-02 — week numbering follows the locale', () => {
   ];
 
   it.each(ISO_CASES)('an ISO locale numbers the week of %s the ISO way', (date) => {
-    const { useWeeklyCalendar } = useCalendar({ locale: fr, firstDayOfWeek: 1, startOn: date });
+    const { useWeeklyCalendar } = useCalendar({ locale: fr, firstDayOfWeek: 1, initialDate: date });
     const week = useWeeklyCalendar({ infinite: true }).currentWeek.value;
 
     expect(week.weekNumber).toBe(getISOWeek(date));
@@ -23,7 +23,7 @@ describe('S3-02 — week numbering follows the locale', () => {
   });
 
   it('enUS keeps US numbering', () => {
-    const { useWeeklyCalendar } = useCalendar({ locale: enUS, startOn: new Date(2026, 11, 28) });
+    const { useWeeklyCalendar } = useCalendar({ locale: enUS, initialDate: new Date(2026, 11, 28) });
     const week = useWeeklyCalendar({ infinite: true }).currentWeek.value;
 
     expect(week.weekNumber).toBe(1);
@@ -73,7 +73,7 @@ describe('S3-04 — generateWeek returns a week its own days map back to', () =>
   });
 
   it('navigating from a normalised week does not skip an id', () => {
-    const cal = useCalendar({ firstDayOfWeek: 1, startOn: new Date(2026, 11, 20) })
+    const cal = useCalendar({ firstDayOfWeek: 1, initialDate: new Date(2026, 11, 20) })
       .useWeeklyCalendar({ infinite: true });
 
     const seen: number[] = [];
@@ -101,7 +101,7 @@ describe('S3-05 — Week.year is the week-year', () => {
   });
 
   it('the composable accessor and the Week object agree', () => {
-    const cal = useCalendar({ firstDayOfWeek: 1, startOn: new Date(2026, 11, 28) })
+    const cal = useCalendar({ firstDayOfWeek: 1, initialDate: new Date(2026, 11, 28) })
       .useWeeklyCalendar({ infinite: true });
 
     expect(cal.currentWeek.value.year).toBe(cal.currentWeekAndYear.year);
@@ -109,7 +109,7 @@ describe('S3-05 — Week.year is the week-year', () => {
   });
 
   it('they agree for every week of a New Year crossing', () => {
-    const cal = useCalendar({ locale: fr, startOn: new Date(2026, 11, 1) })
+    const cal = useCalendar({ locale: fr, initialDate: new Date(2026, 11, 1) })
       .useWeeklyCalendar({ infinite: true });
 
     for (let i = 0; i < 10; i++) {

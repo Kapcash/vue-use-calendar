@@ -1,5 +1,5 @@
 import { computed, shallowReactive, ComputedRef } from "vue";
-import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "date-fns";
+import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "../utils/date-lib";
 import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from "../types";
 import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from "../utils/date";
 
@@ -8,18 +8,18 @@ import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from "..
  *
  * When a `stateProvider` is given, the state object is obtained from the
  * shared registry so that multiple CalendarDay instances with the same id
- * (e.g. a "real" day and its otherMonth padding copy) share the exact same
+ * (e.g. a "real" day and its isPadding padding copy) share the exact same
  * reactive state reference.
  */
 export function createCalendarDay<T>(
   date: Date,
   options: NormalizedCalendarOptions<T>,
-  overrides?: { otherMonth?: boolean; disabled?: boolean },
+  overrides?: { isPadding?: boolean; disabled?: boolean },
   stateProvider?: StateProvider,
 ): CalendarDay<T> {
   const d = startOfDay(date);
   const id = dayIdFromDate(d);
-  const otherMonth = overrides?.otherMonth ?? false;
+  const isPadding = overrides?.isPadding ?? false;
   const availability = availabilityOf(d, options, overrides?.disabled);
 
   const state: CalendarDayState = stateProvider
@@ -27,7 +27,7 @@ export function createCalendarDay<T>(
     : shallowReactive({
       selected: false,
       hovered: false,
-      between: false,
+      inRange: false,
       disabled: availability.disabled,
       unavailable: availability.unavailable,
       disabledReason: availability.reason,
@@ -41,7 +41,7 @@ export function createCalendarDay<T>(
     date: d,
     id,
     state,
-    otherMonth,
+    isPadding,
     get meta() { return meta.value; },
     get isToday() { return checkIsToday(d, options.today); },
     get isWeekend() { return checkIsWeekend(d, options.weekendDays); },
@@ -72,7 +72,7 @@ export function availabilityOf<T>(
  * could hold different metadata depending on which one was generated when.
  *
  * A computed fixes both. Keyed on the normalized options object — which is one per
- * `useCalendar()` — so a real day and its otherMonth padding copy, and the same date seen
+ * `useCalendar()` — so a real day and its isPadding padding copy, and the same date seen
  * through a monthly and a weekly view of one calendar, all resolve to the same computed and
  * therefore to equal meta. The WeakMap lets the whole registry go when the calendar does.
  */
@@ -102,7 +102,7 @@ export function generateConsecutiveDays<T>(
   from: Date,
   to: Date,
   options: NormalizedCalendarOptions<T>,
-  overrides?: { otherMonth?: boolean },
+  overrides?: { isPadding?: boolean },
   stateProvider?: StateProvider,
 ): CalendarDay<T>[] {
   const start = startOfDay(from);

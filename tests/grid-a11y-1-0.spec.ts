@@ -8,9 +8,9 @@ beforeAll(() => { vi.setSystemTime(d(2026, 5, 15)); });
 function inScope<R>(fn: () => R): R { return effectScope().run(fn)!; }
 
 const build = (opts = {}, global = {}) =>
-  inScope(() => useCalendar({ startOn: d(2026, 5, 1), ...global }).useMonthlyCalendar(opts));
+  inScope(() => useCalendar({ initialDate: d(2026, 5, 1), ...global }).useMonthlyCalendar(opts));
 const dayOf = (cal: ReturnType<typeof build>, n: number) =>
-  cal.days.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
+  cal.gridDays.value.find(x => x.id === `2026-06-${String(n).padStart(2, '0')}`)!;
 
 describe('S9-09 — week rows', () => {
   it('splits the grid into rows of seven, each with its week number', () => {
@@ -26,7 +26,7 @@ describe('S9-09 — week rows', () => {
   it('week numbers follow the configured numbering scheme', () => {
     // January 2027 opens on a Friday, so the two schemes genuinely disagree about the
     // first row: ISO calls it week 53 of 2026, the US scheme calls it week 1 of 2027.
-    const jan = (global = {}) => inScope(() => useCalendar({ startOn: d(2027, 0, 1), ...global })
+    const jan = (global = {}) => inScope(() => useCalendar({ initialDate: d(2027, 0, 1), ...global })
       .useMonthlyCalendar()).currentMonth.value.weeks.map(w => w.weekNumber);
 
     expect(jan()[0]).toBe(1);
@@ -35,15 +35,15 @@ describe('S9-09 — week rows', () => {
 
   it('fixedWeeks always produces six rows', () => {
     for (const month of [d(2026, 1, 1), d(2026, 4, 1), d(2026, 7, 1), d(2027, 0, 1)]) {
-      const cal = inScope(() => useCalendar({ startOn: month }).useMonthlyCalendar({ fixedWeeks: true }));
+      const cal = inScope(() => useCalendar({ initialDate: month }).useMonthlyCalendar({ fixedWeeks: true }));
       expect(cal.currentMonth.value.weeks).toHaveLength(6);
       expect(cal.currentMonth.value.days).toHaveLength(42);
     }
   });
 
   it('without fixedWeeks the row count varies, as before', () => {
-    const feb = inScope(() => useCalendar({ startOn: d(2026, 1, 1) }).useMonthlyCalendar());
-    const aug = inScope(() => useCalendar({ startOn: d(2026, 7, 1) }).useMonthlyCalendar());
+    const feb = inScope(() => useCalendar({ initialDate: d(2026, 1, 1) }).useMonthlyCalendar());
+    const aug = inScope(() => useCalendar({ initialDate: d(2026, 7, 1) }).useMonthlyCalendar());
     expect(feb.currentMonth.value.weeks.length).not.toBe(aug.currentMonth.value.weeks.length);
   });
 
@@ -56,7 +56,7 @@ describe('S9-09 — week rows', () => {
 
 describe('S9-08 — Week.startMonth is honest', () => {
   it('names the month the week starts in', () => {
-    const weekly = inScope(() => useCalendar({ startOn: d(2026, 5, 30) }).useWeeklyCalendar());
+    const weekly = inScope(() => useCalendar({ initialDate: d(2026, 5, 30) }).useWeeklyCalendar());
     const week = weekly.currentWeek.value;
     expect(week.startMonth).toBe(week.days[0].date.getMonth());
   });
@@ -65,7 +65,7 @@ describe('S9-08 — Week.startMonth is honest', () => {
 describe('S9-08 — period-neutral navigation', () => {
   it('monthly and weekly expose the same next/prev surface', () => {
     const monthly = build();
-    const weekly = inScope(() => useCalendar({ startOn: d(2026, 5, 1) }).useWeeklyCalendar());
+    const weekly = inScope(() => useCalendar({ initialDate: d(2026, 5, 1) }).useWeeklyCalendar());
 
     for (const cal of [monthly, weekly]) {
       expect(typeof cal.next).toBe('function');
@@ -103,7 +103,7 @@ describe('S9-06 — goToDate and goToToday', () => {
   });
 
   it('works on the weekly composable too', () => {
-    const weekly = inScope(() => useCalendar({ startOn: d(2026, 0, 1) }).useWeeklyCalendar());
+    const weekly = inScope(() => useCalendar({ initialDate: d(2026, 0, 1) }).useWeeklyCalendar());
     weekly.goToDate(d(2026, 6, 15));
     expect(weekly.currentWeek.value.days.some(x => x.id === '2026-07-15')).toBe(true);
   });
@@ -117,7 +117,7 @@ describe('X-01 — focusToday honours the injected clock and moves the viewport'
   });
 
   it('brings today into view rather than leaving focus off-screen', () => {
-    const cal = inScope(() => useCalendar({ startOn: d(2020, 0, 1), today: d(2026, 5, 20) }).useMonthlyCalendar());
+    const cal = inScope(() => useCalendar({ initialDate: d(2020, 0, 1), today: d(2026, 5, 20) }).useMonthlyCalendar());
     expect(cal.currentMonthAndYear).toMatchObject({ month: 0, year: 2020 });
     cal.focusToday();
     expect(cal.currentMonthAndYear).toMatchObject({ month: 5, year: 2026 });
@@ -221,8 +221,8 @@ describe('S9-04 — the APG keyboard model', () => {
 describe('S9-03 — day attributes', () => {
   it('emits data attributes for every state', () => {
     const cal = build({ mode: 'range' }, { unavailable: [d(2026, 5, 20)] });
-    cal.listeners.selectRange(dayOf(cal, 10));
-    cal.listeners.selectRange(dayOf(cal, 14));
+    cal.selectRange(dayOf(cal, 10));
+    cal.selectRange(dayOf(cal, 14));
 
     const start = cal.dayAttrs(dayOf(cal, 10));
     expect(start['data-selected']).toBe(true);
@@ -244,7 +244,7 @@ describe('S9-03 — day attributes', () => {
 
   it('marks padding days as outside the view', () => {
     const cal = build();
-    const padding = cal.days.value.find(x => x.otherMonth)!;
+    const padding = cal.gridDays.value.find(x => x.isPadding)!;
     expect(cal.dayAttrs(padding)['data-outside-view']).toBe(true);
   });
 
@@ -262,9 +262,9 @@ describe('S9-03 — day attributes', () => {
   it('gridLabel names the visible period under the locale', () => {
     expect(build().gridLabel.value).toBe('June 2026');
     expect(build({}, { locale: fr }).gridLabel.value).toBe('juin 2026');
-    expect(build({ count: 3 }).gridLabel.value).toBe('June 2026 – August 2026');
+    expect(build({ visibleMonths: 3 }).gridLabel.value).toBe('June 2026 – August 2026');
 
-    const weekly = inScope(() => useCalendar({ startOn: d(2026, 5, 15) }).useWeeklyCalendar());
+    const weekly = inScope(() => useCalendar({ initialDate: d(2026, 5, 15) }).useWeeklyCalendar());
     expect(weekly.gridLabel.value).toBe('14 Jun – 20 Jun 2026');
   });
 });

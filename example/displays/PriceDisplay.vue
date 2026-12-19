@@ -52,9 +52,9 @@
         :key="day.id"
         :day="day"
         :style="i === 0 && gridOffset() ? { gridColumnStart: gridOffset() + 1 } : undefined"
-        @click="listeners.selectRange(day)"
-        @mouseover="listeners.hoverRange(day)"
-        @mouseleave="listeners.resetHover()"
+        @click="select(day)"
+        @mouseover="hoverRange(day)"
+        @mouseleave="resetHover()"
       />
     </div>
 
@@ -111,7 +111,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
 } = useMonthlyCalendar({ infinite: props.infinite, fullWeeks: props.fullWeeks });
 

@@ -32,13 +32,13 @@ export function buildDayAttributes<T>(
     'data-disabled': state.disabled || undefined,
     'data-unavailable': state.unavailable || undefined,
     'data-disabled-reason': state.disabledReason,
-    'data-in-range': state.between || undefined,
+    'data-in-range': state.inRange || undefined,
     'data-range-start': state.isRangeStart || undefined,
     'data-range-end': state.isRangeEnd || undefined,
     'data-hovered': state.hovered || undefined,
     'data-today': day.isToday || undefined,
     'data-weekend': day.isWeekend || undefined,
-    'data-outside-view': day.otherMonth || undefined,
+    'data-outside-view': day.isPadding || undefined,
     'data-focused': day.id === focusedDayId || undefined,
     'aria-selected': state.selected,
     'aria-disabled': state.unavailable || state.disabled || undefined,
@@ -58,7 +58,7 @@ export function resolveTabbableDay<T>(
   focusedDayId: CalendarDayId | null,
 ): CalendarDayId | null {
   if (focusedDayId && days.some(d => d.id === focusedDayId)) { return focusedDayId; }
-  const candidates = days.filter(d => !d.otherMonth);
+  const candidates = days.filter(d => !d.isPadding);
   const pool = candidates.length > 0 ? candidates : days;
   return (
     pool.find(d => d.isToday && !d.state.disabled)?.id

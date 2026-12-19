@@ -22,18 +22,18 @@ afterEach(() => {
 
 describe('S4-08 — sub-composables of one useCalendar() hold independent selections', () => {
   it('a monthly and a weekly view do not share a selection', () => {
-    const { useMonthlyCalendar, useWeeklyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+    const { useMonthlyCalendar, useWeeklyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
     const m = useMonthlyCalendar({ mode: 'single' });
     const w = useWeeklyCalendar({ mode: 'single' });
 
-    m.listeners.selectSingle(m.days.value.find(d => d.id === '2026-05-14')!);
+    m.selectSingle(m.gridDays.value.find(d => d.id === '2026-05-14')!);
 
     expect(m.selectedDates.value.map(d => d.id)).toEqual(['2026-05-14']);
     expect(w.selectedDates.value.map(d => d.id)).toEqual([]);
   });
 
   it('two monthly views from the same factory do not share a selection', () => {
-    const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 4, 1) });
+    const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 4, 1) });
     const a = useMonthlyCalendar({ mode: 'single' });
     const b = useMonthlyCalendar({ mode: 'single' });
 

@@ -10,7 +10,7 @@ describe('S2-01 — the `disabled` option, including predicates', () => {
   });
 
   function daysOfJune (disabled: Parameters<typeof useCalendar>[0] extends undefined ? never : NonNullable<Parameters<typeof useCalendar>[0]>['disabled']) {
-    const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2026, 5, 1), disabled });
+    const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2026, 5, 1), disabled });
     return useMonthlyCalendar({ infinite: true, fullWeeks: false }).currentMonth.value.days;
   }
 

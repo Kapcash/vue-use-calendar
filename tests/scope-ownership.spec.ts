@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { useCalendar } from '../lib';
-import type { SelectionHandlers } from '../lib/types';
 
 /** S5-07 — the composables create effects that only an ambient scope can stop. Constructed
  *  without one — module scope, a plain store singleton, an async callback — they run forever,
@@ -20,7 +19,7 @@ describe('S5-07 — no scope cleanup anywhere', () => {
   it('warns when the monthly composable is built with no active scope', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    useCalendar({ startOn: new Date(2026, 4, 1) }).useMonthlyCalendar();
+    useCalendar({ initialDate: new Date(2026, 4, 1) }).useMonthlyCalendar();
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('useMonthlyCalendar');
@@ -30,7 +29,7 @@ describe('S5-07 — no scope cleanup anywhere', () => {
   it('warns for the weekly composable too', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    useCalendar({ startOn: new Date(2026, 4, 1) }).useWeeklyCalendar();
+    useCalendar({ initialDate: new Date(2026, 4, 1) }).useWeeklyCalendar();
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('useWeeklyCalendar');
@@ -40,7 +39,7 @@ describe('S5-07 — no scope cleanup anywhere', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const scope = effectScope();
 
-    scope.run(() => { useCalendar({ startOn: new Date(2026, 4, 1) }).useMonthlyCalendar(); });
+    scope.run(() => { useCalendar({ initialDate: new Date(2026, 4, 1) }).useMonthlyCalendar(); });
 
     expect(warn).not.toHaveBeenCalled();
     scope.stop();
@@ -53,7 +52,7 @@ describe('S5-07 — no scope cleanup anywhere', () => {
     const disabled = (date: Date) => { calls++; return date.getDate() > cutoff.value; };
 
     const scope = effectScope();
-    scope.run(() => { useCalendar({ startOn: new Date(2026, 4, 1), disabled }).useMonthlyCalendar(); });
+    scope.run(() => { useCalendar({ initialDate: new Date(2026, 4, 1), disabled }).useMonthlyCalendar(); });
 
     cutoff.value = 11;
     await nextTick();
@@ -75,12 +74,12 @@ describe('S5-07 — no scope cleanup anywhere', () => {
     let cal!: ReturnType<ReturnType<typeof useCalendar>['useMonthlyCalendar']>;
 
     scope.run(() => {
-      cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+      cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
         .useMonthlyCalendar({ mode: 'single', modelValue: model });
     });
 
     scope.stop();
-    (cal.listeners as SelectionHandlers<unknown>).selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.select(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(model.value).toEqual([]);

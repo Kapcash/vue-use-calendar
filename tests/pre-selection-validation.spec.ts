@@ -17,7 +17,7 @@ describe('S4-06 — preSelection bypasses disabled and the mode cardinality', ()
   it('drops a pre-selected date that is disabled', () => {
     const cal = useCalendar({ disabled: [new Date(2026, 5, 14)], preSelection: new Date(2026, 5, 14) })
       .useMonthlyCalendar();
-    const day = (id: string) => cal.days.value.find(d => d.id === id)!;
+    const day = (id: string) => cal.gridDays.value.find(d => d.id === id)!;
 
     expect(day('2026-06-14').state.disabled).toBe(true);
     expect(day('2026-06-14').state.selected).toBe(false);
@@ -53,10 +53,10 @@ describe('S4-06 — preSelection bypasses disabled and the mode cardinality', ()
   it('range mode keeps the first two, and they read as a real range', () => {
     const cal = useCalendar({ preSelection: [new Date(2026, 5, 5), new Date(2026, 5, 10), new Date(2026, 5, 15)] })
       .useMonthlyCalendar({ mode: 'range' });
-    const day = (id: string) => cal.days.value.find(d => d.id === id)!;
+    const day = (id: string) => cal.gridDays.value.find(d => d.id === id)!;
 
     expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-06-05', '2026-06-10']);
-    expect(day('2026-06-07').state.between).toBe(true);
+    expect(day('2026-06-07').state.inRange).toBe(true);
     expect(day('2026-06-05').state.isRangeStart).toBe(true);
     expect(day('2026-06-10').state.isRangeEnd).toBe(true);
   });

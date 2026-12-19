@@ -19,7 +19,7 @@ const fiveDays = [10, 11, 12, 13, 14].map(n => new Date(2026, 4, n));
 describe('S5-09 — a multi-date modelValue collapses to one date', () => {
   it('keeps all five dates with no mode configured', async () => {
     const model = ref<Date[]>([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) }).useMonthlyCalendar({ modelValue: model });
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) }).useMonthlyCalendar({ modelValue: model });
 
     model.value = fiveDays;
     await nextTick();
@@ -32,7 +32,7 @@ describe('S5-09 — a multi-date modelValue collapses to one date', () => {
 
   it('keeps all five dates in multiple mode', async () => {
     const model = ref<Date[]>([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'multiple', modelValue: model });
 
     model.value = fiveDays;
@@ -44,7 +44,7 @@ describe('S5-09 — a multi-date modelValue collapses to one date', () => {
   it('applies the value in one commit, so onSelect never sees the empty intermediate', async () => {
     const model = ref<Date[]>([new Date(2026, 4, 1)]);
     const seen: number[] = [];
-    useCalendar({ startOn: new Date(2026, 4, 1) })
+    useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'multiple', modelValue: model, onSelect: d => seen.push(d.length) });
 
     await nextTick();
@@ -58,7 +58,7 @@ describe('S5-09 — a multi-date modelValue collapses to one date', () => {
 
   it('drops disabled dates from an incoming value rather than accepting them', async () => {
     const model = ref<Date[]>([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), disabled: [new Date(2026, 4, 12)] })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), disabled: [new Date(2026, 4, 12)] })
       .useMonthlyCalendar({ mode: 'multiple', modelValue: model });
 
     model.value = fiveDays;
@@ -72,7 +72,7 @@ describe('S5-09 — a multi-date modelValue collapses to one date', () => {
 
   it('truncates an incoming value to maxSelections and converges the ref', async () => {
     const model = ref<Date[]>([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'multiple', maxSelections: 2, modelValue: model });
 
     model.value = fiveDays;
@@ -84,7 +84,7 @@ describe('S5-09 — a multi-date modelValue collapses to one date', () => {
 
   it('the weekly calendar applies a multi-date value the same way', async () => {
     const model = ref<Date[]>([]);
-    const cal = useCalendar({ startOn: new Date(2026, 4, 4) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 4) })
       .useWeeklyCalendar({ mode: 'multiple', modelValue: model });
 
     model.value = [new Date(2026, 4, 5), new Date(2026, 4, 6), new Date(2026, 4, 7)];

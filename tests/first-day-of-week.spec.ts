@@ -3,6 +3,8 @@ import { ar, de, enUS, fr } from 'date-fns/locale';
 import { useCalendar } from '../lib';
 import { normalizeGlobalParameters } from '../lib/use-calendar';
 
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
 describe('S3-03 — firstDayOfWeek falls back to the locale', () => {
   it('a French locale starts the week on Monday', () => {
     expect(normalizeGlobalParameters({ locale: fr }).firstDayOfWeek).toBe(1);
@@ -29,8 +31,8 @@ describe('S3-03 — firstDayOfWeek falls back to the locale', () => {
   });
 
   it('the French month grid starts on lundi', () => {
-    const { useMonthlyCalendar } = useCalendar({ locale: fr, startOn: new Date(2026, 4, 1) });
-    const days = useMonthlyCalendar({ infinite: true, fullWeeks: true }).days.value;
+    const { useMonthlyCalendar } = useCalendar({ locale: fr, initialDate: new Date(2026, 4, 1) });
+    const days = useMonthlyCalendar({ infinite: true, fullWeeks: true }).gridDays.value;
 
     expect(days[0].dayOfWeek).toBe(1);
     expect(days[0].id).toBe('2026-04-27');
@@ -40,11 +42,11 @@ describe('S3-03 — firstDayOfWeek falls back to the locale', () => {
   it('French weekday names start on lundi', () => {
     const { useWeekdays } = useCalendar({ locale: fr });
 
-    expect(useWeekdays('iii').value).toEqual(['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']);
+    expect(labels(useWeekdays('iii'))).toEqual(['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']);
   });
 
   it('a German locale gets ISO week numbering once its week start is applied', () => {
-    const { useWeeklyCalendar } = useCalendar({ locale: de, startOn: new Date(2026, 11, 28) });
+    const { useWeeklyCalendar } = useCalendar({ locale: de, initialDate: new Date(2026, 11, 28) });
 
     expect(useWeeklyCalendar({ infinite: true }).currentWeek.value.weekNumber).toBe(53);
   });

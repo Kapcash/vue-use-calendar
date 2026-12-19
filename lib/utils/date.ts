@@ -1,4 +1,4 @@
-import { format, isToday as dateFnsIsToday, isSameDay } from "date-fns";
+import { format, isToday as dateFnsIsToday, isSameDay } from "./date-lib";
 import { DateInput, DisabledPredicate } from "../types";
 
 /** A bare calendar date with no time and no zone: "YYYY-MM-DD". */

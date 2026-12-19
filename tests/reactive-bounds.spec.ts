@@ -17,7 +17,7 @@ afterEach(() => {
 describe('S5-03 — reactive options are read once for bounds', () => {
   it('widening maxDate lets navigation continue', async () => {
     const maxDate = ref(new Date(2026, 5, 30));
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
 
     cal.nextMonth();
     expect(cal.currentMonthAndYear.month).toBe(5);
@@ -34,7 +34,7 @@ describe('S5-03 — reactive options are read once for bounds', () => {
 
   it('shrinking maxDate restricts navigation', async () => {
     const maxDate = ref(new Date(2027, 11, 31));
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), maxDate }).useMonthlyCalendar();
 
     maxDate.value = new Date(2026, 5, 30);
     await nextTick();
@@ -48,7 +48,7 @@ describe('S5-03 — reactive options are read once for bounds', () => {
 
   it('minDate tracks its ref too', async () => {
     const minDate = ref(new Date(2026, 0, 1));
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), minDate }).useMonthlyCalendar();
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), minDate }).useMonthlyCalendar();
 
     expect(cal.prevMonthEnabled.value).toBe(true);
 
@@ -58,14 +58,14 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     expect(cal.prevMonthEnabled.value).toBe(false);
   });
 
-  it('a startOn change moves the calendar to the new anchor', async () => {
-    const startOn = ref(new Date(2026, 4, 1));
-    const cal = useCalendar({ startOn }).useMonthlyCalendar();
+  it('a initialDate change moves the calendar to the new anchor', async () => {
+    const initialDate = ref(new Date(2026, 4, 1));
+    const cal = useCalendar({ initialDate }).useMonthlyCalendar();
 
     cal.nextMonth();
     expect(cal.currentMonthAndYear.month).toBe(5);
 
-    startOn.value = new Date(2027, 2, 1);
+    initialDate.value = new Date(2027, 2, 1);
     await nextTick();
 
     expect(cal.currentMonthAndYear.year).toBe(2027);
@@ -74,7 +74,7 @@ describe('S5-03 — reactive options are read once for bounds', () => {
 
   it('the weekly calendar tracks its bounds too', async () => {
     const maxDate = ref(new Date(2026, 4, 16));
-    const cal = useCalendar({ startOn: new Date(2026, 4, 4), maxDate }).useWeeklyCalendar();
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 4), maxDate }).useWeeklyCalendar();
 
     cal.nextWeek(); cal.nextWeek();
     expect(cal.nextWeekEnabled.value).toBe(false);
@@ -87,12 +87,12 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThan(20);
   });
 
-  it('a startOn change moves the weekly calendar too', async () => {
-    const startOn = ref(new Date(2026, 4, 4));
-    const cal = useCalendar({ startOn }).useWeeklyCalendar();
+  it('a initialDate change moves the weekly calendar too', async () => {
+    const initialDate = ref(new Date(2026, 4, 4));
+    const cal = useCalendar({ initialDate }).useWeeklyCalendar();
     const firstWeek = cal.currentWeekAndYear.weekNumber;
 
-    startOn.value = new Date(2026, 7, 3);
+    initialDate.value = new Date(2026, 7, 3);
     await nextTick();
 
     expect(cal.currentWeekAndYear.weekNumber).toBeGreaterThan(firstWeek + 8);
@@ -100,10 +100,10 @@ describe('S5-03 — reactive options are read once for bounds', () => {
 
   it('a selection survives a bounds change', async () => {
     const maxDate = ref(new Date(2026, 11, 31));
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), maxDate })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), maxDate })
       .useMonthlyCalendar({ mode: 'single' });
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     maxDate.value = new Date(2027, 11, 31);
     await nextTick();
 

@@ -1,12 +1,12 @@
 import { computed, getCurrentScope, isReadonly, reactive, watch, watchEffect, Ref } from "vue";
-import { CalendarDay, Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId, SelectionMode } from "../types";
+import { CalendarDay, Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId, SelectionMode, SelectionPreset } from "../types";
 import { monthIdFromDate, monthIdFromYearMonth, monthFromMonthId, yearFromMonthId, generateMonth } from "../utils/month";
 import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
 import { createCalendarDay } from "../core/calendar-day";
 import { buildDayAttributes, resolveTabbableDay } from "../core/day-attrs";
-import { addMonths, format } from "date-fns";
+import { addMonths, format } from "../utils/date-lib";
 import { warnDev } from "../utils/validate";
 import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from "../utils/date";
 
@@ -15,7 +15,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
   >(opts: MonthlyOptions<M, T, MV> = {}): MonthlyCalendarComposable<T, M> {
-    const { fullWeeks = true, fixedWeeks = false, mode, count = 1, step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject, onSelect, modelValue } = opts;
+    const { fullWeeks = true, fixedWeeks = false, mode, visibleMonths: count = 1, monthsPerStep: step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, presets = [], onReject, onSelect, modelValue } = opts;
 
     // Every effect below is owned by the ambient scope, which is what stops them. With no
     // scope — module scope, a plain store singleton, an async callback — nothing can, and the
@@ -28,9 +28,9 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     }
 
     // Every one of these is a getter over the normalized options rather than a value captured
-    // at construction, so a calendar built on a reactive `startOn`/`minDate`/`maxDate` tracks
+    // at construction, so a calendar built on a reactive `initialDate`/`minDate`/`maxDate` tracks
     // it instead of leaving navigation stuck at the original bound.
-    const startMonthId = (): MonthId => monthIdFromDate(globalOptions.startOn) as MonthId;
+    const startMonthId = (): MonthId => monthIdFromDate(globalOptions.initialDate) as MonthId;
 
     // Navigation bounds come from minDate/maxDate only. An absent bound means
     // unbounded in that direction, so a calendar built with no options navigates freely.
@@ -49,7 +49,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     const cacheSize = () => Math.max(13, count + 10);
 
     // Create selection state — getOrCreateState is needed by generateMonth
-    const { selectedIds, listeners, select, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
+    const { selectedIds, select, selectSingle, selectRange, selectMultiple, hoverRange, resetHover, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode,
       { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
@@ -113,11 +113,11 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       }
     }
 
-    // A startOn change is a "show me this period" instruction, so the calendar navigates
+    // A initialDate change is a "show me this period" instruction, so the calendar navigates
     // there — the same thing currentMonthAndYear does.
-    // Keyed on the date, not on the derived id: an id can change meaning without `startOn`
+    // Keyed on the date, not on the derived id: an id can change meaning without `initialDate`
     // moving, and re-anchoring then would yank a user who has navigated away back to the start.
-    watch(() => globalOptions.startOn.getTime(), () => { nav.jumpTo(startMonthId()); });
+    watch(() => globalOptions.initialDate.getTime(), () => { nav.jumpTo(startMonthId()); });
 
     // Every cached month was laid out under the old week start, so keeping them beside
     // newly generated ones renders two different grids in one list. Month ids themselves do
@@ -133,7 +133,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     }
 
     // Keep the month owning every selected day cached, so a selection made on an
-    // otherMonth padding day — or on a month that was never navigated to — still
+    // isPadding padding day — or on a month that was never navigated to — still
     // reaches `selectedDates`.
     watch(() => Array.from(selectedIds), (dayIds) => {
       for (const dayId of dayIds) {
@@ -148,9 +148,9 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       return nav.allPeriods.value.flatMap(m => m.days);
     });
 
-    // Pure days = days without otherMonth padding
+    // Pure days = days without isPadding padding
     const pureDays = computed(() => {
-      return days.value.filter(d => !d.otherMonth);
+      return days.value.filter(d => !d.isPadding);
     });
 
     // Keep disabled states in sync for already-cached days when reactive options change.
@@ -292,7 +292,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       selectDate: toggleDate,
       goToDate,
       shiftPeriod: (date, delta) => addMonths(date, delta),
-      getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(m => m.days.filter(d => !d.otherMonth).map(d => d.id)),
+      getVisibleDayIds: () => nav.visiblePeriods.value.flatMap(m => m.days.filter(d => !d.isPadding).map(d => d.id)),
       today: () => globalOptions.today,
       firstDayOfWeek: () => globalOptions.firstDayOfWeek,
       direction: () => globalOptions.direction,
@@ -319,13 +319,24 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       return visible.length === 1 ? first : `${first} – ${label(visible[visible.length - 1])}`;
     });
 
+    /** Apply a named shortcut. Routed through `setSelection`, so the same validation a
+     *  click gets applies: a preset cannot smuggle in a disabled or unavailable date. */
+    function applyPreset(preset: SelectionPreset | string) {
+      const resolved = typeof preset === 'string' ? presets.find(p => p.label === preset) : preset;
+      if (!resolved) { return; }
+      setSelection(typeof resolved.value === 'function' ? resolved.value() : resolved.value);
+    }
+
     return {
       currentMonth: nav.currentPeriod,
       currentMonthAndYear,
       months,
       visibleMonths: nav.visiblePeriods,
-      days,
-      pureDays,
+      // `days` is the month's own days; `gridDays` adds the padding needed to fill the
+      // week rows. The old names were the other way round, so the obvious one was the
+      // one almost nobody wanted.
+      days: pureDays,
+      gridDays: days,
       selectedDates,
       nextMonth,
       prevMonth,
@@ -340,8 +351,15 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       goToToday,
       firstDayOfWeek: computed(() => globalOptions.firstDayOfWeek),
       dayAttrs,
+      mode: mode as M,
       gridLabel,
-      listeners,
+      presets,
+      applyPreset,
+      selectSingle,
+      selectRange,
+      selectMultiple,
+      hoverRange,
+      resetHover,
       select,
       dayHandlers,
       lastRejection,

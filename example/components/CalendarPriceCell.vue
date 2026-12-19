@@ -3,10 +3,10 @@
     <button
       class="cell"
       :class="{
-        'cell--other-month': day.otherMonth,
+        'cell--other-month': day.isPadding,
         'cell--selected': day.state.selected,
         'cell--hovered': day.state.hovered,
-        'cell--between': day.state.between,
+        'cell--between': day.state.inRange,
         'cell--today': day.isToday,
         'cell--has-price': day.meta?.price,
       }"
@@ -98,12 +98,12 @@ p {
   border-color: #a78bfa;
 }
 
-.cell--between:not(:disabled) {
+.cell--inRange:not(:disabled) {
   background: #ede9fe;
   border-radius: 0;
 }
 
-.cell--between:not(:disabled):hover {
+.cell--inRange:not(:disabled):hover {
   background: #ddd6fe;
 }
 

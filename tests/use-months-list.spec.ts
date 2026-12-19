@@ -4,6 +4,8 @@ import { ref } from 'vue';
 import { MonthInputFormat } from '../lib/types';
 import { useCalendar } from '../lib';
 
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
 describe('useMonthsList', () => {
   const locale = enUS;
 
@@ -15,7 +17,7 @@ describe('useMonthsList', () => {
     const { useMonthsList } = useCalendar({ locale });
     const monthsList = useMonthsList();
 
-    expect(monthsList.value).toEqual(
+    expect(labels(monthsList)).toEqual(
       ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     );
   });
@@ -24,7 +26,7 @@ describe('useMonthsList', () => {
     const { useMonthsList } = useCalendar({ locale });
     const monthsList = useMonthsList({ format: 'MMM'});
 
-    expect(monthsList.value).toEqual(
+    expect(labels(monthsList)).toEqual(
       ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     );
   });
@@ -33,7 +35,7 @@ describe('useMonthsList', () => {
     const { useMonthsList } = useCalendar({ locale });
     const monthsList = useMonthsList({ format: 'MM' });
 
-    expect(monthsList.value).toEqual(
+    expect(labels(monthsList)).toEqual(
       ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
     );
   });
@@ -42,7 +44,7 @@ describe('useMonthsList', () => {
     const { useMonthsList } = useCalendar({ locale });
     const monthsList = useMonthsList({ format: 'M' });
 
-    expect(monthsList.value).toEqual(
+    expect(labels(monthsList)).toEqual(
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
     );
   });
@@ -51,17 +53,17 @@ describe('useMonthsList', () => {
     const { useMonthsList } = useCalendar({ locale: fr });
     const monthsList = useMonthsList();
 
-    expect(monthsList.value).toHaveLength(12);
-    expect(monthsList.value[0]).toEqual('janvier');
-    expect(monthsList.value[11]).toEqual('décembre');
+    expect(labels(monthsList)).toHaveLength(12);
+    expect(labels(monthsList)[0]).toEqual('janvier');
+    expect(labels(monthsList)[11]).toEqual('décembre');
   });
 
   it('should generate abbreviated French month names', () => {
     const { useMonthsList } = useCalendar({ locale: fr });
     const monthsList = useMonthsList({ format: 'MMM' });
 
-    expect(monthsList.value).toHaveLength(12);
-    expect(monthsList.value[0]).toEqual('janv.');
+    expect(labels(monthsList)).toHaveLength(12);
+    expect(labels(monthsList)[0]).toEqual('janv.');
   });
 
   describe('reactivity', () => {
@@ -70,18 +72,18 @@ describe('useMonthsList', () => {
       const format = ref<MonthInputFormat>('MMMM');
       const monthsList = useMonthsList({ format });
 
-      expect(monthsList.value[0]).toEqual('January');
+      expect(labels(monthsList)[0]).toEqual('January');
 
       format.value = 'MMM';
-      expect(monthsList.value[0]).toEqual('Jan');
+      expect(labels(monthsList)[0]).toEqual('Jan');
     });
 
     it('should work with a getter as format', () => {
       const { useMonthsList } = useCalendar({ locale });
       const monthsList = useMonthsList({ format: () => 'MM' as MonthInputFormat });
 
-      expect(monthsList.value[0]).toEqual('01');
-      expect(monthsList.value[11]).toEqual('12');
+      expect(labels(monthsList)[0]).toEqual('01');
+      expect(labels(monthsList)[11]).toEqual('12');
     });
   });
 

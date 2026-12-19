@@ -19,7 +19,7 @@ describe('S5-05 — meta is a one-shot snapshot', () => {
     const prices = ref<Record<string, number>>({});
     const cal = useCalendar({ meta: (d: Date) => ({ price: prices.value[dayKey(d)] }) })
       .useMonthlyCalendar();
-    const day = () => cal.days.value.find(d => d.id === '2026-05-10')!;
+    const day = () => cal.gridDays.value.find(d => d.id === '2026-05-10')!;
 
     expect(day().meta.price).toBeUndefined();
 
@@ -31,27 +31,27 @@ describe('S5-05 — meta is a one-shot snapshot', () => {
 
   it('gives the same value before and after the month leaves the cache', async () => {
     const prices = ref<Record<string, number>>({ '2026-05-10': 199 });
-    const cal = useCalendar({ startOn: new Date(2026, 4, 1), meta: (d: Date) => ({ price: prices.value[dayKey(d)] }) })
+    const cal = useCalendar({ initialDate: new Date(2026, 4, 1), meta: (d: Date) => ({ price: prices.value[dayKey(d)] }) })
       .useMonthlyCalendar();
 
-    const before = cal.days.value.find(d => d.id === '2026-05-10')!.meta;
+    const before = cal.gridDays.value.find(d => d.id === '2026-05-10')!.meta;
 
     for (let i = 0; i < 20; i++) { cal.nextMonth(); }
     for (let i = 0; i < 20; i++) { cal.prevMonth(); }
     await nextTick();
 
-    const after = cal.days.value.find(d => d.id === '2026-05-10')!.meta;
+    const after = cal.gridDays.value.find(d => d.id === '2026-05-10')!.meta;
     expect(after).toEqual(before);
     expect(after.price).toBe(199);
   });
 
-  it('a day and its otherMonth padding copy carry equal meta', () => {
+  it('a day and its isPadding padding copy carry equal meta', () => {
     let n = 0;
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1), meta: () => ({ n: n++ }) })
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1), meta: () => ({ n: n++ }) })
       .useMonthlyCalendar({ fullWeeks: true });
     cal.nextMonth();
 
-    const copies = cal.days.value.filter(d => d.id === '2026-07-01');
+    const copies = cal.gridDays.value.filter(d => d.id === '2026-07-01');
     expect(copies.length).toBeGreaterThan(1);
     expect(copies[0].meta).toEqual(copies[1].meta);
   });
@@ -59,23 +59,23 @@ describe('S5-05 — meta is a one-shot snapshot', () => {
   it('the monthly and weekly views of one useCalendar agree on meta', () => {
     let n = 0;
     const { useMonthlyCalendar, useWeeklyCalendar } = useCalendar({
-      startOn: new Date(2026, 4, 6),
+      initialDate: new Date(2026, 4, 6),
       meta: () => ({ n: n++ }),
     });
     const m = useMonthlyCalendar();
     const w = useWeeklyCalendar();
 
-    const fromMonth = m.days.value.find(d => d.id === '2026-05-06')!.meta;
-    const fromWeek = w.days.value.find(d => d.id === '2026-05-06')!.meta;
+    const fromMonth = m.gridDays.value.find(d => d.id === '2026-05-06')!.meta;
+    const fromWeek = w.gridDays.value.find(d => d.id === '2026-05-06')!.meta;
 
     expect(fromWeek).toEqual(fromMonth);
   });
 
   it('two separate useCalendar instances keep their own meta', () => {
-    const a = useCalendar({ startOn: new Date(2026, 4, 1), meta: () => ({ who: 'a' }) }).useMonthlyCalendar();
-    const b = useCalendar({ startOn: new Date(2026, 4, 1), meta: () => ({ who: 'b' }) }).useMonthlyCalendar();
+    const a = useCalendar({ initialDate: new Date(2026, 4, 1), meta: () => ({ who: 'a' }) }).useMonthlyCalendar();
+    const b = useCalendar({ initialDate: new Date(2026, 4, 1), meta: () => ({ who: 'b' }) }).useMonthlyCalendar();
 
-    expect(a.days.value.find(d => d.id === '2026-05-10')!.meta).toEqual({ who: 'a' });
-    expect(b.days.value.find(d => d.id === '2026-05-10')!.meta).toEqual({ who: 'b' });
+    expect(a.gridDays.value.find(d => d.id === '2026-05-10')!.meta).toEqual({ who: 'a' });
+    expect(b.gridDays.value.find(d => d.id === '2026-05-10')!.meta).toEqual({ who: 'b' });
   });
 });

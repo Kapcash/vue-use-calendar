@@ -55,9 +55,9 @@
           v-for="day of currentMonth.days"
           :key="day.id"
           :day="day"
-          @click="listeners.selectRange(day)"
-          @mouseover="listeners.hoverRange(day)"
-          @mouseleave="listeners.resetHover()"
+          @click="select(day)"
+          @mouseover="hoverRange(day)"
+          @mouseleave="resetHover()"
         />
       </div>
     </div>
@@ -85,7 +85,7 @@ const { useMonthlyCalendar, useWeekdays, useMonthsList, useYearsList } = useCale
 const months = useMonthsList();
 const years = useYearsList();
 
-const { nextMonth, prevMonth, currentMonthAndYear, prevMonthEnabled, nextMonthEnabled, currentMonth, listeners, selectedDates } = useMonthlyCalendar({ infinite: true });
+const { nextMonth, prevMonth, currentMonthAndYear, prevMonthEnabled, nextMonthEnabled, currentMonth, select, hoverRange, resetHover, selectedDates } = useMonthlyCalendar({ infinite: true });
 const weekdays = useWeekdays();
 
 function goToCurrentMonth () {

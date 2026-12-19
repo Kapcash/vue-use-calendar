@@ -91,7 +91,7 @@ const {
   prevMonthEnabled,
   nextMonthEnabled,
   currentMonthAndYear,
-  listeners,
+  select, hoverRange, resetHover,
   selectedDates,
   focusedDayId,
   moveFocus,
@@ -140,7 +140,7 @@ function onGridFocus() {
 }
 
 function handleClick(day: CalendarDay) {
-  listeners.selectSingle(day as Parameters<typeof listeners.selectSingle>[0]);
+  select(day);
   focusedDayId.value = day.id;
 }
 

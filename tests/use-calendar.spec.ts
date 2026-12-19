@@ -5,6 +5,8 @@ import { ref, nextTick } from 'vue';
 import { useCalendar } from '../lib/use-calendar';
 import type { FirstDayOfWeek } from '../lib/types';
 
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
 const mockToday = new Date(2022, 2, 8);
 
 beforeAll(() => {
@@ -13,7 +15,7 @@ beforeAll(() => {
 
 describe('use-calendar main composable', () => {
   it('returns all sub-composables', () => {
-    const calendar = useCalendar({ startOn: new Date() });
+    const calendar = useCalendar({ initialDate: new Date() });
 
     expect(Object.keys(calendar)).toEqual(
       expect.arrayContaining(['useWeekdays', 'useMonthlyCalendar', 'useWeeklyCalendar', 'useMonthsList', 'useYearsList']),
@@ -21,8 +23,8 @@ describe('use-calendar main composable', () => {
   });
 
   describe('normalizeGlobalParameters', () => {
-    it('should accept startOn as an ISO string', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: '2022-03-15' });
+    it('should accept initialDate as an ISO string', () => {
+      const { useMonthlyCalendar } = useCalendar({ initialDate: '2022-03-15' });
       const { currentMonthAndYear } = useMonthlyCalendar({ infinite: true });
 
       expect(currentMonthAndYear.month).toEqual(2); // March = 2
@@ -31,7 +33,7 @@ describe('use-calendar main composable', () => {
 
     it('should accept disabled dates as ISO strings', () => {
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1),
+        initialDate: new Date(2022, 2, 1),
         disabled: ['2022-03-16'],
       });
       const { currentMonth } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -44,7 +46,7 @@ describe('use-calendar main composable', () => {
       expect(march17?.state.disabled).toBeFalsy();
     });
 
-    it('should default startOn to minDate when no startOn is provided', () => {
+    it('should default initialDate to minDate when no initialDate is provided', () => {
       const minDate = new Date(2023, 5, 1);
       const { useMonthlyCalendar } = useCalendar({ minDate });
       const { currentMonthAndYear } = useMonthlyCalendar({ infinite: true });
@@ -53,7 +55,7 @@ describe('use-calendar main composable', () => {
       expect(currentMonthAndYear.year).toEqual(2023);
     });
 
-    it('should default startOn to today when neither startOn nor minDate is provided', () => {
+    it('should default initialDate to today when neither initialDate nor minDate is provided', () => {
       const { useMonthlyCalendar } = useCalendar({});
       const { currentMonthAndYear } = useMonthlyCalendar({ infinite: true });
 
@@ -64,7 +66,7 @@ describe('use-calendar main composable', () => {
     it('should accept preSelection as a single Date (not an array)', () => {
       const preSelected = new Date(2022, 2, 20);
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1),
+        initialDate: new Date(2022, 2, 1),
         preSelection: preSelected,
       });
       const { selectedDates } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -75,35 +77,28 @@ describe('use-calendar main composable', () => {
   });
 
   describe('mode narrowing — monthly calendar', () => {
-    it('should expose only selectSingle for mode: single', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2022, 2, 1) });
-      const { listeners } = useMonthlyCalendar({ infinite: true, mode: 'single' as const });
+    // `listeners` is gone in 1.0: `select` is mode-agnostic and `dayHandlers` carries only
+    // the DOM handlers the mode actually needs, so hover is not wired where it means nothing.
+    const handlerKeys = (mode?: 'single' | 'range' | 'multiple') => {
+      const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2022, 2, 1) });
+      const cal = useMonthlyCalendar(mode ? { infinite: true, mode } : { infinite: true });
+      return Object.keys(cal.dayHandlers(cal.days.value[0]));
+    };
 
-      expect(Object.keys(listeners)).toEqual(['selectSingle']);
+    it('should expose only a click handler for mode: single', () => {
+      expect(handlerKeys('single')).toEqual(['onClick']);
     });
 
-    it('should expose only range handlers for mode: range', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2022, 2, 1) });
-      const { listeners } = useMonthlyCalendar({ infinite: true, mode: 'range' as const });
-
-      expect(Object.keys(listeners)).toEqual(
-        expect.arrayContaining(['selectRange', 'hoverRange', 'resetHover']),
-      );
-      expect(Object.keys(listeners)).toHaveLength(3);
+    it('should expose hover handlers for mode: range', () => {
+      expect(handlerKeys('range')).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
     });
 
-    it('should expose only selectMultiple for mode: multiple', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2022, 2, 1) });
-      const { listeners } = useMonthlyCalendar({ infinite: true, mode: 'multiple' as const });
-
-      expect(Object.keys(listeners)).toEqual(['selectMultiple']);
+    it('should expose only a click handler for mode: multiple', () => {
+      expect(handlerKeys('multiple')).toEqual(['onClick']);
     });
 
-    it('should expose all 5 handlers when no mode is provided', () => {
-      const { useMonthlyCalendar } = useCalendar({ startOn: new Date(2022, 2, 1) });
-      const { listeners } = useMonthlyCalendar({ infinite: true });
-
-      expect(Object.keys(listeners)).toHaveLength(5);
+    it('should track hover when no mode is provided', () => {
+      expect(handlerKeys()).toHaveLength(3);
     });
   });
 });
@@ -115,13 +110,13 @@ describe('reactive top-level parameters', () => {
       const { useWeekdays } = useCalendar({ firstDayOfWeek });
       const weekdays = useWeekdays('iiii');
 
-      expect(weekdays.value[0]).toBe('Sunday');
+      expect(labels(weekdays)[0]).toBe('Sunday');
 
       firstDayOfWeek.value = 1; // Monday
       await nextTick();
 
-      expect(weekdays.value[0]).toBe('Monday');
-      expect(weekdays.value[6]).toBe('Sunday');
+      expect(labels(weekdays)[0]).toBe('Monday');
+      expect(labels(weekdays)[6]).toBe('Sunday');
     });
   });
 
@@ -131,13 +126,13 @@ describe('reactive top-level parameters', () => {
       const { useMonthsList } = useCalendar({ locale });
       const months = useMonthsList();
 
-      expect(months.value[0]).toBe('January'); // English default
+      expect(labels(months)[0]).toBe('January'); // English default
 
       locale.value = fr;
       await nextTick();
 
-      expect(months.value[0]).toBe('janvier'); // French
-      expect(months.value[1]).toBe('février');
+      expect(labels(months)[0]).toBe('janvier'); // French
+      expect(labels(months)[1]).toBe('février');
     });
   });
 
@@ -147,13 +142,13 @@ describe('reactive top-level parameters', () => {
       const { useWeekdays } = useCalendar({ locale });
       const weekdays = useWeekdays('iiii');
 
-      expect(weekdays.value[0]).toBe('Sunday'); // English default
+      expect(labels(weekdays)[0]).toBe('Sunday'); // English default
 
       locale.value = fr;
       await nextTick();
 
       // French: the locale also moves the week start to lundi
-      expect(weekdays.value[0]).toBe('lundi');
+      expect(labels(weekdays)[0]).toBe('lundi');
     });
   });
 
@@ -161,7 +156,7 @@ describe('reactive top-level parameters', () => {
     it('applies updated disabled dates to newly navigated months', async () => {
       const disabled = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1), // March 2022
+        initialDate: new Date(2022, 2, 1), // March 2022
         disabled,
       });
       const { days, nextMonth } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -188,7 +183,7 @@ describe('reactive top-level parameters', () => {
     it('applies updated minDate to newly navigated months', async () => {
       const minDate = ref<Date>(new Date(2022, 2, 1)); // March 1 — all March days enabled
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1),
+        initialDate: new Date(2022, 2, 1),
         minDate,
       });
       const { days, nextMonth } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -215,7 +210,7 @@ describe('reactive top-level parameters', () => {
     it('applies updated disabled dates to newly navigated weeks', async () => {
       const disabled = ref<Date[]>([]);
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 6), // week of March 6–12, 2022 (firstDayOfWeek=0)
+        initialDate: new Date(2022, 2, 6), // week of March 6–12, 2022 (firstDayOfWeek=0)
         disabled,
       });
       const { days, nextWeek } = useWeeklyCalendar({ infinite: true });
@@ -242,7 +237,7 @@ describe('reactive top-level parameters', () => {
     it('updates disabled state for already-generated days in the current month', async () => {
       const disabled = ref<Date[]>([]);
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1),
+        initialDate: new Date(2022, 2, 1),
         disabled,
       });
       const { days } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -263,7 +258,7 @@ describe('reactive top-level parameters', () => {
     it('clears disabled state when a date is removed from the disabled ref', async () => {
       const disabled = ref<Date[]>([new Date(2022, 2, 10)]);
       const { useMonthlyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 1),
+        initialDate: new Date(2022, 2, 1),
         disabled,
       });
       const { days } = useMonthlyCalendar({ infinite: true, fullWeeks: false });
@@ -282,7 +277,7 @@ describe('reactive top-level parameters', () => {
     it('updates disabled state for already-generated days in the current week', async () => {
       const disabled = ref<Date[]>([]);
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 6),
+        initialDate: new Date(2022, 2, 6),
         disabled,
       });
       const { days } = useWeeklyCalendar({ infinite: true });
@@ -303,7 +298,7 @@ describe('reactive top-level parameters', () => {
     it('clears disabled state when a date is removed from the disabled ref', async () => {
       const disabled = ref<Date[]>([new Date(2022, 2, 8)]);
       const { useWeeklyCalendar } = useCalendar({
-        startOn: new Date(2022, 2, 6),
+        initialDate: new Date(2022, 2, 6),
         disabled,
       });
       const { days } = useWeeklyCalendar({ infinite: true });

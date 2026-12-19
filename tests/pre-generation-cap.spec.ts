@@ -10,7 +10,7 @@ function inScope<R>(fn: () => R): R { return effectScope().run(fn)!; }
 describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () => {
   it('does not build thousands of months for a far-future maxDate', () => {
     const monthly = inScope(() => useCalendar({
-      startOn: d(2026, 0, 1),
+      initialDate: d(2026, 0, 1),
       maxDate: new Date(2200, 0, 1),
     }).useMonthlyCalendar());
 
@@ -20,7 +20,7 @@ describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () 
 
   it('still pre-generates a range that fits in the cache', () => {
     const monthly = inScope(() => useCalendar({
-      startOn: d(2026, 0, 1),
+      initialDate: d(2026, 0, 1),
       maxDate: d(2026, 5, 30),
     }).useMonthlyCalendar());
 
@@ -30,7 +30,7 @@ describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () 
 
   it('bounds the weekly composable the same way', () => {
     const weekly = inScope(() => useCalendar({
-      startOn: d(2026, 0, 1),
+      initialDate: d(2026, 0, 1),
       maxDate: new Date(2200, 0, 1),
     }).useWeeklyCalendar());
 
@@ -39,7 +39,7 @@ describe('S6-03 — pre-generation is bounded by the cache, not by maxDate', () 
 
   it('navigation past a far maxDate still evicts rather than growing', () => {
     const monthly = inScope(() => useCalendar({
-      startOn: d(2026, 0, 1),
+      initialDate: d(2026, 0, 1),
       maxDate: new Date(2200, 0, 1),
     }).useMonthlyCalendar());
 

@@ -4,6 +4,8 @@ import { ref } from 'vue';
 import { YearInputFormat } from '../lib/types';
 import { useCalendar } from '../lib';
 
+const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);
+
 describe('useYearsList', () => {
   const locale = enUS;
 
@@ -15,7 +17,7 @@ describe('useYearsList', () => {
     const { useYearsList } = useCalendar({ locale });
     const yearsList = useYearsList();
 
-    expect(yearsList.value).toEqual(
+    expect(labels(yearsList)).toEqual(
       ["2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033"],
     );
   });
@@ -24,7 +26,7 @@ describe('useYearsList', () => {
     const { useYearsList } = useCalendar({ locale });
     const yearsList = useYearsList({ format: 'yy' });
 
-    expect(yearsList.value).toEqual(
+    expect(labels(yearsList)).toEqual(
       ["23","24","25","26","27","28","29","30","31","32", "33"],
     );
   });
@@ -34,7 +36,7 @@ describe('useYearsList', () => {
     const fromYear = 2000;
     const toYear = 2009;
     const yearsList = useYearsList({ fromYear, toYear });
-    expect(yearsList.value).toEqual(
+    expect(labels(yearsList)).toEqual(
       ["2000", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008", "2009"],
     );
   });
@@ -46,7 +48,7 @@ describe('useYearsList', () => {
     const yearsList = useYearsList({ fromYear, toYear });
     const expectedYears = ['2020', '2021'];
 
-    expect(yearsList.value).toEqual(expectedYears);
+    expect(labels(yearsList)).toEqual(expectedYears);
   });
 
   it('should handle an empty range', () => {
@@ -55,7 +57,7 @@ describe('useYearsList', () => {
     const toYear = 2020;
 
     const yearsList = useYearsList({ fromYear, toYear });
-    expect(yearsList.value).toEqual(["2020"]);
+    expect(labels(yearsList)).toEqual(["2020"]);
   });
 
   it('should handle reversed bounds', () => {
@@ -64,7 +66,7 @@ describe('useYearsList', () => {
     const toYear = 2025;
 
     const yearsList = useYearsList({ fromYear, toYear });
-    expect(yearsList.value).toEqual(["2025", "2026", "2027", "2028", "2029", "2030"]);
+    expect(labels(yearsList)).toEqual(["2025", "2026", "2027", "2028", "2029", "2030"]);
   });
 
   it('should generate the given amount of years', () => {
@@ -73,8 +75,8 @@ describe('useYearsList', () => {
     const amount = 4;
 
     const yearsList = useYearsList({ fromYear, amount });
-    expect(yearsList.value).toEqual(["2025", "2026", "2027", "2028"]);
-    expect(yearsList.value).toHaveLength(amount);
+    expect(labels(yearsList)).toEqual(["2025", "2026", "2027", "2028"]);
+    expect(labels(yearsList)).toHaveLength(amount);
   });
 
   it('should discard the amount of years if the target year is given', () => {
@@ -84,14 +86,14 @@ describe('useYearsList', () => {
     const amount = 4;
 
     const yearsList = useYearsList({ fromYear, toYear, amount });
-    expect(yearsList.value).toEqual(["2023", "2024", "2025", "2026", "2027", "2028"]);
+    expect(labels(yearsList)).toEqual(["2023", "2024", "2025", "2026", "2027", "2028"]);
   });
 
   it('should generate a list of years with default format', () => {
     const { useYearsList } = useCalendar({ locale });
     const yearsList = useYearsList({ fromYear: 2020, toYear: 2025 });
 
-    expect(yearsList.value).toEqual(
+    expect(labels(yearsList)).toEqual(
       ["2020", "2021", "2022", "2023", "2024", "2025"],
     );
   });
@@ -102,11 +104,11 @@ describe('useYearsList', () => {
       const fromYear = ref(2020);
       const yearsList = useYearsList({ fromYear, toYear: 2022 });
 
-      expect(yearsList.value[0]).toEqual('2020');
+      expect(labels(yearsList)[0]).toEqual('2020');
 
       fromYear.value = 2021;
-      expect(yearsList.value[0]).toEqual('2021');
-      expect(yearsList.value).toHaveLength(2); // 2021–2022
+      expect(labels(yearsList)[0]).toEqual('2021');
+      expect(labels(yearsList)).toHaveLength(2); // 2021–2022
     });
 
     it('should update when toYear ref changes', () => {
@@ -114,11 +116,11 @@ describe('useYearsList', () => {
       const toYear = ref(2025);
       const yearsList = useYearsList({ fromYear: 2023, toYear });
 
-      expect(yearsList.value).toHaveLength(3); // 2023–2025
+      expect(labels(yearsList)).toHaveLength(3); // 2023–2025
 
       toYear.value = 2027;
-      expect(yearsList.value).toHaveLength(5); // 2023–2027
-      expect(yearsList.value[4]).toEqual('2027');
+      expect(labels(yearsList)).toHaveLength(5); // 2023–2027
+      expect(labels(yearsList)[4]).toEqual('2027');
     });
 
     it('should update when format ref changes', () => {
@@ -126,10 +128,10 @@ describe('useYearsList', () => {
       const format = ref<YearInputFormat>('yyyy');
       const yearsList = useYearsList({ fromYear: 2020, toYear: 2021, format });
 
-      expect(yearsList.value).toEqual(['2020', '2021']);
+      expect(labels(yearsList)).toEqual(['2020', '2021']);
 
       format.value = 'yy';
-      expect(yearsList.value).toEqual(['20', '21']);
+      expect(labels(yearsList)).toEqual(['20', '21']);
     });
 
     it('should update when amount ref changes', () => {
@@ -137,10 +139,10 @@ describe('useYearsList', () => {
       const amount = ref(3);
       const yearsList = useYearsList({ fromYear: 2020, amount });
 
-      expect(yearsList.value).toHaveLength(3);
+      expect(labels(yearsList)).toHaveLength(3);
 
       amount.value = 5;
-      expect(yearsList.value).toHaveLength(5);
+      expect(labels(yearsList)).toHaveLength(5);
     });
 
     it('should work with getter functions', () => {
@@ -151,7 +153,7 @@ describe('useYearsList', () => {
         format: () => 'yy' as YearInputFormat,
       });
 
-      expect(yearsList.value).toEqual(['30', '31', '32']);
+      expect(labels(yearsList)).toEqual(['30', '31', '32']);
     });
   });
 });

@@ -23,7 +23,7 @@ describe('S5-08 — a getter-only computed passed as modelValue', () => {
     const dates = ref<Date[]>([]);
     const readOnly = computed(() => dates.value);
 
-    inScope(() => useCalendar({ startOn: new Date(2026, 4, 1) })
+    inScope(() => useCalendar({ initialDate: new Date(2026, 4, 1) })
       // @ts-expect-error a read-only computed is not a valid modelValue
       .useMonthlyCalendar({ mode: 'single', modelValue: readOnly }));
 
@@ -36,7 +36,7 @@ describe('S5-08 — a getter-only computed passed as modelValue', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const readOnly = computed(() => [] as Date[]);
 
-    inScope(() => useCalendar({ startOn: new Date(2026, 4, 1) })
+    inScope(() => useCalendar({ initialDate: new Date(2026, 4, 1) })
       // @ts-expect-error a read-only computed is not a valid modelValue
       .useWeeklyCalendar({ mode: 'single', modelValue: readOnly }));
 
@@ -48,10 +48,10 @@ describe('S5-08 — a getter-only computed passed as modelValue', () => {
     const dates = ref<Date[]>([]);
     const writable = computed({ get: () => dates.value, set: (v: Date[]) => { dates.value = v; } });
 
-    const cal = inScope(() => useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = inScope(() => useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: writable }));
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(warn).not.toHaveBeenCalled();
@@ -62,10 +62,10 @@ describe('S5-08 — a getter-only computed passed as modelValue', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const model = ref<Date[]>([]);
 
-    const cal = inScope(() => useCalendar({ startOn: new Date(2026, 4, 1) })
+    const cal = inScope(() => useCalendar({ initialDate: new Date(2026, 4, 1) })
       .useMonthlyCalendar({ mode: 'single', modelValue: model }));
 
-    cal.listeners.selectSingle(cal.days.value.find(d => d.id === '2026-05-10')!);
+    cal.selectSingle(cal.gridDays.value.find(d => d.id === '2026-05-10')!);
     await nextTick();
 
     expect(warn).not.toHaveBeenCalled();

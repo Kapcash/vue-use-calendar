@@ -27,23 +27,23 @@ describe('S2-02 — DST transitions at local midnight', () => {
     it('generates every day of the month', () => {
       vi.stubEnv('TZ', tz);
 
-      const { pureDays, days } = useCalendar({ startOn: new Date(year, month, 15) })
+      const { days, gridDays } = useCalendar({ initialDate: new Date(year, month, 15) })
         .useMonthlyCalendar({ infinite: true });
 
       const expectedCount = daysInMonth(year, month);
       const lastDayId = `${year}-${String(month + 1).padStart(2, '0')}-${expectedCount}`;
 
-      expect(pureDays.value).toHaveLength(expectedCount);
-      expect(pureDays.value.map(d => d.id)).toContain(lastDayId);
-      expect(days.value.length % 7).toBe(0);
-      expect(areConsecutiveDays(pureDays.value)).toBe(true);
+      expect(days.value).toHaveLength(expectedCount);
+      expect(days.value.map(d => d.id)).toContain(lastDayId);
+      expect(gridDays.value.length % 7).toBe(0);
+      expect(areConsecutiveDays(days.value)).toBe(true);
     });
 
     it('generates seven days for every week of the month', () => {
       vi.stubEnv('TZ', tz);
 
-      const options = normalizeGlobalParameters({ startOn: new Date(year, month, 1) });
-      const { useWeeklyCalendar } = useCalendar({ startOn: new Date(year, month, 1) });
+      const options = normalizeGlobalParameters({ initialDate: new Date(year, month, 1) });
+      const { useWeeklyCalendar } = useCalendar({ initialDate: new Date(year, month, 1) });
       const weekly = useWeeklyCalendar({ infinite: true });
 
       for (let i = 0; i < 6; i++) {

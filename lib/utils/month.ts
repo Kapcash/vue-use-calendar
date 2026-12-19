@@ -1,4 +1,4 @@
-import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from "date-fns";
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from "./date-lib";
 import { CalendarDay, Month, MonthWeek, NormalizedCalendarOptions, MonthId, StateProvider } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
 import { weekFromWeekId, weekIdFromDate, weekOptions } from "./week";
@@ -90,13 +90,13 @@ function padToSixWeeks<T>(
   if (days.length >= TARGET) { return; }
   const missing = TARGET - days.length;
   const from = addDays(days[days.length - 1].date, 1);
-  const extra = generateConsecutiveDays(from, addDays(from, missing - 1), options, { otherMonth: true }, stateProvider);
+  const extra = generateConsecutiveDays(from, addDays(from, missing - 1), options, { isPadding: true }, stateProvider);
   days.push(...extra);
 }
 
 /**
  * Pad a month's days array so it starts and ends on full weeks.
- * Padding days are marked with `otherMonth: true`.
+ * Padding days are marked with `isPadding: true`.
  */
 function padFullWeeks<T>(
   days: CalendarDay<T>[],
@@ -109,14 +109,14 @@ function padFullWeeks<T>(
 
   // Pad before
   if (weekStart < monthStart) {
-    const beforeDays = generateConsecutiveDays(weekStart, addDays(monthStart, -1), options, { otherMonth: true }, stateProvider);
+    const beforeDays = generateConsecutiveDays(weekStart, addDays(monthStart, -1), options, { isPadding: true }, stateProvider);
     days.unshift(...beforeDays);
   }
 
   // Pad after
   const weekEnd = endOfWeek(monthEnd, weekOptions(options));
   if (weekEnd > monthEnd) {
-    const afterDays = generateConsecutiveDays(addDays(monthEnd, 1), weekEnd, options, { otherMonth: true }, stateProvider);
+    const afterDays = generateConsecutiveDays(addDays(monthEnd, 1), weekEnd, options, { isPadding: true }, stateProvider);
     days.push(...afterDays);
   }
 }

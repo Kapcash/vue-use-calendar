@@ -1,5 +1,5 @@
 import { ref, Ref } from "vue";
-import { addDays, addYears, endOfWeek, startOfWeek } from "date-fns";
+import { addDays, addYears, endOfWeek, startOfWeek } from "../utils/date-lib";
 import { CalendarDayState, FirstDayOfWeek, FocusDirection, TextDirection } from "../types";
 import { dayAvailability, dayIdFromDate, AvailabilityRules } from "../utils/date";
 

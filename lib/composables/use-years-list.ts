@@ -1,6 +1,7 @@
-import { addYears, format as formatDate } from 'date-fns';
+import { addYears, format as formatDate } from "../utils/date-lib";
 import { computed, ComputedRef, toValue } from 'vue';
-import { NormalizedCalendarOptions, YearsListOptions } from '../types';
+import { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
+import { isPeriodOutsideBounds } from './use-months-list';
 import { normalizeCount, normalizeInt } from '../utils/validate';
 
 const DEFAULT_YEARS_AMOUNT = 10;
@@ -10,8 +11,8 @@ const MAX_YEARS_COUNT = 1000;
 
 /** Generates a consecutive list of years formatted as strings. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: YearsListOptions) => ComputedRef<string[]> {
-  return (options: YearsListOptions = {}): ComputedRef<string[]> => {
+export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: YearsListOptions) => ComputedRef<YearListItem[]> {
+  return (options: YearsListOptions = {}): ComputedRef<YearListItem[]> => {
     // From the calendar's own clock, so a server and a client produce the same list.
     const currentYear = () => opts.today.getFullYear();
 
@@ -21,6 +22,19 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       const rawFrom = toValue(options.fromYear);
       const rawTo = toValue(options.toYear);
       const rawAmount = toValue(options.amount);
+
+      const rawPageSize = toValue(options.pageSize);
+      const rawPage = toValue(options.page);
+
+      // Paging, for a decade view: `pageSize: 12, page: n` walks the grid a block at a time
+      // without the consumer recomputing `fromYear`/`toYear` on every click.
+      if (rawPageSize != null) {
+        const size = normalizeCount(rawPageSize, 1, MAX_YEARS_COUNT, 'pageSize');
+        const page = rawPage == null ? 0 : normalizeInt(rawPage, 0, 'page');
+        const anchor = rawFrom == null ? currentYear() : normalizeInt(rawFrom, currentYear(), 'fromYear');
+        const blockStart = anchor - ((anchor % size) + size) % size + page * size;
+        return { fromYear: blockStart, toYear: blockStart + size - 1, amount: size };
+      }
 
       let fromYear = rawFrom == null ? currentYear() : normalizeInt(rawFrom, currentYear(), 'fromYear');
       let toYear = rawTo == null ? undefined : normalizeInt(rawTo, currentYear(), 'toYear');
@@ -58,11 +72,24 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       return Array.from(Array(nbOfYears).keys()).map(i => addYears(anyJanuary, i));
     });
 
-    // Compute formatted years
-    return computed<string[]>(() => {
-      return yearsDates.value.map(day =>
-        formatDate(day, toValue(options.format) ?? DEFAULT_YEAR_FORMAT, { locale: opts.locale }),
-      );
+    // Rich items, not bare strings: a year picker needs a Date to jump to and needs to
+    // know which years the calendar's bounds rule out.
+    return computed<YearListItem[]>(() => {
+      const format = toValue(options.format) ?? DEFAULT_YEAR_FORMAT;
+      const todayYear = opts.today.getFullYear();
+
+      return yearsDates.value.map((date) => {
+        const year = date.getFullYear();
+        const yearEnd = new Date(year, 11, 31);
+        yearEnd.setFullYear(year);
+        return {
+          label: formatDate(date, format, { locale: opts.locale }),
+          year,
+          date,
+          isCurrent: year === todayYear,
+          disabled: isPeriodOutsideBounds(date, yearEnd, opts),
+        };
+      });
     });
   };
 }

@@ -1,11 +1,11 @@
 import { computed, getCurrentScope, isReadonly, reactive, watch, watchEffect, Ref } from "vue";
-import { CalendarDay, Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, WeekSettings } from "../types";
+import { CalendarDay, Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, SelectionMode, WeekSettings, SelectionPreset } from "../types";
 import { createNavigation } from "../core/navigation";
 import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
 import { createCalendarDay } from "../core/calendar-day";
 import { buildDayAttributes, resolveTabbableDay } from "../core/day-attrs";
-import { addWeeks, differenceInCalendarWeeks, format, startOfWeekYear } from "date-fns";
+import { addWeeks, differenceInCalendarWeeks, format, startOfWeekYear } from "../utils/date-lib";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions } from "../utils/week";
 import { dayIdFromDate, dayAvailability, parseDateInput, toValidDate } from "../utils/date";
 import { clampInt, warnDev } from "../utils/validate";
@@ -15,7 +15,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     M extends SelectionMode | undefined = undefined,
     MV extends Ref<Date[]> = Ref<Date[]>,
   >(opts?: WeeklyOptions<M, T, MV>): WeeklyCalendarComposable<T, M> {
-    const { mode, count = 1, step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject, onSelect, modelValue } = opts ?? {};
+    const { mode, visibleWeeks: count = 1, weeksPerStep: step = 1, minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, presets = [], onReject, onSelect, modelValue } = opts ?? {};
 
     // Every effect below is owned by the ambient scope, which is what stops them. With no
     // scope — module scope, a plain store singleton, an async callback — nothing can, and the
@@ -28,9 +28,9 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     }
 
     // Getters rather than values captured at construction, so a reactive
-    // `startOn`/`minDate`/`maxDate` — or a `firstDayOfWeek` that changes the week ids
+    // `initialDate`/`minDate`/`maxDate` — or a `firstDayOfWeek` that changes the week ids
     // themselves — is tracked rather than frozen.
-    const startWeekId = (): WeekId => weekIdFromDate(globalOptions.startOn, globalOptions);
+    const startWeekId = (): WeekId => weekIdFromDate(globalOptions.initialDate, globalOptions);
 
     // Navigation bounds come from minDate/maxDate only. An absent bound means
     // unbounded in that direction, so a calendar built with no options navigates freely.
@@ -43,7 +43,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       : undefined;
 
     // Create selection state — getOrCreateState is needed by generateWeek
-    const { selectedIds, listeners, select, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
+    const { selectedIds, select, selectSingle, selectRange, selectMultiple, hoverRange, resetHover, dayHandlers, lastRejection, getOrCreateState, stateMap, selectDate, toggleDate, setSelection, clearSelection, onSelectionCommit, batchStateInserts, pruneStates } = createSelectionState<T, M>(
       globalOptions.preSelection,
       mode as M,
       { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
@@ -107,7 +107,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
     // as fast as it was built. Matches the monthly composable's rule.
     if (globalOptions.maxDate) {
       const endId = weekIdFromDate(globalOptions.maxDate, globalOptions);
-      const span = differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.startOn, weekOptions(globalOptions)) + 1;
+      const span = differenceInCalendarWeeks(globalOptions.maxDate, globalOptions.initialDate, weekOptions(globalOptions)) + 1;
       if (span <= cacheSize()) {
         let id = startWeekId();
         while (id <= endId) {
@@ -135,11 +135,11 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       }
     }, { flush: 'sync' });
 
-    // A startOn change is a "show me this period" instruction, so the calendar navigates there.
+    // A initialDate change is a "show me this period" instruction, so the calendar navigates there.
     // Keyed on the date, not on the derived id: a WeekId is re-encoded whenever the week
     // start changes, and re-anchoring then would yank a user who has navigated away back to
     // the start.
-    watch(() => globalOptions.startOn.getTime(), () => { nav.jumpTo(startWeekId()); });
+    watch(() => globalOptions.initialDate.getTime(), () => { nav.jumpTo(startWeekId()); });
 
     // A WeekId is `weekYear * 100 + weekNumber` under a particular week start and numbering
     // scheme, so an id minted under the old one names a different week under the new one.
@@ -313,12 +313,23 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       return `${format(first, 'd MMM', opts)} – ${format(last, 'd MMM yyyy', opts)}`;
     });
 
+    /** Apply a named shortcut. Routed through `setSelection`, so the same validation a
+     *  click gets applies: a preset cannot smuggle in a disabled or unavailable date. */
+    function applyPreset(preset: SelectionPreset | string) {
+      const resolved = typeof preset === 'string' ? presets.find(p => p.label === preset) : preset;
+      if (!resolved) { return; }
+      setSelection(typeof resolved.value === 'function' ? resolved.value() : resolved.value);
+    }
+
     return {
       currentWeek: nav.currentPeriod,
       currentWeekAndYear,
       weeks,
       visibleWeeks: nav.visiblePeriods,
       days,
+      // A week never needs padding, so the grid and the period hold the same days.
+      // It exists so one component can render either composable.
+      gridDays: days,
       selectedDates,
       nextWeek: () => { nav.next(); },
       prevWeek: () => { nav.prev(); },
@@ -333,8 +344,15 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       goToToday,
       firstDayOfWeek: computed(() => globalOptions.firstDayOfWeek),
       dayAttrs,
+      mode: mode as M,
       gridLabel,
-      listeners,
+      presets,
+      applyPreset,
+      selectSingle,
+      selectRange,
+      selectMultiple,
+      hoverRange,
+      resetHover,
       select,
       dayHandlers,
       lastRejection,

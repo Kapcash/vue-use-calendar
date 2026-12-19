@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('S4-07 — selectDate sets rather than toggles', () => {
   it('single mode: selecting the same date twice leaves it selected', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
 
     cal.selectDate(new Date(2026, 5, 10));
     cal.selectDate(new Date(2026, 5, 10));
@@ -24,7 +24,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
   });
 
   it('single mode: selecting a different date replaces the selection', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
 
     cal.selectDate(new Date(2026, 5, 10));
     cal.selectDate(new Date(2026, 5, 12));
@@ -33,7 +33,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
   });
 
   it('multiple mode: re-selecting a selected date does not remove it', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'multiple' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'multiple' });
 
     cal.selectDate(new Date(2026, 5, 10));
     cal.selectDate(new Date(2026, 5, 12));
@@ -43,7 +43,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
   });
 
   it('range mode: re-selecting an endpoint keeps the range intact', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'range' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'range' });
 
     cal.selectDate(new Date(2026, 5, 10));
     cal.selectDate(new Date(2026, 5, 14));
@@ -54,7 +54,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
 
   it('a set that changes nothing does not fire onSelect', () => {
     const seen: string[][] = [];
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) })
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) })
       .useMonthlyCalendar({ mode: 'single', onSelect: d => seen.push(d.map(x => x.id)) });
 
     cal.selectDate(new Date(2026, 5, 10));
@@ -64,7 +64,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
   });
 
   it('still honours the constraints S4-02 added', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1), disabled: [new Date(2026, 8, 15)] })
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1), disabled: [new Date(2026, 8, 15)] })
       .useMonthlyCalendar({ mode: 'single' });
 
     cal.selectDate(new Date(2026, 8, 15));
@@ -75,7 +75,7 @@ describe('S4-07 — selectDate sets rather than toggles', () => {
 
 describe('S4-07 — toggleDate keeps the click-like behaviour', () => {
   it('toggles a date off on the second call', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
 
     cal.toggleDate(new Date(2026, 5, 10));
     expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-06-10']);
@@ -85,7 +85,7 @@ describe('S4-07 — toggleDate keeps the click-like behaviour', () => {
   });
 
   it('honours the same constraints as selectDate', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1), disabled: [new Date(2026, 8, 15)] })
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1), disabled: [new Date(2026, 8, 15)] })
       .useMonthlyCalendar({ mode: 'single' });
 
     cal.toggleDate(new Date(2026, 8, 15));
@@ -94,7 +94,7 @@ describe('S4-07 — toggleDate keeps the click-like behaviour', () => {
   });
 
   it('is available on the weekly calendar too', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useWeeklyCalendar({ mode: 'single' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useWeeklyCalendar({ mode: 'single' });
 
     cal.selectDate(new Date(2026, 5, 3));
     cal.selectDate(new Date(2026, 5, 3));
@@ -105,7 +105,7 @@ describe('S4-07 — toggleDate keeps the click-like behaviour', () => {
   });
 
   it('keyboard selectFocused still toggles, as a click does', () => {
-    const cal = useCalendar({ startOn: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
+    const cal = useCalendar({ initialDate: new Date(2026, 5, 1) }).useMonthlyCalendar({ mode: 'single' });
 
     cal.focusedDayId.value = '2026-06-10';
     cal.selectFocused();

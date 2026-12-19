@@ -7,10 +7,10 @@
     <button
       class="cell"
       :class="{
-        'cell--other-month': day.otherMonth,
+        'cell--other-month': day.isPadding,
         'cell--selected': day.state.selected,
         'cell--hovered': day.state.hovered,
-        'cell--between': day.state.between,
+        'cell--between': day.state.inRange,
         'cell--range-start': day.state.isRangeStart,
         'cell--range-end': day.state.isRangeEnd,
         'cell--today': day.isToday,
@@ -92,13 +92,13 @@ defineEmits({
   color: #4c1d95;
 }
 
-.cell--between:not(:disabled) {
+.cell--inRange:not(:disabled) {
   background: #ede9fe;
   border-radius: 0;
   color: #5b21b6;
 }
 
-.cell--between:not(:disabled):hover {
+.cell--inRange:not(:disabled):hover {
   background: #ddd6fe;
 }
 
@@ -168,13 +168,13 @@ defineEmits({
   color: #4c1d95;
 }
 
-.cell--between:not(:disabled) {
+.cell--inRange:not(:disabled) {
   background: #ede9fe;
   border-radius: 0;
   color: #5b21b6;
 }
 
-.cell--between:not(:disabled):hover {
+.cell--inRange:not(:disabled):hover {
   background: #ddd6fe;
 }
 
