@@ -1,8 +1,8 @@
 import { addYears, endOfYear, format as formatDate, setYear } from "../utils/date-lib";
 import { computed, ComputedRef, toValue } from 'vue';
 import { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
-import { isPeriodOutsideBounds } from './use-months-list';
-import { normalizeCount, normalizeInt } from '../utils/validate';
+import { isPeriodOutsideBounds } from '../utils/date';
+import { normalizeInt } from '../utils/validate';
 
 const DEFAULT_YEARS_AMOUNT = 10;
 const DEFAULT_YEAR_FORMAT = 'yyyy';
@@ -30,16 +30,16 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       // Paging, for a decade view: `pageSize: 12, page: n` walks the grid a block at a time
       // without the consumer recomputing `fromYear`/`toYear` on every click.
       if (rawPageSize != null) {
-        const size = normalizeCount(rawPageSize, 1, MAX_YEARS_COUNT, 'pageSize');
-        const page = rawPage == null ? 0 : normalizeInt(rawPage, 0, 'page');
-        const anchor = rawFrom == null ? currentYear() : normalizeInt(rawFrom, currentYear(), 'fromYear');
+        const size = normalizeInt(rawPageSize, { option: 'pageSize', fallback: 1, min: 1, max: MAX_YEARS_COUNT });
+        const page = rawPage == null ? 0 : normalizeInt(rawPage, { option: 'page', fallback: 0 });
+        const anchor = rawFrom == null ? currentYear() : normalizeInt(rawFrom, { option: 'fromYear', fallback: currentYear() });
         const blockStart = anchor - ((anchor % size) + size) % size + page * size;
         return { fromYear: blockStart, toYear: blockStart + size - 1, amount: size };
       }
 
-      let fromYear = rawFrom == null ? currentYear() : normalizeInt(rawFrom, currentYear(), 'fromYear');
-      let toYear = rawTo == null ? undefined : normalizeInt(rawTo, currentYear(), 'toYear');
-      let amount = rawAmount == null ? undefined : normalizeCount(rawAmount, 0, MAX_YEARS_COUNT, 'amount');
+      let fromYear = rawFrom == null ? currentYear() : normalizeInt(rawFrom, { option: 'fromYear', fallback: currentYear() });
+      let toYear = rawTo == null ? undefined : normalizeInt(rawTo, { option: 'toYear', fallback: currentYear() });
+      let amount = rawAmount == null ? undefined : normalizeInt(rawAmount, { option: 'amount', fallback: 0, min: 0, max: MAX_YEARS_COUNT });
 
       if (toYear == null && amount == null) {
         toYear = currentYear() + DEFAULT_YEARS_AMOUNT;
@@ -59,7 +59,7 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       // +1 because we include the last year
       const count = toYear != null ? toYear - fromYear + 1 : amount;
       // The count reaches `Array()`, which throws on a negative, fractional or huge length.
-      return normalizeCount(count, 0, MAX_YEARS_COUNT, toYear != null ? 'toYear' : 'amount');
+      return normalizeInt(count, { option: toYear != null ? 'toYear' : 'amount', fallback: 0, min: 0, max: MAX_YEARS_COUNT });
     });
 
     // Compute array of year dates

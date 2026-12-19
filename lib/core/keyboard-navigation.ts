@@ -1,7 +1,7 @@
 import { ref, Ref } from "vue";
 import { addDays, addYears, endOfWeek, startOfWeek } from "../utils/date-lib";
 import { CalendarDayState, FirstDayOfWeek, FocusDirection, TextDirection } from "../types";
-import { dayAvailability, dayIdFromDate, AvailabilityRules } from "../utils/date";
+import { dayAvailability, dayIdFromDate, parseDateInput, AvailabilityRules } from "../utils/date";
 
 export interface KeyboardNavigation {
   /** The day ID currently focused, or null if nothing is focused yet. */
@@ -46,11 +46,6 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
 
   const focusedDayId = ref<string | null>(null);
 
-  const parseDayId = (id: string) => {
-    const [y, m, d] = id.split('-').map(Number);
-    return new Date(y, m - 1, d);
-  };
-
   /** Out of bounds, or explicitly disabled. An *unavailable* day is deliberately not
    *  included: it stays focusable so a screen-reader user can reach it and learn why it
    *  cannot be chosen, which is what WCAG expects and what React Aria does. */
@@ -94,7 +89,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
   function targetFor(direction: FocusDirection, from: Date): { date: Date; step: number } | null {
     const dayOffset = DAY_OFFSETS[direction];
     if (dayOffset !== undefined) {
-      return { date: addDays(from, dayOffset), step: Math.sign(dayOffset) * Math.abs(dayOffset) };
+      return { date: addDays(from, dayOffset), step: dayOffset };
     }
     const weekOpts = { weekStartsOn: firstDayOfWeek() };
     switch (direction) {
@@ -116,7 +111,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
       if (DAY_OFFSETS[resolved] !== undefined) { return; }
     }
 
-    const from = parseDayId(focusedDayId.value!);
+    const from = parseDateInput(focusedDayId.value!);
     const target = targetFor(resolved, from);
     if (!target) { return; }
 
@@ -152,7 +147,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
 
   function selectFocused() {
     if (!focusedDayId.value) { return; }
-    selectDate(parseDayId(focusedDayId.value));
+    selectDate(parseDateInput(focusedDayId.value));
   }
 
   function onKeydown(event: KeyboardEvent) {

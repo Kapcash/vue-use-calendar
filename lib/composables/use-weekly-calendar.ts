@@ -3,7 +3,7 @@ import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOption
 import { createPeriodCalendar } from "../core/period-calendar";
 import { addWeeks, differenceInCalendarWeeks, format } from "../utils/date-lib";
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from "../utils/week";
-import { clampInt } from "../utils/validate";
+import { normalizeInt } from "../utils/validate";
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useWeeklyCalendar<
@@ -99,6 +99,6 @@ function normalizedWeekId(year: number, weekNumber: number, settings: WeekSettin
   const nextYearStart = startOfYearWeeks(year + 1, settings);
   const weeksInYear = differenceInCalendarWeeks(nextYearStart, yearStart, weekOptions(settings));
 
-  const clamped = clampInt(weekNumber, 1, weeksInYear, 'weekNumber');
+  const clamped = normalizeInt(weekNumber, { option: 'weekNumber', fallback: 1, min: 1, max: weeksInYear, clampBelow: true });
   return weekIdFromDate(addWeeks(yearStart, clamped - 1), settings);
 }

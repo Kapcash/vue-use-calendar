@@ -1,6 +1,7 @@
 import { addMonths, endOfMonth, format as dateFormat, startOfMonth } from "../utils/date-lib";
-import { computed, ComputedRef, MaybeRefOrGetter, toValue } from 'vue';
+import { computed, ComputedRef, toValue } from 'vue';
 import { NormalizedCalendarOptions, MonthInputFormat, MonthListItem, MonthsListOptions } from '../types';
+import { isPeriodOutsideBounds } from '../utils/date';
 
 const NB_OF_MONTHS = 12;
 const DEFAULT_MONTH_FORMAT: MonthInputFormat = 'MMMM';
@@ -36,17 +37,3 @@ export function useMonthsList (opts: NormalizedCalendarOptions<any>): (options?:
     });
   };
 }
-
-/** True when no day of `[start, end]` falls within the calendar's bounds. */
-export function isPeriodOutsideBounds(
-  start: Date,
-  end: Date,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  opts: NormalizedCalendarOptions<any>,
-): boolean {
-  if (opts.minDate && end < opts.minDate) { return true; }
-  if (opts.maxDate && start > opts.maxDate) { return true; }
-  return false;
-}
-
-export type { MaybeRefOrGetter };

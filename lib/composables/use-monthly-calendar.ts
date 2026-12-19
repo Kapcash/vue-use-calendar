@@ -3,6 +3,7 @@ import { Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOpt
 import { monthIdFromDate, monthIdFromYearMonth, monthFromMonthId, yearFromMonthId, generateMonth } from "../utils/month";
 import { createPeriodCalendar } from "../core/period-calendar";
 import { addMonths, format } from "../utils/date-lib";
+import { normalizeInt } from "../utils/validate";
 
 export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useMonthlyCalendar<
@@ -32,7 +33,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
     const currentMonthAndYear = reactive({
       get month() { return monthFromMonthId(nav.currentPeriodId.value); },
       set month(value: number) {
-        const clamped = Math.min(11, Math.max(0, value));
+        const clamped = normalizeInt(value, { option: 'month', fallback: 0, min: 0, max: 11, clampBelow: true });
         const newId = monthIdFromYearMonth(currentMonthAndYear.year, clamped) as MonthId;
         if (newId !== nav.currentPeriodId.value) { nav.jumpTo(newId); }
       },

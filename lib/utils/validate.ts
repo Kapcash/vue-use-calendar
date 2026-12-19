@@ -38,62 +38,47 @@ export function warnDev(message: string): void {
   console.warn(`${LOG_PREFIX} ${message}`);
 }
 
-/**
- * Normalize an option to an integer >= 1. Non-finite values and values below 1 fall
- * back to `fallback`; fractional values are floored. `undefined` yields `fallback`
- * without a warning — it means "not set".
- */
-export function normalizePositiveInt(value: number | undefined, fallback: number, option: string): number {
-  if (value === undefined) { return fallback; }
-
-  const floored = Math.floor(value);
-  const normalized = Number.isFinite(floored) && floored >= 1 ? floored : Math.max(1, fallback);
-
-  if (normalized !== value) {
-    warnCorrected(option, value, normalized, 'a positive integer');
-  }
-  return normalized;
+interface IntRule {
+  /** The option's public name, for the warning. */
+  option: string;
+  /** Used when the value is not a finite number, or falls below `min`. */
+  fallback: number;
+  min?: number;
+  max?: number;
+  /** Clamp a value below `min` up to `min` instead of falling back. */
+  clampBelow?: boolean;
 }
 
 /**
- * Normalize an option to an integer >= 0, capped at `max`. Non-finite values fall back
- * to `fallback`; fractional values are floored.
+ * Normalize a numeric option to an integer within `[min, max]`. Fractions are floored, values
+ * above `max` are clamped, and anything non-finite — or below `min`, unless `clampBelow` —
+ * becomes `fallback`. `undefined` yields `fallback` without a warning: it means "not set".
+ * Every other correction is reported through `warnCorrected`.
  */
-export function normalizeCount(value: number | undefined, fallback: number, max: number, option: string): number {
+export function normalizeInt(
+  value: number | undefined,
+  { option, fallback, min = -Infinity, max = Infinity, clampBelow = false }: IntRule,
+): number {
   if (value === undefined) { return fallback; }
 
   const floored = Math.floor(value);
   let normalized: number;
-  if (!Number.isFinite(floored) || floored < 0) {
-    normalized = Math.max(0, fallback);
+  if (!Number.isFinite(floored)) {
+    normalized = fallback;
+  } else if (floored < min) {
+    normalized = clampBelow ? min : fallback;
   } else {
     normalized = Math.min(floored, max);
   }
 
   if (normalized !== value) {
-    warnCorrected(option, value, normalized, `an integer between 0 and ${max}`);
+    warnCorrected(option, value, normalized, describeRange(min, max));
   }
   return normalized;
 }
 
-/** Clamp an option into `[min, max]`, flooring fractions and reporting any correction. */
-export function clampInt(value: number, min: number, max: number, option: string): number {
-  const floored = Math.floor(value);
-  const normalized = Number.isFinite(floored) ? Math.min(Math.max(floored, min), max) : min;
-
-  if (normalized !== value) {
-    warnCorrected(option, value, normalized, `an integer between ${min} and ${max}`);
-  }
-  return normalized;
-}
-
-/** Floor an option to an integer, reporting the correction. Non-finite values yield `fallback`. */
-export function normalizeInt(value: number, fallback: number, option: string): number {
-  const floored = Math.floor(value);
-  const normalized = Number.isFinite(floored) ? floored : fallback;
-
-  if (normalized !== value) {
-    warnCorrected(option, value, normalized, 'an integer');
-  }
-  return normalized;
+function describeRange(min: number, max: number): string {
+  if (Number.isFinite(min) && Number.isFinite(max)) { return `an integer between ${min} and ${max}`; }
+  if (min === 1) { return 'a positive integer'; }
+  return 'an integer';
 }

@@ -136,3 +136,14 @@ export function isDateBlocked(date: Date, rules: AvailabilityRules): boolean {
   const a = dayAvailability(date, rules);
   return a.disabled || a.unavailable;
 }
+
+/** True when no day of `[start, end]` falls within the calendar's bounds. */
+export function isPeriodOutsideBounds(
+  start: Date,
+  end: Date,
+  bounds: { minDate?: Date; maxDate?: Date },
+): boolean {
+  if (bounds.minDate && end < bounds.minDate) { return true; }
+  if (bounds.maxDate && start > bounds.maxDate) { return true; }
+  return false;
+}

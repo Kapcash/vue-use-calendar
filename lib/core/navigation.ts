@@ -1,5 +1,5 @@
 import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter } from "vue";
-import { normalizePositiveInt } from "../utils/validate";
+import { normalizeInt } from "../utils/validate";
 
 export interface NavigationOptions<TId extends number, TPeriod> {
   /** The initial period ID. */
@@ -50,14 +50,14 @@ export function createNavigation<TId extends number, TPeriod>({
 }: NavigationOptions<TId, TPeriod>) {
   // A window or a step of zero — or a negative, fractional or non-finite one — would
   // cache nothing and freeze navigation while the controls stay enabled.
-  const windowSize = normalizePositiveInt(rawWindowSize, 1, 'count');
-  const step = normalizePositiveInt(rawStep, 1, 'step');
+  const windowSize = normalizeInt(rawWindowSize, { option: 'count', fallback: 1, min: 1 });
+  const step = normalizeInt(rawStep, { option: 'step', fallback: 1, min: 1 });
 
   // Bounds and cache size are read at each use rather than captured, so a calendar built on
   // a reactive `minDate`/`maxDate` does not leave navigation stuck at the original bound.
   const minId = () => toValue(rawMinId);
   const maxId = () => toValue(rawMaxId);
-  const maxCacheSize = () => normalizePositiveInt(toValue(rawMaxCacheSize), 13, 'maxCacheSize');
+  const maxCacheSize = () => normalizeInt(toValue(rawMaxCacheSize), { option: 'maxCacheSize', fallback: 13, min: 1 });
 
   const currentPeriodId = ref<TId>(startId);
   const periodCache = shallowReactive(new Map<TId, TPeriod>());

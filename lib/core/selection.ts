@@ -2,7 +2,7 @@ import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReacti
 import { addDays, differenceInCalendarDays, parseISO } from "../utils/date-lib";
 import { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection, StateProvider } from "../types";
 import { dayAvailability, dayIdFromDate, isDateBlocked } from "../utils/date";
-import { normalizePositiveInt } from "../utils/validate";
+import { normalizeInt } from "../utils/validate";
 
 export interface SelectionConstraints {
   minRange?: number;
@@ -43,7 +43,7 @@ export function createSelectionState<T, M extends SelectionMode | undefined = un
   // the opposite side of the anchor from the cursor.
   const maxRange = constraints.maxRange === undefined
     ? undefined
-    : normalizePositiveInt(constraints.maxRange, 1, 'maxRange');
+    : normalizeInt(constraints.maxRange, { option: 'maxRange', fallback: 1, min: 1 });
   // A pre-selection must be a state the user could have reached by clicking. Anything the
   // calendar's own constraints refuse is dropped, and what is left is truncated to what the
   // mode can hold — first N as written, so `[start, end]` reads as written in range mode.
