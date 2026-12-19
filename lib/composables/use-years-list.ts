@@ -1,4 +1,4 @@
-import { addYears, format as formatDate } from "../utils/date-lib";
+import { addYears, endOfYear, format as formatDate, setYear } from "../utils/date-lib";
 import { computed, ComputedRef, toValue } from 'vue';
 import { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
 import { isPeriodOutsideBounds } from './use-months-list';
@@ -6,6 +6,7 @@ import { normalizeCount, normalizeInt } from '../utils/validate';
 
 const DEFAULT_YEARS_AMOUNT = 10;
 const DEFAULT_YEAR_FORMAT = 'yyyy';
+const JANUARY_1ST = new Date(2000, 0, 1);
 /** Upper bound on generated entries. A longer list is a misconfiguration, not a use case. */
 const MAX_YEARS_COUNT = 1000;
 
@@ -65,9 +66,8 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
     const yearsDates = computed<Date[]>(() => {
       const { fromYear } = normalizedParams.value;
       const nbOfYears = yearsCount.value;
-      // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
-      const anyJanuary = new Date(fromYear, 0, 1);
-      anyJanuary.setFullYear(fromYear);
+      // `setYear`, not the Date constructor, which maps years 0-99 onto 1900-1999
+      const anyJanuary = setYear(JANUARY_1ST, fromYear);
 
       return Array.from(Array(nbOfYears).keys()).map(i => addYears(anyJanuary, i));
     });
@@ -80,8 +80,7 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
 
       return yearsDates.value.map((date) => {
         const year = date.getFullYear();
-        const yearEnd = new Date(year, 11, 31);
-        yearEnd.setFullYear(year);
+        const yearEnd = endOfYear(date);
         return {
           label: formatDate(date, format, { locale: opts.locale }),
           year,

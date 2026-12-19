@@ -1,25 +1,16 @@
-import { format, isToday as dateFnsIsToday, isSameDay } from "./date-lib";
+import { format, isToday as dateFnsIsToday, isSameDay, parseISO } from "./date-lib";
 import { DateInput, DisabledPredicate } from "../types";
-
-/** A bare calendar date with no time and no zone: "YYYY-MM-DD". */
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Parse a date input.
  *
- * A date-only string means that calendar day in the local zone. `new Date("2026-05-10")`
- * would read it as UTC midnight, which is the previous day everywhere west of Greenwich.
- * A full ISO instant keeps its instant semantics and resolves to the local day containing it.
+ * Strings go through `parseISO`, which reads a date-only string as that calendar day in the
+ * local zone — `new Date("2026-05-10")` would read it as UTC midnight, the previous day
+ * everywhere west of Greenwich — keeps a full ISO instant's instant semantics, and handles
+ * years 0-99. A string that is not ISO 8601 yields an invalid date, which `toValidDate` reports.
  */
 export function parseDateInput(value: DateInput): Date {
-  if (typeof value === 'string' && DATE_ONLY.test(value)) {
-    const [year, month, day] = value.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
-    date.setFullYear(year, month - 1, day);
-    return date;
-  }
-  return value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  return typeof value === 'string' ? parseISO(value) : new Date(value.getTime());
 }
 
 /** Coerce a date option to a valid Date, or throw an error naming the option and the value. */

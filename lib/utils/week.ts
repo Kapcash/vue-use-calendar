@@ -1,4 +1,4 @@
-import { startOfWeek, endOfWeek, getWeek, getWeekYear, addDays, addWeeks, startOfWeekYear } from "./date-lib";
+import { endOfWeek, getWeek, getWeekYear, addDays, addWeeks, setYear, startOfWeekYear } from "./date-lib";
 import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from "../types";
 import { generateConsecutiveDays } from "../core/calendar-day";
 
@@ -48,20 +48,16 @@ export function weekIdFromDate(date: Date, settings: WeekSettings): WeekId {
  * Generate a Week object for a given WeekId.
  *
  * The returned `id` is derived from the week that was actually resolved, not from the
- * request. `approximateDateInWeek` assumes week 1 opens on 1 January, so week 53 of a
- * 52-week year lands in the following year; returning the requested id there would
- * produce an object whose own days map to a different week.
+ * request: week 53 of a 52-week year resolves to week 1 of the next year, and returning
+ * the requested id there would produce an object whose own days map to a different week.
  */
 export function generateWeek<T>(
   weekId: WeekId,
   options: NormalizedCalendarOptions<T>,
   stateProvider?: StateProvider,
 ): Week<T> {
-  // Approximate the date for this week: Jan 1 of the year + (weekNumber - 1) * 7 days
-  // Then find the actual week start/end
-  const approxDate = approximateDateInWeek(weekId, options);
-  const weekStart = startOfWeek(approxDate, weekOptions(options));
-  const weekEnd = endOfWeek(approxDate, weekOptions(options));
+  const weekStart = startOfWeekId(weekId, options);
+  const weekEnd = endOfWeek(weekStart, weekOptions(options));
 
   const days = generateConsecutiveDays(weekStart, weekEnd, options, undefined, stateProvider);
 
@@ -80,22 +76,24 @@ export function generateWeek<T>(
 }
 
 /**
- * Returns a date that falls within the given week.
- * Used as an anchor for ±7 day arithmetic in makeNextWeekId / makePrevWeekId.
+ * The first day of the given week.
+ * Also the anchor for ±7 day arithmetic in makeNextWeekId / makePrevWeekId.
  *
  * Anchored on the start of the week-year rather than on 1 January: which week contains
  * 1 January depends on `firstWeekContainsDate`, so under ISO numbering week 1 can open
  * as late as 4 January and the naive anchor names the wrong week.
  */
-function approximateDateInWeek(weekId: WeekId, settings: WeekSettings): Date {
-  const year = yearFromWeekId(weekId);
-  const weekNumber = weekFromWeekId(weekId);
+export function startOfWeekId(weekId: WeekId, settings: WeekSettings): Date {
+  return addWeeks(startOfYearWeeks(yearFromWeekId(weekId), settings), weekFromWeekId(weekId) - 1);
+}
 
-  // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
-  const midYear = new Date(year, 5, 1);
-  midYear.setFullYear(year);
+/** Any date in mid-year: always inside its own week-numbering year, whatever the week rules. */
+const MID_YEAR = new Date(2000, 5, 1);
 
-  return addWeeks(startOfWeekYear(midYear, weekOptions(settings)), weekNumber - 1);
+/** First day of the given week-numbering year. `setYear`, not the Date constructor, which
+ *  maps years 0-99 onto 1900-1999. */
+export function startOfYearWeeks(year: number, settings: WeekSettings): Date {
+  return startOfWeekYear(setYear(MID_YEAR, year), weekOptions(settings));
 }
 
 /**
@@ -104,7 +102,7 @@ function approximateDateInWeek(weekId: WeekId, settings: WeekSettings): Date {
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
 export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId, settings), 7), settings);
+  return (weekId) => weekIdFromDate(addDays(startOfWeekId(weekId, settings), 7), settings);
 }
 
 /**
@@ -113,5 +111,5 @@ export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => Week
  * years with 52 or 53 ISO weeks without any hardcoded week count.
  */
 export function makePrevWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
-  return (weekId) => weekIdFromDate(addDays(approximateDateInWeek(weekId, settings), -7), settings);
+  return (weekId) => weekIdFromDate(addDays(startOfWeekId(weekId, settings), -7), settings);
 }

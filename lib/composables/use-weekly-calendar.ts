@@ -5,8 +5,8 @@ import { createSelectionState } from "../core/selection";
 import { createKeyboardNavigation } from "../core/keyboard-navigation";
 import { createCalendarDay } from "../core/calendar-day";
 import { buildDayAttributes, resolveTabbableDay } from "../core/day-attrs";
-import { addWeeks, differenceInCalendarWeeks, format, startOfWeekYear } from "../utils/date-lib";
-import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions } from "../utils/week";
+import { addWeeks, differenceInCalendarWeeks, format } from "../utils/date-lib";
+import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from "../utils/week";
 import { dayIdFromDate, dayAvailability, parseDateInput, toValidDate } from "../utils/date";
 import { clampInt, warnDev } from "../utils/validate";
 
@@ -98,7 +98,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       step,
       // WeekId packs year * 100 + week, so two adjacent weeks across a New Year are 49
       // apart by subtraction. Rank eviction by the real number of weeks between them.
-      (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekForId(a, globalOptions), startOfWeekForId(b, globalOptions), weekOptions(globalOptions))),
+      (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekId(a, globalOptions), startOfWeekId(b, globalOptions), weekOptions(globalOptions))),
       pruneEvictedStates,
     );
     navReady = true;
@@ -368,14 +368,6 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   };
 }
 
-/** First day of the given week-numbering year. */
-function startOfYearWeeks(year: number, settings: WeekSettings): Date {
-  // setFullYear, because the Date constructor maps years 0-99 onto 1900-1999
-  const midYear = new Date(year, 5, 1);
-  midYear.setFullYear(year);
-  return startOfWeekYear(midYear, weekOptions(settings));
-}
-
 /**
  * Build a WeekId from a year and a week number, clamping the week to the range that
  * year actually has. The upper bound is derived — 52 or 53, depending on the year and
@@ -389,12 +381,6 @@ function normalizedWeekId(year: number, weekNumber: number, settings: WeekSettin
 
   const clamped = clampInt(weekNumber, 1, weeksInYear, 'weekNumber');
   return weekIdFromDate(addWeeks(yearStart, clamped - 1), settings);
-}
-
-/** The first day of a week, used only to measure the real distance between two week ids. */
-function startOfWeekForId(weekId: WeekId, settings: WeekSettings): Date {
-  const yearStart = startOfYearWeeks(yearFromWeekId(weekId), settings);
-  return addWeeks(yearStart, weekFromWeekId(weekId) - 1);
 }
 
 /** Two date lists denote the same calendar days, in the same order. Compared by day rather
