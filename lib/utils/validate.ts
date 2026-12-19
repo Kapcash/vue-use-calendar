@@ -10,11 +10,20 @@ const LOG_PREFIX = '[vue-use-calendar]';
 
 // Declared locally rather than pulling in @types/node: the library has no Node dependency,
 // and bundlers replace `process.env.NODE_ENV` at build time.
-declare const process: { env?: Record<string, string | undefined> } | undefined;
+declare const process: { env: Record<string, string | undefined> };
 
-/** True unless the bundle was built for production. */
-function isDev(): boolean {
-  return typeof process === 'undefined' || process.env?.NODE_ENV !== 'production';
+/** True unless the bundle was built for production.
+ *
+ *  Written as the bare literal `process.env.NODE_ENV` because that exact expression is what
+ *  bundlers replace: a `typeof process` guard or `process.env?.` would survive the build and,
+ *  in a browser with no `process`, report development forever. Unbundled ESM has no `process`
+ *  at all and lands in the catch. */
+export function isDev(): boolean {
+  try {
+    return process.env.NODE_ENV !== 'production';
+  } catch {
+    return true;
+  }
 }
 
 /** Report a corrected option value. Silent in production builds. */
