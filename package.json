@@ -42,6 +42,7 @@
     "deploy:example": "push-dir --dir=example/dist --branch=gh-pages --cleanup",
     "typecheck": "tsc --noEmit",
     "typecheck:example": "vue-tsc --noEmit -p example/tsconfig.json",
+    "typecheck:docs": "vue-tsc --noEmit -p docs/tsconfig.json",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
@@ -67,6 +68,7 @@
     "typescript": "^5.7.0",
     "vite": "^6.0.0",
     "vitepress": "^1.6.4",
+    "vitepress-plugin-llms": "^1.15.0",
     "vitest": "^3.0.0",
     "vue": "^3.5.0",
     "vue-eslint-parser": "^9.4.3",

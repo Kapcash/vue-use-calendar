@@ -35,10 +35,10 @@ const rules = {
 };
 
 export default [
-  { ignores: ['dist/**', 'example/dist/**', 'docs/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'example/dist/**', 'docs/.vitepress/cache/**', 'docs/.vitepress/dist/**', 'node_modules/**', 'coverage/**'] },
   js.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.mts'],
     languageOptions: {
       parser: tsParser,
       parserOptions: { sourceType: 'module', ecmaVersion: 'latest' },
@@ -75,7 +75,7 @@ export default [
   },
   {
     // Build and config files run in Node.
-    files: ['*.config.js', '*.config.ts', 'example/*.config.js'],
+    files: ['*.config.js', '*.config.ts', 'example/*.config.js', 'docs/.vitepress/*.{ts,mts}'],
     languageOptions: { globals: { ...globals.node } },
   },
 ];

@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declaration": false,
+    "types": ["vite/client"],
+    "paths": {
+      "vue-use-calendar": ["../lib/index.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.mts", "**/*.vue", "**/*.d.ts"],
+  "exclude": ["dist", "node_modules", ".vitepress/cache", ".vitepress/dist"]
+}

@@ -11,7 +11,12 @@
         <circle cx="9" cy="20" r="2"/>
       </svg>
       <span>Controls</span>
-      <button class="demo-cp-toggle" @click="open = !open" :aria-label="open ? 'Collapse controls' : 'Expand controls'">
+      <button
+        class="demo-cp-toggle"
+        :aria-expanded="open"
+        :aria-label="open ? 'Collapse controls' : 'Expand controls'"
+        @click="open = !open"
+      >
         {{ open ? '▲' : '▼' }}
       </button>
     </div>

@@ -1,300 +1,110 @@
-.calendar-demo-container {
-  margin: 2.5rem 0;
-  border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background-color: var(--vp-c-bg);
-  box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.1);
+/* The window chrome around every live example. */
+
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.demo-window {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.1);
 }
 
-.calendar-demo-container:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px -8px rgba(0, 0, 0, 0.15);
-}
-
-.calendar-demo-header {
+.demo-window-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 1rem;
   height: 40px;
-  background-color: var(--vp-c-bg-mute); /* Light tinted background for the header */
+  padding: 0 1rem;
   border-bottom: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-mute);
 }
 
-.calendar-demo-header .mac-dots {
-  display: flex;
-  gap: 6px;
-  flex: 1;
-}
-.calendar-demo-header .mac-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--vp-c-divider);
-}
-.calendar-demo-header .mac-dots span:nth-child(1) { background: #ff5f56; }
-.calendar-demo-header .mac-dots span:nth-child(2) { background: #ffbd2e; }
-.calendar-demo-header .mac-dots span:nth-child(3) { background: #27c93f; }
+.demo-window-dots,
+.demo-window-actions { flex: 1; display: flex; gap: 6px; }
+.demo-window-actions { justify-content: flex-end; }
+.demo-window-dots span { width: 10px; height: 10px; border-radius: 50%; }
+.demo-window-dots span:nth-child(1) { background: #ff5f56; }
+.demo-window-dots span:nth-child(2) { background: #ffbd2e; }
+.demo-window-dots span:nth-child(3) { background: #27c93f; }
 
-.calendar-demo-header .header-title {
+.demo-window-title {
+  flex: 2;
+  text-align: center;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--vp-c-text-3);
-  flex: 2;
-  text-align: center;
 }
 
-.calendar-demo-header .spacer {
-  flex: 1;
-}
-
-.calendar-demo-body {
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Horizontally centers the calendar */
-  background: var(--vp-c-bg); /* Clean white background */
-}
-
-/* Internal Demo Elements */
-
-.calendar-demo-body > p,
-.calendar-demo-body > div:first-child:not(.nav, .grid, .month-block) {
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--vp-c-text-1);
-}
-
-.calendar-demo-body .nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.calendar-demo-body .nav button {
-  padding: 6px 14px;
-  min-height: unset;
-  background: var(--vp-c-default-soft);
-  border-radius: 6px;
-  font-weight: 500;
-  transition: background 0.1s;
-}
-.calendar-demo-body .nav button:hover:not(:disabled) {
-  background: var(--vp-c-default-2);
-}
-.calendar-demo-body .nav button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.calendar-demo-body .nav span {
+.demo-window-actions a {
+  font-size: 0.75rem;
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.calendar-demo-body .grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(44px, 1fr));
-  gap: 1px;
-}
-
-.calendar-demo-body .grid > span {
-  text-align: center;
-  font-weight: 700;
-  font-size: 0.75em;
-  padding: 8px 0;
-  color: var(--vp-c-text-2);
-  text-transform: uppercase;
-}
-
-.calendar-demo-body .grid > button {
+.demo-window-body {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  padding: 4px 2px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  min-height: 44px;
-  color: var(--vp-c-text-1);
+  overflow-x: auto;
+  padding: 2rem 1rem;
 }
 
-.calendar-demo-body .grid > button:hover:not(:disabled):not(.selected):not(.between):not(.hovered) {
-  background-color: var(--vp-c-default-soft);
-}
+/* Demo markup must not inherit the doc's typography. */
+.demo-window-body h3 { margin: 0; padding: 0; border: 0; letter-spacing: normal; }
+.demo-window-body p { margin: 0; line-height: 1.5; }
 
-.calendar-demo-body .grid > button.selected {
-  background-color: var(--vp-c-brand-1);
-  color: white;
-  font-weight: 600;
-  box-shadow: 0 2px 8px -2px var(--vp-c-brand-1);
-}
+/* Inputs inside the controls panel. */
 
-.calendar-demo-body .grid > button.today {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: -2px;
-}
-
-.calendar-demo-body .grid > button.disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.calendar-demo-body .grid > button.other-month {
-  opacity: 0.4;
-}
-
-.calendar-demo-body .grid > button.weekend:not(.selected) {
-  color: var(--vp-c-brand-1);
-}
-
-.calendar-demo-body .grid > button.between {
-  background-color: var(--vp-c-brand-soft);
-  border-radius: 2px; /* Slight radius so it's not totally flat */
-}
-
-.calendar-demo-body .grid > button.hovered {
-  background-color: var(--vp-c-brand-soft);
-  opacity: 0.9;
-  border-radius: 8px; /* Smooth corners for hovered bound */
-}
-
-.calendar-demo-body .price {
-  font-size: 10px;
-  opacity: 0.8;
-  margin-top: 4px;
-  font-weight: 600;
-  color: var(--vp-c-text-2);
-}
-.calendar-demo-body .grid > button.selected .price {
-  color: white; /* Contrast handling on selected */
-}
-
-.calendar-demo-body .day-num {
-  font-weight: 600;
-}
-
-.calendar-demo-body .day-month {
-  font-size: 10px;
-  opacity: 0.7;
-  margin-top: 4px;
-  text-transform: uppercase;
-  font-weight: 700;
-}
-
-.calendar-demo-body .month-block {
-  margin-bottom: 2rem;
-  width: 100%; /* For vertically stacked months */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.calendar-demo-body .month-block h3 {
-  margin: 0 0 1rem 0;
-  text-align: center;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--vp-c-text-1);
-}
-
-/* ── Playground wrapper ──────────────────────────────────────────── */
-
-.demo-playground-wrapper {
-  display: flex;
-  gap: 1.5rem;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  margin: 2.5rem 0;
-}
-
-.demo-playground-wrapper > .calendar-demo-container {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-/* ── Control inputs (inside DemoControlPanel slot) ───────────────── */
-
-.demo-control-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+.demo-control-group { display: flex; flex-direction: column; gap: 6px; }
 
 .demo-control-label {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--vp-c-text-2);
-  text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-2);
 }
 
 .demo-control-group select,
-.demo-control-group input[type='date'],
-.demo-control-group input[type='number'] {
-  background: var(--vp-c-bg-soft);
+.demo-control-group input {
+  width: 100%;
+  padding: 5px 9px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
-  padding: 5px 9px;
-  font-size: 0.83rem;
+  background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-1);
-  width: 100%;
-  min-height: unset;
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s;
-  font-family: inherit;
+  font: inherit;
+  font-size: 0.83rem;
 }
 
 .demo-control-group select:focus,
-.demo-control-group input:focus {
-  border-color: var(--vp-c-brand-1);
-}
+.demo-control-group input:focus { border-color: var(--vp-c-brand-1); outline: none; }
 
 .demo-control-checkbox {
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
   font-size: 0.875rem;
-  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-mono);
+  cursor: pointer;
   user-select: none;
 }
 
-.demo-control-checkbox input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--vp-c-brand-1);
-  cursor: pointer;
-  flex-shrink: 0;
-}
+.demo-control-checkbox input { accent-color: var(--vp-c-brand-1); }
+.demo-control-divider { height: 1px; margin: 2px 0; background: var(--vp-c-divider); }
 
-.demo-control-divider {
-  height: 1px;
-  background: var(--vp-c-divider);
-  margin: 2px 0;
-}
+.VPDocAside .demo-cp { order: -1; width: 100%; position: static; }
 
 @media (max-width: 768px) {
-  .demo-playground-wrapper {
-    flex-direction: column;
-  }
-}
-
-/* Control panel when teleported into the VitePress aside */
-.VPDocAside .demo-cp {
-  width: 100%;
-  position: static;
+  .demo { flex-direction: column; }
 }
