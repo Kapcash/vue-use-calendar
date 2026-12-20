@@ -22,13 +22,10 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       step: monthsPerStep,
     });
 
-    // Every cached month was laid out under the old week start, so keeping them beside
-    // newly generated ones renders two different grids in one list. Month ids themselves do
-    // not depend on it, so re-anchoring is unnecessary. Selection survives: it lives in
-    // `selectedIds` and in the shared state map, neither of which is the period cache.
+    // Cached months were laid out under the old week start; month ids don't depend on it, so no re-anchor.
     watch(() => globalOptions.firstDayOfWeek, () => { nav.resetCache(); });
 
-    // Reactive currentMonthAndYear backed by nav — getter/setter removes watch loops.
+    // Getter/setter over `nav`, so no watchers are needed.
     const currentMonthAndYear = reactive({
       get month() { return monthFromMonthId(nav.currentPeriodId.value); },
       set month(value: number) {
@@ -58,9 +55,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       currentMonthAndYear,
       months: nav.allPeriods,
       visibleMonths: nav.visiblePeriods,
-      // `days` is the month's own days; `gridDays` adds the padding needed to fill the
-      // week rows. The old names were the other way round, so the obvious one was the
-      // one almost nobody wanted.
+      // `days` is the month's own days; `gridDays` adds the padding that fills the week rows.
       days,
       gridDays,
       gridLabel,

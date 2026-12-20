@@ -6,13 +6,7 @@ import { isPeriodOutsideBounds } from '../utils/date';
 const NB_OF_MONTHS = 12;
 const DEFAULT_MONTH_FORMAT: MonthInputFormat = 'MMMM';
 
-/**
- * The twelve months as selectable items.
- *
- * These used to be bare strings, which is why the "click the header to zoom out" navigation
- * every date picker has could not be built on them: no `Date` to jump to, and no way to tell
- * which months the calendar's own bounds rule out.
- */
+/** The twelve months as items, each with a `Date` to jump to and a `disabled` flag from the bounds. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useMonthsList (opts: NormalizedCalendarOptions<any>): (options?: MonthsListOptions) => ComputedRef<MonthListItem[]> {
   return (options: MonthsListOptions = {}): ComputedRef<MonthListItem[]> => {
@@ -29,8 +23,7 @@ export function useMonthsList (opts: NormalizedCalendarOptions<any>): (options?:
           year,
           date,
           isCurrent: today.getFullYear() === year && today.getMonth() === index,
-          // Disabled only when the whole month lies outside the bounds: a partially
-          // available month is still worth navigating to.
+          // Only when the whole month is out of bounds; a partly available one is still navigable.
           disabled: isPeriodOutsideBounds(startOfMonth(date), endOfMonth(date), opts),
         };
       });

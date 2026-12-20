@@ -65,9 +65,8 @@ export interface CalendarDay<T = unknown> {
 /** Unique index of a month: year * 12 + month (0-indexed month). */
 export type MonthId = number;
 
-/** Unique index of a week: weekYear * 100 + weekNumber.
- *  Numbering follows the `locale`: a locale that specifies ISO rules (most of Europe)
- *  produces ISO week numbers, and without a locale the US scheme applies. */
+/** Unique index of a week: weekYear * 100 + weekNumber. Numbering follows the `locale` (ISO
+ *  rules give ISO week numbers); without one, the US scheme applies. */
 export type WeekId = number;
 
 /** One row of a month grid. */
@@ -90,8 +89,7 @@ export interface Month<T = unknown> {
 export interface Week<T = unknown> {
   readonly id: WeekId;
   readonly weekNumber: number;
-  /** The month the week *starts* in. A week can span two, so the old `month` — the month
-   *  of day 0 under another name — was silently wrong for half of those. */
+  /** The month the week *starts* in; a week can span two. */
   readonly startMonth: number;
   /** The week-year, matching `id` and `currentWeekAndYear.year`. */
   readonly year: number;
@@ -152,8 +150,7 @@ export interface DayAttributes {
   tabindex: 0 | -1;
 }
 
-/** Why a selection gesture was refused. Every refusal used to be a bare `return`, so a
- *  consumer could not tell the user "minimum stay is 3 nights" — or anything at all. */
+/** Why a selection gesture was refused. */
 export type SelectionRejection =
   | { reason: 'readonly'; day: CalendarDayId }
   | { reason: 'disabled'; day: CalendarDayId }
@@ -197,10 +194,8 @@ export interface CalendarOptions<T = unknown> {
   minDate?: MaybeRefOrGetter<DateInput | undefined>;
   maxDate?: MaybeRefOrGetter<DateInput | undefined>;
   disabled?: MaybeRefOrGetter<Array<DateInput> | DisabledPredicate | undefined> | DisabledPredicate;
-  /** Dates that exist but cannot be chosen — booked, sold out, already taken. Unlike
-   *  `disabled` these stay reachable by keyboard and are announced with `aria-disabled`,
-   *  which is what WCAG expects: a user must be able to find out *why* a date is refused.
-   *  Accepts the same forms as `disabled`. */
+  /** Dates that exist but cannot be chosen (booked, sold out). Unlike `disabled`, they stay
+   *  keyboard-reachable and carry `aria-disabled`. Accepts the same forms as `disabled`. */
   unavailable?: MaybeRefOrGetter<Array<DateInput> | DisabledPredicate | undefined> | DisabledPredicate;
   firstDayOfWeek?: MaybeRefOrGetter<FirstDayOfWeek | undefined>;
   locale?: MaybeRefOrGetter<Locale | undefined>;
@@ -208,10 +203,8 @@ export interface CalendarOptions<T = unknown> {
   /** Days counted as weekend, as JS day numbers (0 = Sunday). Defaults to the locale's
    *  own weekend where the runtime reports one, otherwise `[0, 6]`. */
   weekendDays?: MaybeRefOrGetter<number[] | undefined>;
-  /** What the calendar should treat as today: the default anchor for `initialDate`, the day
-   *  `isToday` marks, and the first year `useYearsList` produces. Defaults to `new Date()`.
-   *  Pass the same value on the server and the client so a server-rendered calendar
-   *  hydrates instead of being thrown away. */
+  /** What the calendar treats as today: anchors `initialDate`, `isToday` and `useYearsList`.
+   *  Defaults to `new Date()`; pass the same value on server and client so SSR hydrates. */
   today?: MaybeRefOrGetter<DateInput | undefined>;
   /** Text direction. Only affects keyboard navigation: in `rtl` the Left and Right arrows
    *  swap, which is the one RTL concern that is state rather than styling. */
@@ -223,9 +216,8 @@ export interface NormalizedCalendarOptions<T = unknown> {
   initialDate: Date;
   minDate?: Date;
   maxDate?: Date;
-  /** `minDate`, `maxDate`, `disabled` and `unavailable` resolved into one memoised object.
-   *  Day generation reads it once per day, so rebuilding it per read showed up directly in
-   *  month-generation time. */
+  /** `minDate`, `maxDate`, `disabled` and `unavailable` resolved into one memoised object,
+   *  because day generation reads it once per day. */
   availabilityRules: AvailabilityRules;
   firstDayOfWeek: FirstDayOfWeek;
   locale?: Locale;
@@ -239,14 +231,8 @@ export interface NormalizedCalendarOptions<T = unknown> {
   meta: (date: Date) => T;
 }
 
-/**
- * A `modelValue` the library can write to.
- *
- * A getter-only `computed()` satisfies `Ref<Date[]>` structurally — TypeScript does not check
- * `readonly` modifiers in assignability — so it used to be accepted and then fail at the first
- * write with "computed value is readonly", leaving internal and external state diverged.
- * Resolving such a ref to an error type instead turns that into a compile error at the call site.
- */
+/** A `modelValue` the library can write to. A getter-only `computed()` passes as `Ref<Date[]>`
+ *  structurally, so it resolves to an error type here instead of failing at the first write. */
 export type WritableModelValue<R> = R extends ComputedRef<unknown>
   ? R extends WritableComputedRef<unknown>
     ? R
@@ -257,7 +243,7 @@ export interface MonthlyOptions<
   T = unknown,
   MV extends Ref<Date[]> = Ref<Date[]>,
 > extends SelectionOptions<T> {
-  /** @deprecated No effect since 1.0: bounds come from `minDate`/`maxDate`. */
+  /** @deprecated No effect: bounds come from `minDate`/`maxDate`. */
   infinite?: boolean;
   fullWeeks?: boolean;
   /** Always render six week rows, so the grid's height does not change on navigation. */
@@ -276,7 +262,7 @@ export interface WeeklyOptions<
   T = unknown,
   MV extends Ref<Date[]> = Ref<Date[]>,
 > extends SelectionOptions<T> {
-  /** @deprecated No effect since 1.0: bounds come from `minDate`/`maxDate`. */
+  /** @deprecated No effect: bounds come from `minDate`/`maxDate`. */
   infinite?: boolean;
   mode?: SelectionMode;
   /** Number of consecutive weeks to display simultaneously. Defaults to 1. */
@@ -331,12 +317,9 @@ export interface MonthlyCalendarComposable<T = unknown> {
   gridLabel: ComputedRef<string>;
   /** The resolved selection mode, read back for a component that forwards it. */
   mode: SelectionMode | undefined;
-  /** Select a day, whatever the mode. This replaced the old `listeners` bag: there is one
-   *  way to select, and a component whose `mode` is a runtime prop no longer needs a cast
-   *  to call it. */
+  /** Select a day, whatever the mode. */
   select: (day: CalendarDay<T>) => void;
-  /** The individual gestures, for a consumer that wants one explicitly rather than
-   *  whatever `mode` dictates. These were the contents of the old `listeners` bag. */
+  /** The individual gestures, for a consumer that wants one regardless of `mode`. */
   selectSingle: (day: CalendarDay<T>) => void;
   selectRange: (day: CalendarDay<T>) => void;
   selectMultiple: (day: CalendarDay<T>) => void;
@@ -355,9 +338,8 @@ export interface MonthlyCalendarComposable<T = unknown> {
   clearSelection: () => void;
   /** Currently focused day ID (keyboard navigation). */
   focusedDayId: Ref<string | null>;
-  /** Move keyboard focus. Arrows move by day or week; Home/End, PageUp/PageDown and their
-   *  Shift variants follow the ARIA grid pattern. Focus never leaves the visible window:
-   *  a move that needs a different period navigates there first. */
+  /** Move keyboard focus per the ARIA grid pattern. A move that needs a different period
+   *  navigates there first, so focus stays in the visible window. */
   moveFocus: (direction: FocusDirection) => void;
   /** Move focus to the calendar's own notion of today, bringing it into view. */
   focusToday: () => void;
@@ -401,12 +383,9 @@ export interface WeeklyCalendarComposable<T = unknown> {
   gridLabel: ComputedRef<string>;
   /** The resolved selection mode, read back for a component that forwards it. */
   mode: SelectionMode | undefined;
-  /** Select a day, whatever the mode. This replaced the old `listeners` bag: there is one
-   *  way to select, and a component whose `mode` is a runtime prop no longer needs a cast
-   *  to call it. */
+  /** Select a day, whatever the mode. */
   select: (day: CalendarDay<T>) => void;
-  /** The individual gestures, for a consumer that wants one explicitly rather than
-   *  whatever `mode` dictates. These were the contents of the old `listeners` bag. */
+  /** The individual gestures, for a consumer that wants one regardless of `mode`. */
   selectSingle: (day: CalendarDay<T>) => void;
   selectRange: (day: CalendarDay<T>) => void;
   selectMultiple: (day: CalendarDay<T>) => void;
@@ -425,9 +404,8 @@ export interface WeeklyCalendarComposable<T = unknown> {
   clearSelection: () => void;
   /** Currently focused day ID (keyboard navigation). */
   focusedDayId: Ref<string | null>;
-  /** Move keyboard focus. Arrows move by day or week; Home/End, PageUp/PageDown and their
-   *  Shift variants follow the ARIA grid pattern. Focus never leaves the visible window:
-   *  a move that needs a different period navigates there first. */
+  /** Move keyboard focus per the ARIA grid pattern. A move that needs a different period
+   *  navigates there first, so focus stays in the visible window. */
   moveFocus: (direction: FocusDirection) => void;
   /** Move focus to the calendar's own notion of today, bringing it into view. */
   focusToday: () => void;

@@ -15,33 +15,27 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       name: 'useWeeklyCalendar',
       options: globalOptions,
       selection: opts,
-      // Read through the options on every call, so a `firstDayOfWeek` or `locale` change —
-      // which re-encodes the week ids themselves — is picked up rather than frozen.
+      // Read on every call: a `firstDayOfWeek` or `locale` change re-encodes the week ids.
       periodIdOf: date => weekIdFromDate(date, globalOptions),
       generatePeriod: (id, stateProvider) => generateWeek(id, globalOptions, stateProvider),
       nextId: makeNextWeekId(globalOptions),
       prevId: makePrevWeekId(globalOptions),
-      // WeekId packs year * 100 + week, so two adjacent weeks across a New Year are 49
-      // apart by subtraction. Rank eviction by the real number of weeks between them.
+      // Adjacent weeks across New Year are 49 apart as ids, so measure real weeks.
       distance: (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekId(a, globalOptions), startOfWeekId(b, globalOptions), weekOptions(globalOptions))),
       shiftPeriod: (date, delta) => addWeeks(date, delta),
       windowSize: visibleWeeks,
       step: weeksPerStep,
     });
 
-    // A WeekId is `weekYear * 100 + weekNumber` under a particular week start and numbering
-    // scheme, so an id minted under the old one names a different week under the new one.
-    // Re-anchor on a real date from the week on screen, then discard everything generated
-    // under the old grid. Selection survives: it lives in `selectedIds`, not in the cache.
+    // A week id minted under the old week start names a different week under the new one.
     watch(() => [globalOptions.firstDayOfWeek, globalOptions.locale], () => {
-      // The midpoint of the displayed week, not its first day: under a different week start
-      // the old first day falls into the *previous* week, which would silently page backwards.
+      // Midpoint, not first day: under a new week start the old first day can fall in the previous week.
       const days = nav.currentPeriod.value?.days;
       const anchor = days?.[Math.floor(days.length / 2)]?.date ?? days?.[0]?.date;
       nav.resetCache(anchor ? weekIdFromDate(anchor, globalOptions) : undefined);
     });
 
-    // Reactive currentWeekAndYear backed by nav — getter/setter removes watch loops.
+    // Getter/setter over `nav`, so no watchers are needed.
     const currentWeekAndYear = reactive({
       get weekNumber() { return weekFromWeekId(nav.currentPeriodId.value); },
       set weekNumber(value: number) {
@@ -55,8 +49,7 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       },
     });
 
-    /** "8 – 14 June 2026": the span, which is what a live region should announce for a
-     *  week view. A bare week number tells a screen-reader user almost nothing. */
+    /** "8 Jun – 14 Jun 2026": the span, for a live region to announce. */
     const gridLabel = computed(() => {
       const visible = nav.visiblePeriods.value;
       if (visible.length === 0) { return ''; }
@@ -75,20 +68,14 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       weeks: nav.allPeriods,
       visibleWeeks: nav.visiblePeriods,
       days,
-      // A week never needs padding, so the grid and the period hold the same days.
-      // It exists so one component can render either composable.
+      // A week has no padding; this lets one component render either composable.
       gridDays: days,
       gridLabel,
     };
   };
 }
 
-/**
- * Build a WeekId from a year and a week number, clamping the week to the range that
- * year actually has. The upper bound is derived — 52 or 53, depending on the year and
- * on the first day of the week — never hardcoded. The id is produced from a real date
- * in the resulting week, so the accessors can never disagree with the days rendered.
- */
+/** A WeekId for `year` and `weekNumber`, clamped to the weeks that year has (52 or 53). */
 function normalizedWeekId(year: number, weekNumber: number, settings: WeekSettings): WeekId {
   const yearStart = startOfYearWeeks(year, settings);
   const nextYearStart = startOfYearWeeks(year + 1, settings);

@@ -5,8 +5,6 @@ import vuePlugin from 'eslint-plugin-vue';
 import vueParser from 'vue-eslint-parser';
 import globals from 'globals';
 
-/** Flat config. ESLint 9 no longer reads `.eslintrc.js`, which is why `yarn lint` had been
- *  exiting with a configuration error rather than linting anything. */
 const rules = {
   '@typescript-eslint/ban-ts-comment': 'warn',
   '@typescript-eslint/no-non-null-assertion': 'off',
@@ -59,9 +57,7 @@ export default [
       }],
     },
   },
-  // Spread the plugin's own flat configs rather than cherry-picking their rules: they also
-  // install the .vue processor, without which every eslint-disable comment in a SFC is
-  // reported as an unmatched directive.
+  // The plugin's configs install the .vue processor; cherry-picked rules would not.
   ...vuePlugin.configs['flat/recommended'],
   {
     files: ['**/*.vue'],

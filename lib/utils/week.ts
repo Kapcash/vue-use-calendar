@@ -2,12 +2,7 @@ import { endOfWeek, getWeek, getWeekYear, addDays, addWeeks, setYear, startOfWee
 import type { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from '../types';
 import { generateConsecutiveDays } from '../core/calendar-day';
 
-/**
- * The numeric base used to pack year and week number into a single integer WeekId.
- * Chosen as 100 because ISO week numbers never exceed 53, leaving no risk of collision
- * (e.g. week 3 of 2026 → 202603). This also makes the ID human-readable and sortable
- * with plain numeric comparison.
- */
+/** Packs year and week into one sortable integer WeekId; weeks never exceed 53, so 100 cannot collide. */
 const WEEK_ID_RADIX = 100;
 
 /** Compute WeekId from year and ISO week number: year * WEEK_ID_RADIX + week. */
@@ -25,16 +20,13 @@ export function weekFromWeekId(weekId: WeekId): number {
   return weekId % WEEK_ID_RADIX;
 }
 
-/** date-fns options for every week boundary and week number computation.
- *  Forwarding `locale` is what makes an ISO locale produce ISO week numbers:
- *  `firstWeekContainsDate` comes from the locale, and defaults to the US 1 without it. */
+/** date-fns options for week boundaries and numbers. Forwarding `locale` is what makes an ISO
+ *  locale produce ISO week numbers; without it `firstWeekContainsDate` defaults to the US 1. */
 export function weekOptions(settings: WeekSettings) {
   return { weekStartsOn: settings.firstDayOfWeek, locale: settings.locale } as const;
 }
 
-/**
- * Compute WeekId from a Date, under the locale's own week-numbering scheme.
- */
+/** Compute WeekId from a Date, under the locale's own week-numbering scheme. */
 export function weekIdFromDate(date: Date, settings: WeekSettings): WeekId {
   const opts = weekOptions(settings);
   const week = getWeek(date, opts);
@@ -42,13 +34,8 @@ export function weekIdFromDate(date: Date, settings: WeekSettings): WeekId {
   return weekIdFromYearWeek(year, week);
 }
 
-/**
- * Generate a Week object for a given WeekId.
- *
- * The returned `id` is derived from the week that was actually resolved, not from the
- * request: week 53 of a 52-week year resolves to week 1 of the next year, and returning
- * the requested id there would produce an object whose own days map to a different week.
- */
+/** Generate a Week for a WeekId. The returned `id` is the resolved week's: week 53 of a
+ *  52-week year resolves to week 1 of the next, and the requested id would not match its days. */
 export function generateWeek<T>(
   weekId: WeekId,
   options: NormalizedCalendarOptions<T>,
@@ -66,21 +53,14 @@ export function generateWeek<T>(
     id,
     weekNumber,
     startMonth: days[0].date.getMonth(),
-    // The week-year, matching the id and `currentWeekAndYear.year`. The calendar year of
-    // day 0 disagrees with both across a New Year boundary.
+    // The week-year, not the calendar year of day 0, which differs across New Year.
     year: yearFromWeekId(id),
     days,
   };
 }
 
-/**
- * The first day of the given week.
- * Also the anchor for ±7 day arithmetic in makeNextWeekId / makePrevWeekId.
- *
- * Anchored on the start of the week-year rather than on 1 January: which week contains
- * 1 January depends on `firstWeekContainsDate`, so under ISO numbering week 1 can open
- * as late as 4 January and the naive anchor names the wrong week.
- */
+/** The first day of the given week. Anchored on the week-year start, not 1 January: under ISO
+ *  numbering week 1 can open as late as 4 January. */
 export function startOfWeekId(weekId: WeekId, settings: WeekSettings): Date {
   return addWeeks(startOfYearWeeks(yearFromWeekId(weekId), settings), weekFromWeekId(weekId) - 1);
 }
@@ -94,20 +74,12 @@ export function startOfYearWeeks(year: number, settings: WeekSettings): Date {
   return startOfWeekYear(setYear(MID_YEAR, year), weekOptions(settings));
 }
 
-/**
- * Returns a function that advances a WeekId by one week.
- * Uses +7 days date arithmetic — correct across all year boundaries and
- * years with 52 or 53 ISO weeks without any hardcoded week count.
- */
+/** Returns a function that advances a WeekId by one week, via +7 days so no week count is hardcoded. */
 export function makeNextWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
   return (weekId) => weekIdFromDate(addDays(startOfWeekId(weekId, settings), 7), settings);
 }
 
-/**
- * Returns a function that moves a WeekId back by one week.
- * Uses -7 days date arithmetic — correct across all year boundaries and
- * years with 52 or 53 ISO weeks without any hardcoded week count.
- */
+/** Returns a function that moves a WeekId back by one week, via -7 days so no week count is hardcoded. */
 export function makePrevWeekId(settings: WeekSettings): (weekId: WeekId) => WeekId {
   return (weekId) => weekIdFromDate(addDays(startOfWeekId(weekId, settings), -7), settings);
 }

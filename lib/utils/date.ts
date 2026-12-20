@@ -1,14 +1,8 @@
 import { format, isToday as dateFnsIsToday, isSameDay, parseISO } from './date-lib';
 import type { DateInput, DisabledPredicate } from '../types';
 
-/**
- * Parse a date input.
- *
- * Strings go through `parseISO`, which reads a date-only string as that calendar day in the
- * local zone — `new Date("2026-05-10")` would read it as UTC midnight, the previous day
- * everywhere west of Greenwich — keeps a full ISO instant's instant semantics, and handles
- * years 0-99. A string that is not ISO 8601 yields an invalid date, which `toValidDate` reports.
- */
+/** Parse a date input. `parseISO` reads a date-only string as a local day; `new Date("2026-05-10")`
+ *  is UTC midnight, the previous day west of Greenwich. Non-ISO strings give an invalid date. */
 export function parseDateInput(value: DateInput): Date {
   return typeof value === 'string' ? parseISO(value) : new Date(value.getTime());
 }
@@ -43,13 +37,8 @@ interface WeekInfoCarrier {
   weekInfo?: { weekend: number[] };
 }
 
-/**
- * The weekend of a locale, as JS day numbers (0 = Sunday).
- *
- * Read from `Intl.Locale`, whose weekend is in ISO numbering (1 = Monday … 7 = Sunday).
- * Returns undefined where the runtime does not carry week info, or the code is unknown,
- * so the caller can fall back.
- */
+/** The weekend of a locale as JS day numbers (0 = Sunday), or undefined where the runtime
+ *  carries no week info or the code is unknown. */
 export function weekendDaysOfLocale(localeCode: string | undefined): number[] | undefined {
   if (!localeCode) { return undefined; }
   // Memoised per code: a locale's weekend does not change at runtime, and constructing an
@@ -101,13 +90,7 @@ export interface AvailabilityRules {
   unavailableFn?: DisabledPredicate;
 }
 
-/**
- * Classify a day against the calendar's rules.
- *
- * The reason was previously computed and thrown away, so a consumer could never tell a date
- * outside the allowed window from one that is merely booked — and the two need different
- * treatment both in the UI and for ARIA.
- */
+/** Classify a day against the calendar's rules, reporting which rule applied. */
 export function dayAvailability(date: Date, rules: AvailabilityRules): DayAvailability {
   const { disabledIds, minDate, maxDate, disabledFn, unavailableIds, unavailableFn } = rules;
 

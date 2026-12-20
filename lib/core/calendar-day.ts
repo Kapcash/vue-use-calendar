@@ -14,14 +14,7 @@ interface DayRange {
   to: Date;
 }
 
-/**
- * Create a single CalendarDay object with reactive state.
- *
- * When a `stateProvider` is given, the state object is obtained from the
- * shared registry so that multiple CalendarDay instances with the same id
- * (e.g. a "real" day and its isPadding padding copy) share the exact same
- * reactive state reference.
- */
+/** Create a CalendarDay; with a `stateProvider`, copies of one date share one state object. */
 export function createCalendarDay<T>(
   date: Date,
   options: NormalizedCalendarOptions<T>,
@@ -73,18 +66,7 @@ export function availabilityOf<T>(
   return availability;
 }
 
-/**
- * Per-calendar registry of `meta` computeds, keyed by day id.
- *
- * Evaluating `meta` as a plain property made it a snapshot: data loaded after construction
- * never appeared, and because it ran once per CalendarDay *copy*, two days with the same date
- * could hold different metadata depending on which one was generated when.
- *
- * A computed fixes both. Keyed on the normalized options object — which is one per
- * `useCalendar()` — so a real day and its isPadding padding copy, and the same date seen
- * through a monthly and a weekly view of one calendar, all resolve to the same computed and
- * therefore to equal meta. The WeakMap lets the whole registry go when the calendar does.
- */
+// One `meta` computed per day id per calendar, so every copy of a date sees the same, reactive meta.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const metaRegistries = new WeakMap<NormalizedCalendarOptions<any>, Map<string, ComputedRef<unknown>>>();
 
@@ -102,12 +84,7 @@ function metaFor<T>(id: string, date: Date, options: NormalizedCalendarOptions<T
   return entry as ComputedRef<T>;
 }
 
-/**
- * Drop the meta computeds of days that `keep` rejects, so the registry stays bounded like the
- * day-state registry it shadows. A day object still held elsewhere — by a consumer, or by
- * another view of the same calendar — keeps its own computed by reference; only a copy created
- * later gets a fresh one, which resolves to the same value.
- */
+/** Drop the meta computeds of days that `keep` rejects, keeping the registry as bounded as the day states. */
 export function pruneMeta<T>(options: NormalizedCalendarOptions<T>, keep: (id: string) => boolean): void {
   const registry = metaRegistries.get(options);
   if (!registry) { return; }
@@ -116,11 +93,7 @@ export function pruneMeta<T>(options: NormalizedCalendarOptions<T>, keep: (id: s
   }
 }
 
-/**
- * Generate consecutive CalendarDay objects from `from` to `to` (inclusive).
- * Never mutates the input dates.
- * Throws if `from > to`.
- */
+/** CalendarDays from `from` to `to`, inclusive. Throws if `from > to`. */
 export function generateConsecutiveDays<T>(
   { from, to }: DayRange,
   options: NormalizedCalendarOptions<T>,
@@ -135,12 +108,10 @@ export function generateConsecutiveDays<T>(
     );
   }
 
-  // Count the days rather than walking until a timestamp comparison stops.
-  // Where a DST transition removes local midnight, `startOfDay` returns 01:00, and that
-  // offset accumulates through `addDays` until the loop ends one day early.
+  // Count, don't compare timestamps: where DST removes local midnight, `startOfDay` returns 01:00 and the loop ends a day early.
   const dayCount = differenceInCalendarDays(end, start) + 1;
 
-  // Anchor at midday so no transition can move an `addDays` result across a date boundary.
+  // Midday, so no DST transition can move an `addDays` result across a date boundary.
   const anchor = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12);
 
   const days: CalendarDay<T>[] = [];

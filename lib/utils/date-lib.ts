@@ -1,15 +1,5 @@
-/**
- * The library's single point of contact with `date-fns`.
- *
- * Every date computation in `lib/` imports from here rather than from `date-fns` directly.
- * That is the whole seam: swapping the date library, or offering a Temporal build, becomes
- * a change to this one file instead of a change spread across thirteen. It costs nothing
- * today — the re-exports are erased by the bundler — and it is the difference between a
- * contained migration and an unbounded one.
- *
- * Rule: nothing under `lib/` may import from `date-fns` except this module and the one
- * `Locale` type import in `types.ts`, which is a type and disappears at build time.
- */
+/** The only module under `lib/` that imports `date-fns` (ESLint enforces it), and so the seam
+ *  for swapping the date library. */
 export {
   addDays,
   addMonths,

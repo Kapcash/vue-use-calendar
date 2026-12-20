@@ -1,25 +1,6 @@
 import type { CalendarDay, CalendarDayId, DayAttributes } from '../types';
 
-/**
- * Attributes for one day cell.
- *
- * D9-2 chose data attributes over prop getters: they compose with CSS attribute selectors
- * (`[data-selected] { … }`) and keep the library out of the consumer's markup decisions.
- *
- * Three ARIA attributes come along with them, because they encode state the consumer would
- * otherwise have to recompute from the day object by hand, and getting them wrong is the
- * difference between a usable date picker and one a screen reader announces as "button, 15":
- *
- * - `aria-selected` — the cell's selected state within the grid.
- * - `aria-disabled` — set for an *unavailable* day, which stays focusable so the user can
- *   reach it and be told why it is refused. A `disabled` day is out of bounds and is simply
- *   not rendered as actionable.
- * - `tabindex` — the roving tabindex: exactly one cell in the grid is tabbable.
- *
- * Everything else in the ARIA grid contract — `role="grid"`, the row structure, the grid's
- * accessible name, `abbr` on weekday headers, and the live region announcing the visible
- * month — belongs to the consumer's markup. The README documents it.
- */
+/** Data attributes plus `aria-selected`, `aria-disabled` and the roving `tabindex` for one day cell. The rest of the grid's ARIA is the consumer's markup. */
 export function buildDayAttributes<T>(
   day: CalendarDay<T>,
   focusedDayId: CalendarDayId | null,
@@ -46,13 +27,7 @@ export function buildDayAttributes<T>(
   };
 }
 
-/**
- * Which day carries `tabindex="0"`.
- *
- * A grid has exactly one tab stop. Focus wins; failing that today, if it is on screen and
- * reachable; failing that the first selected day; failing that the first day that is not
- * out of bounds. Without this a keyboard user tabs through every cell in the month.
- */
+/** The grid's single tab stop: focused, else today, else first selected, else first enabled day. */
 export function resolveTabbableDay<T>(
   days: CalendarDay<T>[],
   focusedDayId: CalendarDayId | null,

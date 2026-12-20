@@ -1,10 +1,4 @@
-/**
- * Validation of numeric options.
- *
- * Out-of-range values are clamped rather than thrown, so a misconfigured app keeps
- * running, and the correction is reported through `console.warn` outside production
- * so the mistake is still visible in development.
- */
+/** Numeric option validation: bad values are clamped, and warned about outside production. */
 
 const LOG_PREFIX = '[vue-use-calendar]';
 
@@ -12,12 +6,8 @@ const LOG_PREFIX = '[vue-use-calendar]';
 // and bundlers replace `process.env.NODE_ENV` at build time.
 declare const process: { env: Record<string, string | undefined> };
 
-/** True unless the bundle was built for production.
- *
- *  Written as the bare literal `process.env.NODE_ENV` because that exact expression is what
- *  bundlers replace: a `typeof process` guard or `process.env?.` would survive the build and,
- *  in a browser with no `process`, report development forever. Unbundled ESM has no `process`
- *  at all and lands in the catch. */
+/** True unless built for production. Keep the bare `process.env.NODE_ENV` literal: bundlers
+ *  replace exactly that, and a `typeof process` guard would survive the build. */
 export function isDev(): boolean {
   try {
     return process.env.NODE_ENV !== 'production';
@@ -49,12 +39,8 @@ interface IntRule {
   clampBelow?: boolean;
 }
 
-/**
- * Normalize a numeric option to an integer within `[min, max]`. Fractions are floored, values
- * above `max` are clamped, and anything non-finite — or below `min`, unless `clampBelow` —
- * becomes `fallback`. `undefined` yields `fallback` without a warning: it means "not set".
- * Every other correction is reported through `warnCorrected`.
- */
+/** Floor to an integer in `[min, max]`; non-finite, or below `min` unless `clampBelow`, gives
+ *  `fallback`. `undefined` means "not set" and returns `fallback` silently; other fixes warn. */
 export function normalizeInt(
   value: number | undefined,
   { option, fallback, min = -Infinity, max = Infinity, clampBelow = false }: IntRule,

@@ -19,34 +19,14 @@ export interface SelectionConfig extends SelectionConstraints {
   mode?: SelectionMode;
 }
 
-/**
- * Centralized selection and hover state management.
- *
- * Owns a `stateMap` — a shallowReactive Map<string, CalendarDayState> that is
- * the single source of truth for per-day UI state. All CalendarDay objects with
- * the same `id` share the **same** state reference via `getOrCreateState()`.
- *
- * Range computations use lexicographic ID comparison ("YYYY-MM-DD") over the
- * stateMap keys, so duplicate entries from isPadding padding never distort ranges.
- *
- * State updates are targeted — only the IDs that actually change state are touched,
- * keeping hover and selection fast even for large calendars.
- *
- * `inRangeIds` reacts to both `selectedIds` and `stateMap` (which is shallowReactive),
- * so days in newly navigated months are immediately flagged as `inRange: true` without
- * requiring a user interaction.
- */
+/** Selection, hover and the shared per-day `stateMap`: one state object per day id. */
 export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, config: SelectionConfig = {}) {
   const { mode, minRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject } = config;
-  // A maxRange below 1 is not a meaningful configuration: the hover clamp would land on
-  // the opposite side of the anchor from the cursor.
+  // Below 1 the hover clamp would land on the opposite side of the anchor.
   const maxRange = config.maxRange === undefined
     ? undefined
     : normalizeInt(config.maxRange, { option: 'maxRange', fallback: 1, min: 1 });
-  // A pre-selection must be a state the user could have reached by clicking. Anything the
-  // calendar's own constraints refuse is dropped, and what is left is truncated to what the
-  // mode can hold — first N as written, so `[start, end]` reads as written in range mode.
-  // A calendar with no mode exposes every handler, so only an explicit maxSelections bounds it.
+  // Pre-selection is truncated to what the mode can hold; with no mode only maxSelections bounds it.
   const selectionLimit = mode === 'single' ? 1
     : mode === 'range' ? 2
     : maxSelections ?? Infinity;
@@ -62,10 +42,7 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
 
   const preSelectedIds = admissibleIds(options.preSelection);
 
-  // Range decoration — `between`, `isRangeStart`, `isRangeEnd` — is meaningful only when the
-  // calendar is actually driving a range. A `single` or `multiple` calendar that happens to hold
-  // two selections is not a range, and must not be painted as one. No mode at all exposes every
-  // handler, so the consumer may be driving a range by hand: keep the decoration there.
+  // Two selections in `single`/`multiple` mode are not a range. No mode: the consumer may drive one.
   const decoratesRange = mode === 'range' || mode === undefined;
 
   const selectedIds = reactive(new Set<string>(preSelectedIds));
@@ -91,9 +68,7 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     return state;
   }
 
-  /** Compute the set of day IDs strictly between the two selected endpoints.
-   *  Reacts to both selectedIds and stateMap, so newly navigated months that
-   *  fall within the range get flagged immediately without a user interaction. */
+  /** Day ids strictly between the two endpoints; tracks `stateMap`, so newly navigated months get flagged. */
   const inRangeIds = computed<Set<string>>(() => {
     if (!decoratesRange || selectedIds.size !== 2) {
       return new Set();
@@ -109,10 +84,7 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     return result;
   });
 
-  // watchEffect with flush: 'sync' propagates between-state to the stateMap
-  // immediately on every reactive change (no component flush cycle to wait for).
-  // This ensures between-state is accurate synchronously after any selection change
-  // and also re-runs when new days are added to stateMap via navigation.
+  // Sync flush keeps range state accurate right after a selection change, and re-runs when navigation adds days.
   let prevBetweenIds = new Set<string>();
   let prevRangeStartId: string | null = null;
   let prevRangeEndId: string | null = null;
@@ -158,10 +130,7 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     prevRangeEndId = newEndId;
   }
 
-  // How many times the between/endpoint sync has actually run. Internal to this module — the
-  // composables never surface it — and used by the tests to pin the shape of S6-02: the sync
-  // must be O(periods), not O(periods x days). A plain holder rather than a ref, so reading it
-  // can never make a test's own effect depend on it.
+  // Test-only counter of range syncs; a plain holder, not a ref, so reading it creates no dependency.
   const inRangeSyncRuns = { value: 0 };
 
   let insertDepth = 0;
@@ -182,11 +151,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     syncRangeEndpoints();
   }, { flush: 'sync' });
 
-  /** Run `fn` with the between-sync suspended, flushing it once at the end.
-   *
-   *  Generating a period inserts days one at a time, and the sync effect runs at `flush: 'sync'`
-   *  over the whole registry — so one period cost one full scan per day it contained. Batching
-   *  turns that back into a single scan per period. Nested calls join the outermost batch. */
+  /** Run `fn` with the range sync suspended, flushing it once at the end.
+   *  Nested calls join the outermost batch. */
   function batchStateInserts<R>(fn: () => R): R {
     insertDepth++;
     try {
@@ -200,15 +166,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     }
   }
 
-  /** Drop day states that nothing refers to any more.
-   *
-   *  `liveIds` is every day id still present in a cached period. A state survives when it is
-   *  live, selected, hovered, or named by `alsoKeep` (the focused day). Anything else is no
-   *  longer reachable through the library's own API, and keeping it is what grew the registry
-   *  to thousands of entries for a few hundred rendered days.
-   *
-   *  A `CalendarDay` a consumer still holds keeps its own state object alive by reference; that
-   *  copy simply stops receiving updates. That is the documented trade-off of D6-1 option A. */
+  /** Drop states that are not in `liveIds`, selected, hovered or `alsoKeep`.
+   *  A pruned day a consumer still holds stops updating. */
   function pruneStates(liveIds: Set<string>, alsoKeep?: string | null) {
     for (const id of stateMap.keys()) {
       if (liveIds.has(id) || selectedIds.has(id) || hoveredIds.has(id)) { continue; }
@@ -230,11 +189,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     hoveredIds.clear();
   }
 
-  // A handler mutates the id set and the per-day `state` in several steps. Observers running
-  // at `flush: 'sync'` would otherwise see every intermediate — an empty selection between the
-  // clear and the add, or a day already flagged as a range endpoint but not yet `selected`.
-  // So notification is suspended for the duration of a handler and flushed once at the end,
-  // and only if the selection actually changed.
+  // Sync observers must not see a handler's intermediate states:
+  // notify once, after it, and only if the selection changed.
   const commitListeners = new Set<() => void>();
   let commitDepth = 0;
 
@@ -284,9 +240,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     return null;
   }
 
-  /** The first blocked day strictly between two ids, or null. Evaluated against the
-   *  calendar's own rules rather than the state map, so days that are not currently
-   *  rendered still count — a range can span months that were never navigated to. */
+  /** The first blocked day strictly between two ids, or null. Reads the rules, not `stateMap`,
+   *  because a range can span months that were never rendered. */
   function blockedInside(aId: string, bId: string): string | null {
     const [lo, hi] = aId < bId ? [aId, bId] : [bId, aId];
     const start = parseISO(lo);
@@ -330,15 +285,12 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
   function selectRange(day: CalendarDay<T>) {
     commit(() => {
       applyRangeClick(day);
-      // Hover decoration belongs to the gesture, not to its outcome: reset it whichever way
-      // the click went, so a refused one does not leave the preview band lit until the next
-      // mouse move.
+      // Reset hover even when the click is refused, or the preview band stays lit.
       clearHoverStates();
     });
   }
 
-  /** The selection half of a range click. Every rejection is a bare `return` here, so the
-   *  caller owns the hover reset and it cannot be skipped by one. */
+  /** The selection half of a range click; the caller resets hover, so a rejection's `return` cannot skip it. */
   function applyRangeClick(day: CalendarDay<T>) {
     if (refuseGesture(day)) { return; }
     if (selectedIds.size >= 2) {
@@ -365,8 +317,7 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
           return;
         }
         if (!allowNonContiguousRanges) {
-          // Only the endpoints were ever checked, so a range could be booked straight
-          // through a day nobody is allowed to have.
+          // The endpoints alone do not catch a blocked day inside the range.
           const blocked = blockedInside(existingId, day.id);
           if (blocked) { reject({ reason: 'range-blocked', day: day.id, blocked }); return; }
         }
@@ -451,15 +402,10 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     }
   }
 
-  /** A real DOM event-handler map for one day cell, so `v-on="dayHandlers(day)"` works.
-   *
-   *  The old `listeners` object took a `CalendarDay` rather than an event, so spreading it
-   *  into `v-on` failed to type-check and, forced through, threw as soon as a MouseEvent
-   *  arrived where a day was expected. Hover handlers are attached only where they mean
-   *  something, so a single-select calendar does not pay for them. */
+  /** DOM event handlers for one day cell, for `v-on="dayHandlers(day)"`.
+   *  Hover handlers exist only in `range` mode. */
   function dayHandlers(day: CalendarDay<T>) {
-    // Only where a click builds a range. A mode-less calendar clicks as single-select, so a
-    // hover band there would preview a range the next click throws away.
+    // A mode-less calendar clicks as single-select, so a hover band would preview a range it never builds.
     const tracksHover = mode === 'range';
     return {
       onClick: () => select(day),
@@ -482,13 +428,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
   }
 
   function dispatchDate(date: Date) {
-    // The day may not be rendered yet, so the constraints are evaluated against the calendar's
-    // own options rather than read out of the stateMap: "not currently cached" is not the same
-    // thing as "not disabled". Selecting a far-off date that *is* allowed stays supported —
-    // that is the whole point of the programmatic API.
-    // The handlers only read `disabled`/`unavailable` off the day, so a stand-in carrying the
-    // rule-derived availability is enough — and routing a blocked date through them, rather than
-    // returning early, is what gives a programmatic refusal the same `onReject` a click gets.
+    // The date may not be rendered, so availability comes from the rules, not `stateMap`.
+    // Routing a blocked date through the handlers gives it the same `onReject` a click gets.
     const { disabled, unavailable } = dayAvailability(date, options.availabilityRules);
     const id = dayIdFromDate(date);
     const fakeDay = {

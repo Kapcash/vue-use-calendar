@@ -21,16 +21,9 @@ export function useCalendar<T = unknown>(rawOptions?: CalendarOptions<T>): Calen
   };
 }
 
-/** Normalize user input options:
- * - add default values
- * - normalize the multiple types into one type
- * - skip non valid options
- * - each property is a getter so refs / getters passed as option values stay reactive
- */
+/** Apply defaults and coerce inputs; every property is a getter, so refs and getters stay reactive. */
 export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): NormalizedCalendarOptions<T> {
-  // Memoised. `disabledIds` is read once per generated day, and rebuilding the Set on every
-  // read made month generation O(days x disabled dates) with an allocation per day. `computed`
-  // keeps it reactive, which the composables' disabled watchEffect depends on.
+  // Memoised: `disabledIds` is read once per generated day, so rebuilding the Set per read is quadratic.
   const disabled = computed(() => resolveDisabled(opts.disabled, 'disabled'));
   const disabledIds = computed(() => new Set(
     disabled.value.dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'disabled')))) ?? [],
@@ -40,13 +33,12 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
     unavailable.value.dates?.map(dis => dayIdFromDate(startOfDay(toValidDate(dis, 'unavailable')))) ?? [],
   ));
 
-  // Each parsed once per change rather than on every read: the bounds feed `initialDate`,
-  // navigation and the availability rules.
+  // Parsed once per change; the bounds feed `initialDate`, navigation and the availability rules.
   const optionalDay = (value: DateInput | undefined, option: string) => value ? startOfDay(toValidDate(value, option)) : undefined;
   const minDate = computed(() => optionalDay(toValue(opts.minDate), 'minDate'));
   const maxDate = computed(() => optionalDay(toValue(opts.maxDate), 'maxDate'));
 
-  // `isWeekend` reads this once per day, so it is memoised rather than re-resolving the locale.
+  // Memoised: `isWeekend` reads it once per day.
   const weekendDays = computed(() => toValue(opts.weekendDays)
     ?? weekendDaysOfLocale(toValue(opts.locale)?.code)
     ?? DEFAULT_WEEKEND_DAYS);
@@ -66,8 +58,7 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return availabilityRules.value;
     },
     get today(): Date {
-      // The one place the library reads the clock. Injecting it is what lets a server and a
-      // client agree on which day is today, rather than each asking their own host.
+      // The one place the library reads the clock, so a server and a client can agree on today.
       const v = toValue(opts.today);
       return v ? startOfDay(toValidDate(v, 'today')) : startOfDay(new Date());
     },
@@ -81,9 +72,7 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return maxDate.value;
     },
     get firstDayOfWeek(): FirstDayOfWeek {
-      // `??`, so an explicit 0 is a choice rather than an omission. Falling back to the
-      // locale's own week start: passing a locale and getting a Sunday-first French
-      // calendar is not what the option implies.
+      // `??`, so an explicit 0 is a choice; otherwise the locale's own week start.
       return toValue(opts.firstDayOfWeek)
         ?? (toValue(opts.locale)?.options?.weekStartsOn as FirstDayOfWeek | undefined)
         ?? 0;
@@ -109,18 +98,10 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
   };
 }
 
-/** Probe date used to tell a bare predicate apart from a bare getter. Any date works:
- *  a getter ignores the argument, a predicate answers with a boolean. */
+/** Any date works: a getter ignores it, a predicate answers a boolean. */
 const DISABLED_PROBE_DATE = new Date(2000, 0, 1);
 
-/** Resolve the `disabled` option, which may be a date array, a ref or getter holding one,
- *  a predicate, or a ref or getter holding a predicate.
- *
- *  A bare function is ambiguous — `() => dates` and `(date = today) => boolean` are
- *  indistinguishable by arity — so it is called with a probe date and classified on what it
- *  returns. Calling it here is also what keeps a getter reactive: this runs inside the
- *  enclosing option getter, so the dependency is tracked as usual.
- */
+/** A bare function is ambiguous by arity, so it is probed with a date and classified by what it returns. */
 function resolveDisabled<T>(
   raw: CalendarOptions<T>['disabled'],
   option: 'disabled' | 'unavailable',
@@ -135,10 +116,7 @@ function resolveDisabled<T>(
   if (typeof resolved === 'function') { return { predicate: resolved as DisabledPredicate }; }
   if (Array.isArray(resolved)) { return { dates: resolved as Array<DateInput> }; }
 
-  // A bare function that answered neither a boolean nor dates — `d => set.has(id(d)) || undefined`,
-  // a 0/1 — cannot be classified, and silently disabling nothing is the worst outcome. A getter
-  // may legitimately return `undefined`, so that case only warns when the function declares a
-  // parameter, i.e. was written as a predicate.
+  // Unclassifiable: warn rather than silently disable nothing. A getter may return `undefined`, so only warn if it takes a parameter.
   if (typeof raw === 'function' && (resolved != null || raw.length > 0)) {
     warnDev(
       `\`${option}\` was given a function that returned ${typeof resolved} when probed with a date. `

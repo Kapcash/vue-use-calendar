@@ -17,8 +17,7 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
     // From the calendar's own clock, so a server and a client produce the same list.
     const currentYear = () => opts.today.getFullYear();
 
-    // Compute normalized parameters with defaults applied
-    // `??` rather than `||` throughout: an explicit 0 is a value, not an omission.
+    // `??` rather than `||` throughout: an explicit 0 is a value.
     const normalizedParams = computed<{ fromYear: number; toYear: number | undefined; amount: number }>(() => {
       const rawFrom = toValue(options.fromYear);
       const rawTo = toValue(options.toYear);
@@ -27,8 +26,7 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       const rawPageSize = toValue(options.pageSize);
       const rawPage = toValue(options.page);
 
-      // Paging, for a decade view: `pageSize: 12, page: n` walks the grid a block at a time
-      // without the consumer recomputing `fromYear`/`toYear` on every click.
+      // Paging for a decade-style grid: blocks of `pageSize` years aligned to multiples of it.
       if (rawPageSize != null) {
         const size = normalizeInt(rawPageSize, { option: 'pageSize', fallback: 1, min: 1, max: MAX_YEARS_COUNT });
         const page = rawPage == null ? 0 : normalizeInt(rawPage, { option: 'page', fallback: 0 });
@@ -53,7 +51,6 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       return { fromYear, toYear, amount: amount ?? 0 };
     });
 
-    // Compute number of years to generate
     const yearsCount = computed<number>(() => {
       const { fromYear, toYear, amount } = normalizedParams.value;
       // +1 because we include the last year
@@ -62,7 +59,6 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       return normalizeInt(count, { option: toYear != null ? 'toYear' : 'amount', fallback: 0, min: 0, max: MAX_YEARS_COUNT });
     });
 
-    // Compute array of year dates
     const yearsDates = computed<Date[]>(() => {
       const { fromYear } = normalizedParams.value;
       const nbOfYears = yearsCount.value;
@@ -72,8 +68,6 @@ export function useYearsList (opts: NormalizedCalendarOptions<any>): (options?: 
       return Array.from(Array(nbOfYears).keys()).map(i => addYears(anyJanuary, i));
     });
 
-    // Rich items, not bare strings: a year picker needs a Date to jump to and needs to
-    // know which years the calendar's bounds rule out.
     return computed<YearListItem[]>(() => {
       const format = toValue(options.format) ?? DEFAULT_YEAR_FORMAT;
       const todayYear = opts.today.getFullYear();

@@ -2,16 +2,10 @@ import { computed, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue'
 import { addDays, format } from '../utils/date-lib';
 import type { WeekdayInputFormat, NormalizedCalendarOptions, WeekdayItem } from '../types';
 
-// A fixed Sunday reference date — stable regardless of when the composable is called.
+// A fixed Sunday, so output does not depend on when the composable is called.
 const FIXED_SUNDAY = new Date(2000, 0, 2);
 
-/**
- * Weekday headers, ordered from the calendar's own week start.
- *
- * Each item carries both the short `label` a header cell shows and the full `abbr` an
- * `<th abbr="...">` needs — a screen reader announcing "M" is not usable, and the consumer
- * cannot derive the full name from the abbreviated one.
- */
+/** Weekday headers from the week start, each with a short `label` and the full name as `abbr` for `<th abbr>`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useWeekdays (opts: NormalizedCalendarOptions<any>): (weekdayFormat?: MaybeRefOrGetter<WeekdayInputFormat>) => ComputedRef<WeekdayItem[]> {
   return (weekdayFormat: MaybeRefOrGetter<WeekdayInputFormat> = 'iiiii'): ComputedRef<WeekdayItem[]> => {

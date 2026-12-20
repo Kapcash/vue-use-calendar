@@ -1,13 +1,6 @@
 export { useCalendar } from './use-calendar';
 
-/**
- * The public type surface.
- *
- * This used to be `export * from './types'`, which also published `NormalizedCalendarOptions`,
- * `StateProvider`, `StringList` and friends — internals a consumer can neither construct nor
- * usefully name, documented nowhere, and frozen by semver the moment they shipped. The list
- * below is deliberate: adding to it is a decision, not an accident.
- */
+// The export list is deliberate: adding to it is an API decision.
 export type {
   // Entry point and options
   CalendarComposables,
@@ -61,8 +54,7 @@ export type {
 
 export type { DisabledReason, DayAvailability } from './utils/date';
 
-/** ID helpers. Day IDs are `"YYYY-MM-DD"`; month and week IDs are the integers the
- *  navigation cache is keyed by. */
+/** ID helpers: day ids are `"YYYY-MM-DD"`; month and week ids are integers. */
 export { dayIdFromDate } from './utils/date';
 export {
   monthIdFromDate,

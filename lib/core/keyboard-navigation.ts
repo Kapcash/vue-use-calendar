@@ -46,9 +46,8 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
 
   const focusedDayId = ref<string | null>(null);
 
-  /** Out of bounds, or explicitly disabled. An *unavailable* day is deliberately not
-   *  included: it stays focusable so a screen-reader user can reach it and learn why it
-   *  cannot be chosen, which is what WCAG expects and what React Aria does. */
+  /** Out of bounds or disabled. An *unavailable* day stays focusable so a screen-reader user
+   *  can reach it and learn why it cannot be chosen. */
   function blocksFocus(date: Date): boolean {
     const cached = stateMap.get(dayIdFromDate(date));
     if (cached) { return cached.disabled; }
@@ -67,8 +66,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
     for (let attempt = 0; attempt < MAX_SKIP_ATTEMPTS; attempt++) {
       if (outOfBounds(candidate)) { return null; }
       if (!blocksFocus(candidate)) { return candidate; }
-      // Step by the *direction of travel*, not by one day. Stepping by one turned an
-      // Up or Down press into a one-day walk that silently changed weekday column.
+      // Step by the direction of travel, so Up/Down keep their weekday column.
       candidate = addDays(candidate, step);
     }
     return null;
@@ -116,20 +114,17 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
     if (!target) { return; }
 
     const landing = firstFocusable(target.date, target.step);
-    // Refused: out of bounds, or nothing focusable in that direction. Focus stays put
-    // rather than walking into a period that does not exist.
+    // Out of bounds or nothing focusable: focus stays put.
     if (!landing) { return; }
 
-    // Keep focus on screen. Previously focus could leave the rendered window entirely,
-    // because it was assigned even when the navigation it asked for had been refused.
+    // Focus must land inside the rendered window, so navigate there first.
     if (!getVisibleDayIds().includes(dayIdFromDate(landing))) {
       goToDate(landing);
     }
     focusedDayId.value = dayIdFromDate(landing);
   }
 
-  /** In RTL, Left and Right swap. It is the one direction concern that lives in state
-   *  rather than in styling. */
+  /** In RTL, Left and Right swap. */
   function resolveDirection(requested: FocusDirection): FocusDirection {
     if (direction?.() !== 'rtl') { return requested; }
     if (requested === 'left') { return 'right'; }
@@ -138,8 +133,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
   }
 
   function focusToday() {
-    // The calendar's own clock, not the host's: with an injected `today` the two disagree,
-    // and `isToday` already follows the injected one.
+    // The calendar's injected clock, not the host's, to agree with `isToday`.
     const target = firstFocusable(today(), 1) ?? today();
     goToDate(target);
     focusedDayId.value = dayIdFromDate(target);
