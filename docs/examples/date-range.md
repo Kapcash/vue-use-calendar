@@ -19,7 +19,7 @@ longer than `maxRange` are refused, and the reason is shown.
 
 ## What to notice
 
-- In `mode: 'range'`, `dayHandlers(day)` adds `onMouseenter` / `onMouseleave`, which paint
+- In `mode: 'range'`, `dayHandlers(day)` adds `mouseenter` / `mouseleave`, which paint
   the hover preview (`data-hovered`) while exactly one day is selected.
 - The committed range is styled with `data-range-start`, `data-range-end` and `data-in-range`.
 - A refused gesture sets `lastRejection` with a typed reason; the template maps each reason to

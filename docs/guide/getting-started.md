@@ -61,7 +61,7 @@ const weekdays = useWeekdays('iii');
           v-for="day in week.days"
           :key="day.id"
           role="gridcell"
-          v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+          v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
         >
           {{ day.date.getDate() }}
         </button>
@@ -84,7 +84,7 @@ What each piece does:
   what an ARIA grid needs.
 - `dayAttrs(day)` returns `data-*` attributes describing the day's state, plus
   `aria-selected`, `aria-disabled` and a roving `tabindex`. Style with attribute selectors.
-- `dayHandlers(day)` is a listener map to spread with `v-bind`: `{ onClick }`, plus hover
+- `dayHandlers(day)` is a listener map to bind with `v-on`: `{ click }`, plus hover
   handlers in range mode. The click selects the day according to `mode`.
 - `onKeydown` on the grid gives you the full keyboard model.
 - `gridLabel` is the visible period as text — `"June 2026"` — for the heading, the grid's

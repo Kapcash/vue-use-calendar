@@ -96,7 +96,8 @@ const label = (date: Date) => date.toLocaleDateString(undefined, { weekday: 'lon
             :key="day.id"
             role="gridcell"
             :aria-label="label(day.date)"
-            v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+            v-bind="dayAttrs(day)"
+            v-on="dayHandlers(day)"
           >
             {{ day.date.getDate() }}
           </td>

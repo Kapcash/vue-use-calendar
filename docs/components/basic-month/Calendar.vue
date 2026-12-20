@@ -86,7 +86,8 @@ const column = (day: CalendarDay) => ((day.dayOfWeek - firstDayOfWeek.value + 7)
           :key="day.id"
           role="gridcell"
           :style="w === 0 && d === 0 ? { gridColumnStart: column(day) } : undefined"
-          v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+          v-bind="dayAttrs(day)"
+          v-on="dayHandlers(day)"
         >
           {{ day.date.getDate() }}
         </button>

@@ -29,7 +29,7 @@ Live: [basic month](/examples/basic-month), [date picker](/examples/date-picker)
       v-for="day in week.days"
       :key="day.id"
       role="gridcell"
-      v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+      v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
     >
       {{ day.date.getDate() }}
     </button>

@@ -81,7 +81,8 @@ const stay = computed(() => (selectedDates.value.length === 2
         :key="day.id"
         class="day"
         :title="day.state.unavailable ? 'Booked' : undefined"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)"
+        v-on="dayHandlers(day)"
       >
         {{ day.date.getDate() }}
       </button>

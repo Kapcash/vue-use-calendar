@@ -22,21 +22,21 @@ Live: [date picker](/examples/date-picker), [date range](/examples/date-range),
 
 ## Wiring the cells: `dayHandlers`
 
-`dayHandlers(day)` is a listener map for one cell, to spread with `v-bind`:
+`dayHandlers(day)` is a listener map for one cell, to bind with `v-on`:
 
 ```ts
-{ onClick, onMouseenter?, onMouseleave? }
+{ click, mouseenter?, mouseleave? }
 ```
 
-`onClick` selects the day according to `mode`. In `range` mode the hover handlers are
-included too, and paint the [range preview](#the-range-hover-preview). Spread it with
-`v-bind`, alongside `dayAttrs`:
+`click` selects the day according to `mode`. In `range` mode the hover handlers are
+included too, and paint the [range preview](#the-range-hover-preview). Bind it with
+`v-on`, next to `v-bind="dayAttrs(day)"`:
 
 ```vue
 <button
   v-for="day in week.days"
   :key="day.id"
-  v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+  v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
 >
   {{ day.date.getDate() }}
 </button>

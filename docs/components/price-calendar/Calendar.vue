@@ -67,7 +67,8 @@ const total = computed(() => nights.value.reduce((sum, date) => sum + fareFor(da
         :key="day.id"
         class="day"
         :class="{ cheap: day.meta.cheap }"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)"
+        v-on="dayHandlers(day)"
       >
         <span>{{ day.date.getDate() }}</span>
         <small v-if="!day.state.disabled && !day.isPadding">{{ money.format(day.meta.price) }}</small>

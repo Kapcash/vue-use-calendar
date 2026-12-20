@@ -63,7 +63,8 @@ const chosen = computed(() => selectedDates.value[0]?.date.toLocaleDateString(pr
         v-for="day in currentMonth.days"
         :key="day.id"
         class="day"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)"
+        v-on="dayHandlers(day)"
       >
         {{ day.date.toLocaleDateString(props.lang, { day: 'numeric' }) }}
       </button>

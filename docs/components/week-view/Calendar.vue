@@ -61,7 +61,8 @@ const weekday = (day: CalendarDay) => day.date.toLocaleDateString(undefined, { w
           v-for="day in week.days"
           :key="day.id"
           class="day"
-          v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+          v-bind="dayAttrs(day)"
+          v-on="dayHandlers(day)"
         >
           <span class="name">{{ weekday(day) }}</span>
           <span class="num">{{ day.date.getDate() }}</span>

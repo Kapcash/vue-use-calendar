@@ -56,7 +56,8 @@ function submit() {
           :key="day.id"
           type="button"
           class="day"
-          v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+          v-bind="dayAttrs(day)"
+          v-on="dayHandlers(day)"
         >
           {{ day.date.getDate() }}
         </button>

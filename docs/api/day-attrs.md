@@ -10,7 +10,7 @@ dayAttrs(day: CalendarDay<T>): DayAttributes;
 ```
 
 ```vue
-<button role="gridcell" v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }">
+<button role="gridcell" v-bind="dayAttrs(day)" v-on="dayHandlers(day)">
   {{ day.date.getDate() }}
 </button>
 ```

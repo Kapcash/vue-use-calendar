@@ -31,7 +31,7 @@ const { visibleMonths, gridLabel, prev, next, dayAttrs, dayHandlers, onKeydown }
         :key="day.id"
         role="gridcell"
         :class="{ invisible: day.isPadding }"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
       >
         {{ day.date.getDate() }}
       </button>

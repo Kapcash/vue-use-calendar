@@ -99,7 +99,7 @@ navigating, or when a bounded range is pre-generated, they hold several months. 
 | Property | Type | Description |
 |---|---|---|
 | `select(day)` | `(day: CalendarDay<T>) => void` | Select, dispatching on `mode` at runtime. |
-| `dayHandlers(day)` | `(day: CalendarDay<T>) => { onClick: () => void; onMouseenter?: () => void; onMouseleave?: () => void }` | A listener map for one cell, to spread with `v-bind`. Hover handlers in `range` mode only. |
+| `dayHandlers(day)` | `(day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void }` | A listener map for one cell, to bind with `v-on`. Hover handlers in `range` mode only. |
 | `selectSingle(day)` / `selectRange(day)` / `selectMultiple(day)` | `(day: CalendarDay<T>) => void` | The individual gestures, whatever `mode` is. |
 | `hoverRange(day)` | `(day: CalendarDay<T>) => void` | Paint the range preview from the anchor to `day`. No-op unless exactly one day is selected. |
 | `resetHover()` | `() => void` | Clear the range preview. |
@@ -154,7 +154,7 @@ const {
         v-for="day in week.days"
         :key="day.id"
         role="gridcell"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
       >
         {{ day.date.getDate() }}
       </button>

@@ -75,12 +75,13 @@ const messages: Record<SelectionRejection['reason'], string> = {
         :key="wd.dayOfWeek"
         class="weekday"
       >{{ wd.label }}</span>
-      <!-- In range mode `dayHandlers` also carries onMouseenter/onMouseleave for the hover preview. -->
+      <!-- In range mode `dayHandlers` also carries mouseenter/mouseleave for the hover preview. -->
       <button
         v-for="day in currentMonth.days"
         :key="day.id"
         class="day"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)"
+        v-on="dayHandlers(day)"
       >
         {{ day.date.getDate() }}
       </button>

@@ -27,8 +27,8 @@ the calendar when you change them.
 - `dayAttrs(day)` puts every state on the cell as a data attribute (`data-selected`,
   `data-today`, `data-outside-view`…), so the styles are plain CSS selectors. See
   [`dayAttrs`](/api/day-attrs).
-- `dayHandlers(day)` is a listener map (`onClick`, plus the hover preview in range mode).
-  Both are spread into one `v-bind`.
+- `dayHandlers(day)` is a listener map, bound with `v-on` (`click`, plus the hover preview in
+  range mode).
 - `@keydown="onKeydown"` on the grid gives the full keyboard model. The library tracks
   `focusedDayId`; the `watch` moves real DOM focus to that cell.
 - Rows come from `currentMonth.weeks`, which is what `role="row"` needs.

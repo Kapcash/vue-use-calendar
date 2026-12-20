@@ -30,7 +30,7 @@ errors.
 | `nextMonthEnabled` / `prevMonthEnabled` | `nextEnabled` / `prevEnabled` |
 | `nextWeek` / `prevWeek` | `next` / `prev` |
 | `nextWeekEnabled` / `prevWeekEnabled` | `nextEnabled` / `prevEnabled` |
-| `listeners.selectSingle(day)` (and the other `listeners.*`) | `select(day)`, `v-bind="dayHandlers(day)"`, or the gesture flat on the return |
+| `listeners.selectSingle(day)` (and the other `listeners.*`) | `select(day)`, `v-on="dayHandlers(day)"`, or the gesture flat on the return |
 
 ### `days` and `pureDays`
 
@@ -55,11 +55,11 @@ months; `startMonth` says what it is.
         @mouseenter="listeners.hoverRange(day)">
 
 <!-- 1.0 -->
-<button v-for="day in currentMonth.days" v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }">
+<button v-for="day in currentMonth.days" v-bind="dayAttrs(day)" v-on="dayHandlers(day)">
 ```
 
 - `select(day)` dispatches on the mode at runtime.
-- `dayHandlers(day)` is a listener map to spread with `v-bind`: the click, plus the hover
+- `dayHandlers(day)` is a listener map to bind with `v-on`: the click, plus the hover
   preview in range mode.
 - `selectSingle`, `selectRange`, `selectMultiple`, `hoverRange` and `resetHover` are still
   there, flat on the return.

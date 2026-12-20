@@ -30,7 +30,7 @@ const weekdays = useWeekdays('iii');
       v-for="day in currentWeek.days"
       :key="day.id"
       role="gridcell"
-      v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+      v-bind="dayAttrs(day)" v-on="dayHandlers(day)"
     >
       {{ day.date.getDate() }}
     </button>

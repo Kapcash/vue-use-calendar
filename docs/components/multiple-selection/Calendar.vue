@@ -60,7 +60,8 @@ const fmt = (date: Date) => date.toLocaleDateString(undefined, { weekday: 'short
         v-for="day in currentMonth.days"
         :key="day.id"
         class="day"
-        v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+        v-bind="dayAttrs(day)"
+        v-on="dayHandlers(day)"
       >
         {{ day.date.getDate() }}
       </button>

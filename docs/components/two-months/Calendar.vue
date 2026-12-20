@@ -85,7 +85,8 @@ const visible = (day: CalendarDay) => !day.isPadding;
             <button
               v-if="visible(day)"
               class="day"
-              v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+              v-bind="dayAttrs(day)"
+              v-on="dayHandlers(day)"
             >
               {{ day.date.getDate() }}
             </button>
