@@ -38,8 +38,9 @@ one reactive `state` object, so there is no `.value` to read:
 that sorts chronologically. Convert any id you stored or put in a URL.
 :::
 
-`state` is owned by the calendar: read it, and change the selection through the functions
-below rather than writing to it.
+`state` is owned by the calendar, and its fields are typed `readonly`: read it, and change
+the selection through the functions below. 0.0.2 let you write `day.isSelected.value`; that
+has no 1.0 equivalent.
 
 For styling, [`dayAttrs(day)`](/api/day-attrs) turns the state into data attributes
 (`data-selected`, `data-in-range`, `data-outside-view`…), so a `v-bind` replaces the class
@@ -193,6 +194,9 @@ These compile without a change and behave differently. Check each against your a
   [reason](/guide/constraints) through `onReject` / `lastRejection`.
 - **A range cannot cross a blocked day.** Clicking past a disabled day refuses the second
   endpoint. Opt out with `allowNonContiguousRanges: true`.
+- **The calendar opens on today, even with a `minDate`.** Without `startOn`, 0.0.2 opened on
+  `minDate` when one was set. 1.0 opens on today, moved into the bounds when it falls
+  outside them. Pass `initialDate: minDate` to keep the old behaviour.
 - **Navigation stops at `minDate` / `maxDate`.** In 0.0.2, an infinite calendar navigated
   past them and only disabled the days.
 - **Date strings are parsed as ISO local days.** `"2022-05-12"` went through `new Date()`,

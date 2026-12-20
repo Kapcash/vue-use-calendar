@@ -57,8 +57,8 @@ interface CalendarDayState {
 }
 ```
 
-Treat `state` as read-only: change the selection through the composable's functions, never
-by writing to a day's state. The full reference is on [CalendarDay](/api/calendar-day).
+`state` is read-only — its fields are typed `readonly`: change the selection through the
+composable's functions, never by writing to a day's state. The full reference is on [CalendarDay](/api/calendar-day).
 
 You rarely need to read `state` in a template. [`dayAttrs(day)`](/api/day-attrs) turns it
 into data attributes (`data-selected`, `data-in-range`, …) you can style with plain CSS.

@@ -126,10 +126,12 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
   watchEffect(() => {
     const rules = options.availabilityRules;
     for (const day of gridDays.value) {
+      const state = stateMap.get(day.id);
+      if (!state) { continue; }
       const availability = dayAvailability(day.date, rules);
-      day.state.disabled = availability.disabled;
-      day.state.unavailable = availability.unavailable;
-      day.state.disabledReason = availability.reason;
+      state.disabled = availability.disabled;
+      state.unavailable = availability.unavailable;
+      state.disabledReason = availability.reason;
     }
   });
 

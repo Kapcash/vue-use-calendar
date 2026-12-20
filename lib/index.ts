@@ -31,10 +31,6 @@ export type {
 
   // Selection
   SelectionMode,
-  SelectionHandlers,
-  SingleSelectionHandlers,
-  RangeSelectionHandlers,
-  MultipleSelectionHandlers,
   SelectionPreset,
   SelectionRejection,
   WritableModelValue,

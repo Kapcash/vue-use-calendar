@@ -63,7 +63,7 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return v ? startOfDay(toValidDate(v, 'today')) : startOfDay(new Date());
     },
     get initialDate(): Date {
-      return this.explicitInitialDate ?? minDate.value ?? this.today;
+      return this.explicitInitialDate ?? clampDay(this.today, minDate.value, maxDate.value);
     },
     get explicitInitialDate(): Date | undefined {
       return optionalDay(toValue(opts.initialDate), 'initialDate');
@@ -99,6 +99,13 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return opts.meta ?? ((() => undefined) as unknown as (date: Date) => T);
     },
   };
+}
+
+/** `date`, or the nearer bound when it falls outside them. */
+function clampDay(date: Date, min: Date | undefined, max: Date | undefined): Date {
+  if (min && date < min) { return min; }
+  if (max && date > max) { return max; }
+  return date;
 }
 
 /** Any date works: a getter ignores it, a predicate answers a boolean. */

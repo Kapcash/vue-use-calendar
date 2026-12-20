@@ -29,7 +29,7 @@ place, without a remount.
 
 | Option | Type | Default | Reactive | Description |
 |---|---|---|---|---|
-| `initialDate` | `DateInput` | `minDate`, else `today` | yes | Which period the calendar opens on. Changing it navigates there; a change to the `minDate` or `today` it defaults to does not. |
+| `initialDate` | `DateInput` | `today`, clamped to `minDate`/`maxDate` | yes | Which period the calendar opens on. Changing it navigates there; a change to the `today` or bounds it defaults from does not. |
 | `minDate` | `DateInput` | — | yes | Earliest selectable and navigable date, inclusive. Absent means unbounded. |
 | `maxDate` | `DateInput` | — | yes | Latest selectable and navigable date, inclusive. Absent means unbounded. |
 | `disabled` | `DateInput[] \| DisabledPredicate` | — | yes | Days that are out of bounds: not selectable, and skipped by keyboard navigation. A bare function is classified by [probing it once](/guide/date-bounds#how-a-bare-function-is-classified), so a predicate must return a real `boolean`. |
@@ -44,11 +44,6 @@ place, without a remount.
 
 `DateInput` is `Date | string`. Strings are parsed as ISO (`"2026-06-15"`) into a local
 calendar day. An unparseable value throws when the option is normalised.
-
-::: tip `initialDate` and a past `minDate`
-`initialDate` defaults to `minDate` when one is set, otherwise `today`. With a `minDate` in the
-past, pass `initialDate: today` (or `new Date()`) to open on the current month.
-:::
 
 ```ts
 interface CalendarOptions<T = unknown> {

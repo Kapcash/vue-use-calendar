@@ -55,6 +55,29 @@ describe('use-calendar main composable', () => {
       expect(currentMonthAndYear.year).toEqual(2023);
     });
 
+    it('should default initialDate to today, not to a minDate in the past', () => {
+      const { useMonthlyCalendar } = useCalendar({ minDate: new Date(2020, 0, 1) });
+      const { currentMonthAndYear } = useMonthlyCalendar();
+
+      expect(currentMonthAndYear.month).toEqual(mockToday.getMonth());
+      expect(currentMonthAndYear.year).toEqual(mockToday.getFullYear());
+    });
+
+    it('should default initialDate to maxDate when today is after it', () => {
+      const { useMonthlyCalendar } = useCalendar({ minDate: new Date(2020, 0, 1), maxDate: new Date(2021, 8, 15) });
+      const { currentMonthAndYear } = useMonthlyCalendar();
+
+      expect(currentMonthAndYear.month).toEqual(8);
+      expect(currentMonthAndYear.year).toEqual(2021);
+    });
+
+    it('should default initialDate to the injected today, clamped the same way', () => {
+      const { useWeeklyCalendar } = useCalendar({ today: new Date(2030, 0, 10), maxDate: new Date(2029, 11, 31) });
+      const { currentWeek } = useWeeklyCalendar();
+
+      expect(currentWeek.value.days.map(d => d.id)).toContain('2029-12-31');
+    });
+
     it('should default initialDate to today when neither initialDate nor minDate is provided', () => {
       const { useMonthlyCalendar } = useCalendar({});
       const { currentMonthAndYear } = useMonthlyCalendar({ infinite: true });

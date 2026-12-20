@@ -35,16 +35,20 @@ type CalendarDayId = string;
 
 ```ts
 interface CalendarDayState {
-  selected: boolean;
-  hovered: boolean;
-  inRange: boolean;
-  disabled: boolean;
-  unavailable: boolean;
-  disabledReason?: DisabledReason;
-  isRangeStart: boolean;
-  isRangeEnd: boolean;
+  readonly selected: boolean;
+  readonly hovered: boolean;
+  readonly inRange: boolean;
+  readonly disabled: boolean;
+  readonly unavailable: boolean;
+  readonly disabledReason?: DisabledReason;
+  readonly isRangeStart: boolean;
+  readonly isRangeEnd: boolean;
 }
 ```
+
+Every field is `readonly`: the calendar owns the state, and a write would put the day out of
+step with the selection. Change it through `select`, `selectDate`, `clearSelection` and the
+other selection functions.
 
 | Field | Type | Meaning |
 |---|---|---|

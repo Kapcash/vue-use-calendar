@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from 'vue';
 import { addDays, differenceInCalendarDays, parseISO } from '../utils/date-lib';
-import type { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection } from '../types';
+import type { CalendarDay, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection, WritableDayState } from '../types';
 import { dayAvailability, dayIdFromDate, isDateBlocked } from '../utils/date';
 import { normalizeInt } from '../utils/validate';
 
@@ -48,12 +48,12 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
   const selectedIds = reactive(new Set<string>(preSelectedIds));
   const hoveredIds = reactive(new Set<string>());
   // shallowReactive so computed()s that iterate it re-run when entries are added/removed
-  const stateMap = shallowReactive(new Map<string, CalendarDayState>());
+  const stateMap = shallowReactive(new Map<string, WritableDayState>());
 
-  function getOrCreateState(id: string, availability: DayAvailability): CalendarDayState {
+  function getOrCreateState(id: string, availability: DayAvailability): WritableDayState {
     let state = stateMap.get(id);
     if (!state) {
-      state = shallowReactive<CalendarDayState>({
+      state = shallowReactive<WritableDayState>({
         selected: selectedIds.has(id),
         hovered: hoveredIds.has(id),
         inRange: false,

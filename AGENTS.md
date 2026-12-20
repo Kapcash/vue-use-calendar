@@ -265,3 +265,12 @@ These were answered by the maintainer and should not be re-litigated:
   construction wins over `preSelection`; an empty one defers to it and receives it.
 - `startOn` became `initialDate`, not `initialMonth` as first agreed: the option is global and
   also seeds the weekly view. The full rename table is in `CHANGELOG.md` and `docs/guide/migration.md`.
+- `initialDate` defaults to `today` clamped into `minDate`/`maxDate`, not to `minDate`. Only an
+  explicit `initialDate` moves the view after construction.
+- `CalendarDayState` is `readonly` in the public type; the library writes through the internal
+  `WritableDayState`.
+- The orphaned `SelectionHandlers` / `Single…` / `Range…` / `MultipleSelectionHandlers` types
+  were removed before 1.0.
+- `selectDate`, `toggleDate`, `goToDate` and `preSelection` take `Date` only in 1.0. Widening
+  them to `DateInput` is non-breaking and can come later.
+- The migration guide and changelog start from `0.0.2`, the only version published before 1.0.

@@ -25,7 +25,8 @@ flags live in one `state` object:
 | `day.dayId` (`"2022-2-4"`) | `day.id` (`"2022-03-04"`) |
 | `day.monthYearIndex` | `monthIdFromDate(day.date)` |
 
-Day ids are now ISO dates; convert any you stored.
+Day ids are now ISO dates; convert any you stored. `state` is typed read-only: change the
+selection through the composable's functions.
 
 **`factory` became `meta`.** Instead of returning an extended copy of the day, `meta(date)`
 returns your data, which lands on `day.meta`. The type parameter of `useCalendar` is now that
@@ -67,6 +68,8 @@ exported. The package has an `exports` map and is `"type": "module"`: import fro
 - Disabled days cannot be selected. 0.0.2 selected whatever was clicked; 1.0 refuses the
   gesture and reports why through `onReject` / `lastRejection`.
 - A range cannot cross a blocked day. Opt out with `allowNonContiguousRanges: true`.
+- Without `initialDate`, the calendar opens on today, moved into `minDate`/`maxDate` when it
+  falls outside them. 0.0.2 opened on `minDate` whenever one was set.
 - Navigation stops at `minDate` / `maxDate`; an infinite 0.0.2 calendar went past them.
 - A weekly calendar navigates freely. In 0.0.2 it defaulted to `infinite: false` and, without
   `maxDate`, was stuck on its first week.

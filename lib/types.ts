@@ -23,23 +23,28 @@ export type WeekdayInputFormat = 'i' | 'io' | 'ii' | 'iii' | 'iiii' | 'iiiii' | 
 export type MonthInputFormat = 'M' | 'Mo' | 'MM' | 'MMM' | 'MMMM' | 'MMMMM' | 'Lo' | 'LL' | 'LLL' | 'LLLL' | 'LLLLL';
 export type YearInputFormat = `y${string}` | `Y${string}` | `R${string}` | `u${string}`;
 
+/** A day's reactive flags. Read-only to consumers: the calendar owns them, and a write would
+ *  put the day out of step with the selection. Change it through the selection functions. */
 export interface CalendarDayState {
-  selected: boolean;
-  hovered: boolean;
-  inRange: boolean;
+  readonly selected: boolean;
+  readonly hovered: boolean;
+  readonly inRange: boolean;
   /** Out of bounds or explicitly disabled: not selectable, and skipped by keyboard focus. */
-  disabled: boolean;
+  readonly disabled: boolean;
   /** Present but not selectable — a booked date. Stays focusable, and is announced with
    *  `aria-disabled` so a screen-reader user can reach it and discover why. */
-  unavailable: boolean;
+  readonly unavailable: boolean;
   /** Which rule blocked the day, or undefined when it is selectable. */
-  disabledReason?: DisabledReason;
-  isRangeStart: boolean;
-  isRangeEnd: boolean;
+  readonly disabledReason?: DisabledReason;
+  readonly isRangeStart: boolean;
+  readonly isRangeEnd: boolean;
 }
 
-/** Function that returns a shared CalendarDayState for a given day ID. */
-export type StateProvider = (id: CalendarDayId, availability: DayAvailability) => CalendarDayState;
+/** The calendar's own, writable view of a day's state. Not exported. */
+export type WritableDayState = { -readonly [K in keyof CalendarDayState]: CalendarDayState[K] };
+
+/** Function that returns a shared, writable day state for a given day ID. */
+export type StateProvider = (id: CalendarDayId, availability: DayAvailability) => WritableDayState;
 
 export type CalendarDayId = string;
 
@@ -97,29 +102,6 @@ export interface Week<T = unknown> {
 }
 
 export type SelectionMode = 'single' | 'range' | 'multiple';
-
-export interface SingleSelectionHandlers<T = unknown> {
-  selectSingle: (day: CalendarDay<T>) => void;
-}
-
-export interface RangeSelectionHandlers<T = unknown> {
-  selectRange: (day: CalendarDay<T>) => void;
-  hoverRange: (day: CalendarDay<T>) => void;
-  resetHover: () => void;
-}
-
-export interface MultipleSelectionHandlers<T = unknown> {
-  selectMultiple: (day: CalendarDay<T>) => void;
-}
-
-/** All selection handlers. Returned when no mode is specified. */
-export interface SelectionHandlers<T = unknown> {
-  selectSingle: (day: CalendarDay<T>) => void;
-  selectRange: (day: CalendarDay<T>) => void;
-  selectMultiple: (day: CalendarDay<T>) => void;
-  hoverRange: (day: CalendarDay<T>) => void;
-  resetHover: () => void;
-}
 
 /** A named selection shortcut. */
 export interface SelectionPreset {
@@ -214,7 +196,7 @@ export interface CalendarOptions<T = unknown> {
 
 export interface NormalizedCalendarOptions<T = unknown> {
   initialDate: Date;
-  /** `initialDate` as the consumer gave it, without the `minDate`/`today` fallback: only this moves the view. */
+  /** `initialDate` as the consumer gave it, without the `today` fallback: only this moves the view. */
   explicitInitialDate?: Date;
   minDate?: Date;
   maxDate?: Date;
@@ -482,6 +464,3 @@ export interface WeekdayItem {
   dayOfWeek: number;
   isWeekend: boolean;
 }
-
-/** Plain string array returned by static generator composables (useWeekdays, useYearsList, etc.). */
-export type StringList = Array<string>;

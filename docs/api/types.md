@@ -74,33 +74,6 @@ defineProps<{ calendar: MonthlyCalendarComposable<{ price: number }> }>();
 type SelectionMode = 'single' | 'range' | 'multiple';
 ```
 
-The handler interfaces describe the individual gestures. They are all present, flat, on both
-composable returns; these types exist for code that wants to accept just one of them.
-
-```ts
-interface SingleSelectionHandlers<T = unknown> {
-  selectSingle: (day: CalendarDay<T>) => void;
-}
-
-interface RangeSelectionHandlers<T = unknown> {
-  selectRange: (day: CalendarDay<T>) => void;
-  hoverRange: (day: CalendarDay<T>) => void;
-  resetHover: () => void;
-}
-
-interface MultipleSelectionHandlers<T = unknown> {
-  selectMultiple: (day: CalendarDay<T>) => void;
-}
-
-interface SelectionHandlers<T = unknown> {
-  selectSingle: (day: CalendarDay<T>) => void;
-  selectRange: (day: CalendarDay<T>) => void;
-  selectMultiple: (day: CalendarDay<T>) => void;
-  hoverRange: (day: CalendarDay<T>) => void;
-  resetHover: () => void;
-}
-```
-
 ```ts
 interface SelectionPreset {
   label: string;

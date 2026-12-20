@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as api from '../lib';
+import type { CalendarDayState } from '../lib';
 
 /** S8-07. The entry point is the only thing a consumer can import, and until 1.0 nothing
  *  exercised it — which is exactly how `weekIdFromDate` went missing while `monthIdFromDate`
@@ -47,5 +48,16 @@ describe('S8-07 — the public entry point', () => {
     expect(cal.days.value).toHaveLength(30);
     expect(cal.currentMonth.value.weeks).toHaveLength(5);
     expect(cal.gridLabel.value).toBe('June 2026');
+  });
+
+  it('day state is read-only to consumers: the calendar owns it', () => {
+    // Checked by `yarn typecheck`: each write must be a type error.
+    function write(state: CalendarDayState) {
+      // @ts-expect-error read-only
+      state.selected = true;
+      // @ts-expect-error read-only
+      state.disabled = false;
+    }
+    expect(typeof write).toBe('function');
   });
 });
