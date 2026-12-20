@@ -18,7 +18,8 @@ tells it which day id should be focused and exposes per-day attributes (`dayAttr
 - **Build:** tsup → ESM + CJS + `.d.ts`. Under `"type": "module"` the outputs are
   `index.js` (ESM) and `index.cjs` (CJS); the `exports` map in `package.json` must match.
 - **Tests:** Vitest
-- **Lint:** ESLint 9 **flat config** (`eslint.config.js`). There is no `.eslintrc.js`.
+- **Lint:** ESLint 9 **flat config** (`eslint.config.js`). It also enforces code style: run
+  `yarn lint:fix` before finishing.
 
 `package.json` still reads `0.0.2`; the bump to `1.0.0` is its own commit. Once released, the
 API is stable and breaking it needs a major.
@@ -66,7 +67,7 @@ API. `README.md` is the canonical documentation. Do not merge that branch withou
 | Tests (watch) | `yarn test` |
 | Tests (once) | `yarn test:run` |
 | Tests in three timezones | `yarn test:tz` |
-| Lint | `yarn lint` / `yarn lint:fix` |
+| Lint (style included) | `yarn lint` / `yarn lint:fix` |
 | Type-check the library | `yarn typecheck` |
 | Type-check the demo | `yarn typecheck:example` |
 | Build the library | `yarn build` |
@@ -167,15 +168,15 @@ Two invariants worth preserving:
 
 Detailed rules live in `.claude/rules/` — plain Markdown, read them whatever your tool:
 
-- [`code-style.md`](.claude/rules/code-style.md) — the maintainer's style rules, and the drift
-  in the current code that must not be copied.
+- [`code-style.md`](.claude/rules/code-style.md) — what lint enforces, and the style rules it
+  cannot (comments, import order).
 - [`vue-composables.md`](.claude/rules/vue-composables.md) — how composables are written here.
 - [`testing.md`](.claude/rules/testing.md) — how specs are written, and what "done" means.
 
 The structural ones, in short:
 
-- All date work goes through `lib/utils/date-lib.ts`. The only other `date-fns` import allowed
-  under `lib/` is the `Locale` **type** in `types.ts`.
+- All date work goes through `lib/utils/date-lib.ts`, the only module under `lib/` that may
+  import `date-fns` (lint enforces it).
 - Date inputs accept `Date` or an ISO string; normalisation happens once, in
   `normalizeGlobalParameters`.
 - New public types go in `lib/types.ts` **and** in the explicit export list in `lib/index.ts`.
