@@ -5,6 +5,13 @@
 **vue-use-calendar** is a Vue 3 composable library for calendar and date-picker state. It is
 renderless: it owns all date logic and selection state, and leaves rendering to the consumer.
 
+**Goals:** headless, SSR-safe, fully typed, small. Consumers extend a day through `meta`, never
+by subclassing.
+
+**Non-goals:** no DOM access, no `window`, no element refs, no components, no styling. Grid
+roles, the live region and moving real DOM focus belong to the consumer; the library only
+tells it which day id should be focused and exposes per-day attributes (`dayAttrs`).
+
 - **Peer dependencies:** Vue 3 (`>=3.4`) and `date-fns` v4 — `date-fns` is a *peer*, because its
   `Locale` type crosses the public API and a duplicate copy breaks type identity.
 - **Language:** TypeScript, strict
@@ -41,8 +48,9 @@ lib/                        # Published source
     date-lib.ts             # THE ONLY MODULE THAT MAY IMPORT date-fns
     month.ts                # generateMonth<T>(), week rows, fixedWeeks padding
     week.ts                 # generateWeek<T>() + week-id arithmetic
+    validate.ts             # normalizeInt(), warnDev(), warnCorrected() — dev-only warnings
 
-tests/                      # 44 spec files, ~685 tests, including weekly coverage
+tests/                      # Vitest specs, monthly and weekly
 example/                    # Vue 3 + Vite demo, deployed to GitHub Pages
 reports/                    # The 1.0 release plan and audit. GITIGNORED — local only.
 ```
@@ -98,7 +106,7 @@ interface CalendarDay<T> {
 }
 ```
 
-`CalendarDayState` has seven flags plus a reason: `selected`, `hovered`, `inRange`, `disabled`,
+`CalendarDayState` has seven boolean flags plus a reason: `selected`, `hovered`, `inRange`, `disabled`,
 `unavailable`, `isRangeStart`, `isRangeEnd`, `disabledReason`.
 
 ### disabled vs unavailable
@@ -157,19 +165,38 @@ Two invariants worth preserving:
 
 ## Conventions
 
-- Semicolons required; trailing commas on multiline.
+Detailed rules live in `.claude/rules/` — plain Markdown, read them whatever your tool:
+
+- [`code-style.md`](.claude/rules/code-style.md) — the maintainer's style rules, and the drift
+  in the current code that must not be copied.
+- [`vue-composables.md`](.claude/rules/vue-composables.md) — how composables are written here.
+- [`testing.md`](.claude/rules/testing.md) — how specs are written, and what "done" means.
+
+The structural ones, in short:
+
 - All date work goes through `lib/utils/date-lib.ts`. The only other `date-fns` import allowed
   under `lib/` is the `Locale` **type** in `types.ts`.
 - Date inputs accept `Date` or an ISO string; normalisation happens once, in
   `normalizeGlobalParameters`.
-- `disabled`/`unavailable` are normalised into `availabilityRules`, memoised behind a
-  `computed`.
-- Sub-composable constructors (`monthlyCalendar`, `weeklyCalendar`) are higher-order: they take
-  the normalised global options and return the `useX` function.
-  Shared behaviour (selection wiring, `modelValue`, `onSelect`, keyboard, `dayAttrs`, pruning)
-  lives in `createPeriodCalendar()`; a composable adds only its period-specific parts.
 - New public types go in `lib/types.ts` **and** in the explicit export list in `lib/index.ts`.
   `tests/public-api.spec.ts` will fail if the runtime surface drifts.
+
+## Agent rules
+
+- **Never make a public API decision alone.** A public name, a default, a new option, a removed
+  one, or anything breaking: present the options with a recommendation and wait for the
+  maintainer. Internal helpers that are not exported from `lib/index.ts` are yours to shape,
+  within `.claude/rules/code-style.md`.
+- **Settled decisions are listed at the end of this file.** Do not reopen them. Anything not
+  listed there is open: ask.
+- **Stay in scope.** Do not restyle, rename or "tidy" code you are not otherwise changing.
+  A style clean-up is its own commit, and only when asked.
+- **A public change touches three places:** `lib/types.ts`, the export list in `lib/index.ts`
+  (when exported), and `README.md`.
+- **Do not trust this file over the code.** If they disagree, the code wins: say so and fix
+  the doc in the same change.
+- `reports/` is gitignored and local to the maintainer's machine. Never cite it in anything
+  that ships (code comments, README, CHANGELOG, commit messages meant for users).
 
 ## Testing
 
@@ -181,6 +208,9 @@ Two invariants worth preserving:
 
 ## Pitfalls
 
+- **`infinite` is deprecated and does nothing.** It is still accepted on `MonthlyOptions` /
+  `WeeklyOptions` for compatibility. Navigation bounds come only from `minDate`/`maxDate`; an
+  absent bound means unbounded. Do not wire it back up.
 - **`days` vs `gridDays`.** `days` is the period's own days; `gridDays` includes padding. They
   swapped names in 1.0, so old code compiles and means something different.
 - **Range state is computed by string comparison**, not indices.
@@ -209,7 +239,15 @@ These were answered by the maintainer and should not be re-litigated:
   arbitrary date; a predicate must return a real `boolean` (documented, warned about in dev).
 - `weekendDays` defaults from `Intl.Locale` week info, falling back to `[0, 6]`; SSR apps should
   pass it explicitly, since Firefox lacks week info.
-
-One deviation from the agreed rename list is flagged in `reports/MIGRATION-1.0.md`: `startOn`
-became `initialDate` rather than `initialMonth`, because the option is global and also seeds
-the weekly view.
+- `selectDate()` sets and is idempotent; `toggleDate()` keeps the click-like behaviour, and the
+  keyboard's `selectFocused()` uses it.
+- An over-long `preSelection` keeps the **first N** in the order written, after dropping
+  disabled dates.
+- `meta` is a `computed` per day id, held in a registry keyed on the normalised options, so
+  every copy of a day sees the same value.
+- The clock is injectable: `today?: MaybeRefOrGetter<DateInput>`. Nothing under `lib/` reads
+  `new Date()` except that option's default.
+- `modelValue` is watched `deep`, so an in-place `push` syncs. A non-empty `modelValue` at
+  construction wins over `preSelection`; an empty one defers to it and receives it.
+- `startOn` became `initialDate`, not `initialMonth` as first agreed: the option is global and
+  also seeds the weekly view. The full rename table is in `CHANGELOG.md` and `README.md`.
