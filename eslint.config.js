@@ -70,6 +70,11 @@ export default [
     rules: { ...tsPlugin.configs.recommended.rules, ...rules },
   },
   {
+    // Each example lives in its own folder, which names it: `date-range/Calendar.vue`.
+    files: ['docs/components/**/*.vue'],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
+  {
     files: ['tests/**/*.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },

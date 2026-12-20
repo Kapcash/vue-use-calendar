@@ -2,8 +2,15 @@
   <div class="demo">
     <div class="demo-window">
       <div class="demo-window-header">
-        <div class="demo-window-dots" aria-hidden="true"><span /><span /><span /></div>
-        <div class="demo-window-title">{{ title }}</div>
+        <div
+          class="demo-window-dots"
+          aria-hidden="true"
+        >
+          <span /><span /><span />
+        </div>
+        <div class="demo-window-title">
+          {{ title }}
+        </div>
         <div class="demo-window-actions">
           <a
             v-if="playground"
@@ -14,7 +21,7 @@
           >Open in Playground ↗</a>
         </div>
       </div>
-      <div class="demo-window-body">
+      <div class="demo-window-body vp-raw">
         <!-- Client-only: a calendar depends on today, which the build machine would bake in. -->
         <ClientOnly>
           <slot />

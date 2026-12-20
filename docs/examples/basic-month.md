@@ -2,88 +2,33 @@
 outline: false
 ---
 
-# Basic Month View
-
-A simple single-selection monthly calendar with prev/next navigation.
-
-<DemoBasicMonth />
-
-## Code
-
-```vue
-<template>
-  <div>
-    <!-- Navigation -->
-    <div class="nav">
-      <button :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
-      <span>{{ monthNames[currentMonthAndYear.month] }} {{ currentMonthAndYear.year }}</span>
-      <button :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
-    </div>
-
-    <!-- Weekday headers -->
-    <div class="grid">
-      <span v-for="wd in weekdays" :key="wd">{{ wd }}</span>
-    </div>
-
-    <!-- Day cells -->
-    <div class="grid">
-      <button
-        v-for="day in currentMonth.days"
-        :key="day.id"
-        :class="{
-          selected:    day.state.selected,
-          today:       day.isToday,
-          weekend:     day.isWeekend,
-          disabled:    day.state.disabled,
-          'other-month': day.otherMonth,
-        }"
-        :disabled="day.state.disabled"
-        @click="listeners.selectSingle(day)"
-      >
-        {{ day.date.getDate() }}
-      </button>
-    </div>
-
-    <p v-if="selectedDates.length">
-      Selected: {{ selectedDates[0].date.toLocaleDateString() }}
-    </p>
-  </div>
-</template>
-
-<script setup lang="ts">
-import { computed } from 'vue';
-import { useCalendar } from 'vue-use-calendar';
-
-const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  mode: 'single',
-});
-
-const {
-  currentMonth,
-  currentMonthAndYear,
-  prevMonth,
-  nextMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
-  selectedDates,
-  listeners,
-} = useMonthlyCalendar({ infinite: true, fullWeeks: true });
-
-const weekdays   = useWeekdays('iiiiii');
-const monthNames = useMonthsList();
+<script setup>
+import Demo from '../components/basic-month/Demo.vue';
 </script>
 
-<style scoped>
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, 36px);
-  gap: 2px;
-}
+# Basic month
 
-button.selected { background: teal; color: white; }
-button.today    { outline: 1.5px solid teal; }
-button.disabled { opacity: 0.4; cursor: not-allowed; }
-button.other-month { opacity: 0.4; }
-button.weekend:not(.selected) { color: teal; }
-</style>
-```
+A single-date month view: navigation, weekday headers, keyboard support and styling through
+data attributes. Change the controls to see the options react.
+
+<Demo />
+
+`firstDayOfWeek`, `minDate` and `maxDate` are [global options](/api/use-calendar), passed as
+getters, so the calendar follows them without a remount. `fullWeeks` and `fixedWeeks` belong
+to [`useMonthlyCalendar`](/api/use-monthly-calendar) and are read once, so the demo remounts
+the calendar when you change them.
+
+## Source
+
+<<< @/components/basic-month/Calendar.vue
+
+## What to notice
+
+- `dayAttrs(day)` puts every state on the cell as a data attribute (`data-selected`,
+  `data-today`, `data-outside-view`…), so the styles are plain CSS selectors. See
+  [`dayAttrs`](/api/day-attrs).
+- `dayHandlers(day)` is a listener map (`onClick`, plus the hover preview in range mode).
+  Both are spread into one `v-bind`.
+- `@keydown="onKeydown"` on the grid gives the full keyboard model. The library tracks
+  `focusedDayId`; the `watch` moves real DOM focus to that cell.
+- Rows come from `currentMonth.weeks`, which is what `role="row"` needs.

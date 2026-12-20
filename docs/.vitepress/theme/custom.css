@@ -98,6 +98,7 @@
   font-family: var(--vp-font-family-mono);
   cursor: pointer;
   user-select: none;
+  overflow-wrap: anywhere;
 }
 
 .demo-control-checkbox input { accent-color: var(--vp-c-brand-1); }

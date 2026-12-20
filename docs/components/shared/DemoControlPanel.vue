@@ -1,14 +1,65 @@
 <template>
   <aside class="demo-cp">
     <div class="demo-cp-header">
-      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/>
-        <circle cx="12" cy="4" r="2"/>
-        <line x1="21" y1="12" x2="16" y2="12"/><line x1="12" y1="12" x2="3" y2="12"/>
-        <circle cx="14" cy="12" r="2"/>
-        <line x1="21" y1="20" x2="11" y2="20"/><line x1="7" y1="20" x2="3" y2="20"/>
-        <circle cx="9" cy="20" r="2"/>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line
+          x1="21"
+          y1="4"
+          x2="14"
+          y2="4"
+        /><line
+          x1="10"
+          y1="4"
+          x2="3"
+          y2="4"
+        />
+        <circle
+          cx="12"
+          cy="4"
+          r="2"
+        />
+        <line
+          x1="21"
+          y1="12"
+          x2="16"
+          y2="12"
+        /><line
+          x1="12"
+          y1="12"
+          x2="3"
+          y2="12"
+        />
+        <circle
+          cx="14"
+          cy="12"
+          r="2"
+        />
+        <line
+          x1="21"
+          y1="20"
+          x2="11"
+          y2="20"
+        /><line
+          x1="7"
+          y1="20"
+          x2="3"
+          y2="20"
+        />
+        <circle
+          cx="9"
+          cy="20"
+          r="2"
+        />
       </svg>
       <span>Controls</span>
       <button
@@ -20,7 +71,10 @@
         {{ open ? '▲' : '▼' }}
       </button>
     </div>
-    <div class="demo-cp-body" :class="{ 'demo-cp-body--open': open }">
+    <div
+      class="demo-cp-body"
+      :class="{ 'demo-cp-body--open': open }"
+    >
       <slot />
     </div>
   </aside>

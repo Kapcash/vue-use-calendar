@@ -1,5 +1,8 @@
 <template>
-  <Teleport :disabled="!target" :to="target ?? 'body'">
+  <Teleport
+    :disabled="!target"
+    :to="target ?? 'body'"
+  >
     <slot />
   </Teleport>
 </template>

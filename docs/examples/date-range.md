@@ -2,94 +2,28 @@
 outline: false
 ---
 
-# Date Range Picker
-
-Select a start and end date. Hover previews the range between the first pick and the cursor.
-
-<DemoRangePicker />
-
-## Key Points
-
-- Use `mode: 'range'` — TypeScript narrows `listeners` to `selectRange`, `hoverRange`, `resetHover` only.
-- Add `@mouseover="listeners.hoverRange(day)"` and `@mouseleave="listeners.resetHover()"` to enable the hover preview.
-- Days inside the range get `day.state.between = true`; the endpoint being hovered gets `day.state.hovered = true`.
-- On the third click (after a complete range), the range resets and a new start is picked.
-
-## Code
-
-```vue
-<template>
-  <div>
-    <!-- Selection display -->
-    <div v-if="selectedDates.length">
-      From {{ fmt(selectedDates[0].date) }}
-      <template v-if="selectedDates.length >= 2">
-        → {{ fmt(selectedDates[selectedDates.length - 1].date) }}
-      </template>
-    </div>
-
-    <!-- Navigation -->
-    <div>
-      <button :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
-      <span>{{ monthName }} {{ currentMonthAndYear.year }}</span>
-      <button :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
-    </div>
-
-    <!-- Grid -->
-    <div class="grid">
-      <span v-for="wd in weekdays" :key="wd">{{ wd }}</span>
-    </div>
-    <div class="grid">
-      <button
-        v-for="day in currentMonth.days"
-        :key="day.id"
-        :class="{
-          selected: day.state.selected,
-          between:  day.state.between,
-          hovered:  day.state.hovered,
-          disabled: day.state.disabled,
-        }"
-        :disabled="day.state.disabled"
-        @click="listeners.selectRange(day)"
-        @mouseover="listeners.hoverRange(day)"
-        @mouseleave="listeners.resetHover()"
-      >
-        {{ day.date.getDate() }}
-      </button>
-    </div>
-  </div>
-</template>
-
-<script setup lang="ts">
-import { computed } from 'vue';
-import { useCalendar } from 'vue-use-calendar';
-
-const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  mode: 'range',
-});
-
-const {
-  currentMonth,
-  currentMonthAndYear,
-  prevMonth,
-  nextMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
-  selectedDates,
-  listeners,
-} = useMonthlyCalendar({ infinite: true, fullWeeks: true });
-
-const weekdays   = useWeekdays('iiiiii');
-const monthNames = useMonthsList();
-const monthName  = computed(() => monthNames[currentMonthAndYear.month]);
-
-const fmt = (date: Date) => date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+<script setup>
+import Demo from '../components/date-range/Demo.vue';
 </script>
 
-<style scoped>
-.grid { display: grid; grid-template-columns: repeat(7, 36px); gap: 2px; }
-button.selected { background: teal; color: white; }
-button.between  { background: rgba(13, 148, 136, 0.15); border-radius: 0; }
-button.hovered  { background: rgba(13, 148, 136, 0.25); }
-</style>
-```
+# Date range
+
+Click a start day, hover to preview, click an end day. Ranges shorter than `minRange` or
+longer than `maxRange` are refused, and the reason is shown.
+
+<Demo />
+
+## Source
+
+<<< @/components/date-range/Calendar.vue
+
+## What to notice
+
+- In `mode: 'range'`, `dayHandlers(day)` adds `onMouseenter` / `onMouseleave`, which paint
+  the hover preview (`data-hovered`) while exactly one day is selected.
+- The committed range is styled with `data-range-start`, `data-range-end` and `data-in-range`.
+- A refused gesture sets `lastRejection` with a typed reason; the template maps each reason to
+  a message. See [constraints and rejections](/guide/constraints).
+- Turn on "disable weekends" and try a range across a Saturday: by default a range cannot
+  span a blocked day (`range-blocked`). `allowNonContiguousRanges: true` lifts that rule.
+- `disabled` is a getter that returns a predicate, so the rule switches on and off live.
