@@ -56,7 +56,7 @@ export interface CalendarDay<T = unknown> {
   readonly meta: T;
   /** True if this date is today */
   readonly isToday: boolean;
-  /** True if Saturday (6) or Sunday (0) */
+  /** True if the day is one of `weekendDays`, which default to the locale's weekend */
   readonly isWeekend: boolean;
   /** 0 = Sunday … 6 = Saturday */
   readonly dayOfWeek: number;
@@ -214,6 +214,8 @@ export interface CalendarOptions<T = unknown> {
 
 export interface NormalizedCalendarOptions<T = unknown> {
   initialDate: Date;
+  /** `initialDate` as the consumer gave it, without the `minDate`/`today` fallback: only this moves the view. */
+  explicitInitialDate?: Date;
   minDate?: Date;
   maxDate?: Date;
   /** `minDate`, `maxDate`, `disabled` and `unavailable` resolved into one memoised object,
@@ -323,9 +325,10 @@ export interface MonthlyCalendarComposable<T = unknown> {
   selectSingle: (day: CalendarDay<T>) => void;
   selectRange: (day: CalendarDay<T>) => void;
   selectMultiple: (day: CalendarDay<T>) => void;
-  /** Preview a range from the anchor to this day. A no-op outside range mode. */
+  /** Preview a range from the anchor to this day. A no-op in single and multiple mode, which
+   *  never decorate a range. */
   hoverRange: (day: CalendarDay<T>) => void;
-  /** Clear the range preview. A no-op outside range mode. */
+  /** Clear the range preview. */
   resetHover: () => void;
   /** DOM event handlers for one day cell: `v-on="dayHandlers(day)"`. */
   dayHandlers: (day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void };
@@ -389,9 +392,10 @@ export interface WeeklyCalendarComposable<T = unknown> {
   selectSingle: (day: CalendarDay<T>) => void;
   selectRange: (day: CalendarDay<T>) => void;
   selectMultiple: (day: CalendarDay<T>) => void;
-  /** Preview a range from the anchor to this day. A no-op outside range mode. */
+  /** Preview a range from the anchor to this day. A no-op in single and multiple mode, which
+   *  never decorate a range. */
   hoverRange: (day: CalendarDay<T>) => void;
-  /** Clear the range preview. A no-op outside range mode. */
+  /** Clear the range preview. */
   resetHover: () => void;
   /** DOM event handlers for one day cell: `v-on="dayHandlers(day)"`. */
   dayHandlers: (day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void };

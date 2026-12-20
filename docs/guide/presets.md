@@ -69,6 +69,8 @@ write does:
 
 So a range preset gives its two endpoints, and the days between are decorated `inRange`.
 
+On a `readonly` calendar, `applyPreset` does nothing.
+
 A preset is not a click, so it is not refused and reports no rejection. `minRange`,
 `maxRange` and the contiguity check of range mode do not apply to it: write presets that
 respect your own constraints.

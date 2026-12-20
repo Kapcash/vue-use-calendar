@@ -281,3 +281,17 @@ describe('S2-08 — `maxRange` below one is rejected at the options boundary', (
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe('Window and step warnings name the option the consumer passed', () => {
+  it.each([
+    ['visibleMonths', () => monthly({ visibleMonths: 0 })],
+    ['monthsPerStep', () => monthly({ monthsPerStep: -2 })],
+    ['visibleWeeks', () => weekly({ visibleWeeks: 0 })],
+    ['weeksPerStep', () => weekly({ weeksPerStep: 1.5 })],
+  ])('%s', (option, build) => {
+    build();
+    const messages = warn.mock.calls.map(call => String(call[0]));
+    expect(messages.some(m => m.includes(`\`${option}\``))).toBe(true);
+    expect(messages.some(m => m.includes('`count`') || m.includes('`step`'))).toBe(false);
+  });
+});

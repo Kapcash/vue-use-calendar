@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { effectScope, nextTick, ref } from 'vue';
 import { useCalendar } from '../lib';
 
 /** S5-03 — `CalendarOptions` advertises every field as `MaybeRefOrGetter`. The navigation
@@ -108,5 +108,53 @@ describe('S5-03 — reactive options are read once for bounds', () => {
     await nextTick();
 
     expect(cal.selectedDates.value.map(d => d.id)).toEqual(['2026-05-10']);
+  });
+});
+
+describe('A reactive bound does not move the view on its own', () => {
+  const build = (global: Parameters<typeof useCalendar>[0]) =>
+    effectScope().run(() => useCalendar(global).useMonthlyCalendar())!;
+
+  it('a minDate change inside the range leaves a navigated view where it is', async () => {
+    const minDate = ref(new Date(2026, 5, 1));
+    const cal = build({ minDate });
+    expect(cal.currentMonthAndYear.month).toBe(5);
+
+    cal.next();
+    cal.next();
+    minDate.value = new Date(2026, 5, 5);
+    await nextTick();
+
+    expect(cal.currentMonthAndYear.month).toBe(7);
+  });
+
+  it('a minDate moved past the view pulls the view inside the bounds', async () => {
+    const minDate = ref(new Date(2026, 5, 1));
+    const cal = build({ minDate });
+
+    minDate.value = new Date(2026, 8, 10);
+    await nextTick();
+
+    expect(cal.currentMonthAndYear.month).toBe(8);
+  });
+
+  it('a maxDate moved before the view pulls the view inside the bounds', async () => {
+    const maxDate = ref<Date>(new Date(2026, 11, 31));
+    const cal = build({ initialDate: new Date(2026, 9, 1), maxDate });
+
+    maxDate.value = new Date(2026, 6, 15);
+    await nextTick();
+
+    expect(cal.currentMonthAndYear.month).toBe(6);
+  });
+
+  it('an explicit initialDate change still navigates', async () => {
+    const initialDate = ref(new Date(2026, 5, 1));
+    const cal = build({ initialDate });
+
+    initialDate.value = new Date(2026, 10, 1);
+    await nextTick();
+
+    expect(cal.currentMonthAndYear.month).toBe(10);
   });
 });

@@ -157,8 +157,12 @@ function onKeydownWithExtras(event: KeyboardEvent) {
 - **Focus never leaves the visible window.** A move into another period first navigates
   there, then assigns focus.
 - **Focus moves only on success.** A refused move leaves `focusedDayId` unchanged.
-- **The first key press establishes focus.** When nothing is focused yet, the first arrow key
-  focuses the first enabled day in view, without moving further.
+- **The first key press establishes focus.** When nothing is focused yet, or the focused day
+  is no longer in view (the user navigated with the mouse), the first arrow key focuses the
+  [tab stop](#the-tab-stop) — the day `Tab` landed on — without moving further. `Enter` or
+  `Space` at that point selects the tab stop.
+- **`focusToday()` stays in bounds.** With today before `minDate` or after `maxDate`, it
+  focuses the nearest focusable day inside them.
 
 ### The tab stop
 
@@ -170,7 +174,8 @@ lands on a sensible day:
 3. otherwise the first selected day in view;
 4. otherwise the first enabled day in view.
 
-Padding days are not considered unless nothing else is in view.
+Padding days never hold the tab stop or `data-focused`: with `fullWeeks` and several visible
+months, a day rendered twice is focusable only in its own month.
 
 ## Moving real DOM focus
 

@@ -1,141 +1,221 @@
-# Migrating from 0.x
+# Migrating from 0.0.2
 
-`0.x` was never a stable API. `1.0.0` settles it: several names changed, some behaviour was
-fixed, and a few things were added. This page lists what you need to change. The full list of
-fixes is in the [changelog](https://github.com/kapcash/vue-use-calendar/blob/main/CHANGELOG.md).
+`0.0.2` (November 2022) is the only version published before `1.0.0`. The 1.0 day model is
+new: days are plain objects with a reactive `state`, extra data goes through `meta`, and the
+selection functions sit flat on the return. This page lists everything a `0.0.2` app has to
+change, roughly in the order you will meet it. The full list of fixes is in the
+[changelog](https://github.com/kapcash/vue-use-calendar/blob/main/CHANGELOG.md).
 
-## Install `date-fns` yourself
+## Dependencies
 
-`date-fns` is now a **peer** dependency:
+`date-fns` is now a **peer** dependency, at v4 (0.0.2 bundled v2). Vue must be `>=3.4`.
 
 ```bash
-npm install vue-use-calendar date-fns
+npm install vue-use-calendar@^1 date-fns@^4
 ```
 
-Its `Locale` type crosses the public API, so two copies in one tree produce unreadable type
-errors.
+Import your locales from that same `date-fns`: its `Locale` type crosses the public API, so
+two copies in one tree produce unreadable type errors.
 
-## Renames
+## The day object
 
-| Before | After |
+`ICalendarDate` is replaced by [`CalendarDay`](/api/calendar-day). The per-day refs moved into
+one reactive `state` object, so there is no `.value` to read:
+
+| 0.0.2 | 1.0 |
 |---|---|
-| `startOn` | `initialDate` |
-| `count` / `step` | `visibleMonths` / `monthsPerStep` (monthly), `visibleWeeks` / `weeksPerStep` (weekly) |
-| `day.otherMonth` | `day.isPadding` |
-| `day.state.between` | `day.state.inRange` |
-| `pureDays` | `days` |
-| `days` | `gridDays` |
-| `Week.month` | `Week.startMonth` |
-| `nextMonth` / `prevMonth` | `next` / `prev` |
-| `nextMonthEnabled` / `prevMonthEnabled` | `nextEnabled` / `prevEnabled` |
-| `nextWeek` / `prevWeek` | `next` / `prev` |
-| `nextWeekEnabled` / `prevWeekEnabled` | `nextEnabled` / `prevEnabled` |
-| `listeners.selectSingle(day)` (and the other `listeners.*`) | `select(day)`, `v-on="dayHandlers(day)"`, or the gesture flat on the return |
+| `day.isSelected.value` | `day.state.selected` |
+| `day.isBetween.value` | `day.state.inRange` |
+| `day.isHovered.value` | `day.state.hovered` |
+| `day.disabled.value` | `day.state.disabled` (see also [`unavailable`](/guide/date-bounds)) |
+| `day.otherMonth`, `day._copied` | `day.isPadding` |
+| `day.dayId` | `day.id` |
+| `day.monthYearIndex` | `monthIdFromDate(day.date)` |
+| `day.date`, `day.isToday`, `day.isWeekend` | unchanged |
 
-### `days` and `pureDays`
-
-::: danger Rename in this order
-`days` and `pureDays` traded names. Code that reads `days` **keeps compiling** and silently
-gets the unpadded list instead of the padded one.
-
-1. Rename every `days` to `gridDays`.
-2. Then rename every `pureDays` to `days`.
-
-Doing it the other way round turns your `pureDays` into `days` and then into `gridDays`.
+::: warning Day ids changed format
+`dayId` was `"2022-2-4"`: a zero-based, unpadded month. `id` is `"2022-03-04"`, an ISO date
+that sorts chronologically. Convert any id you stored or put in a URL.
 :::
 
-`Week.month` was the month of the week's first day, which was wrong for any week spanning two
-months; `startMonth` says what it is.
+`state` is owned by the calendar: read it, and change the selection through the functions
+below rather than writing to it.
 
-## `listeners` is gone
+For styling, [`dayAttrs(day)`](/api/day-attrs) turns the state into data attributes
+(`data-selected`, `data-in-range`, `data-outside-view`…), so a `v-bind` replaces the class
+bindings you wrote by hand.
+
+## `factory` became `meta`
+
+`factory` received the generated day and had to return it, extended. `meta` receives the
+date and returns only your data, which lands on `day.meta`. The type parameter of
+`useCalendar` is now that data's type, not a day subtype.
+
+```ts
+// 0.0.2
+const { useMonthlyCalendar } = useCalendar<CustomDate>({
+  factory: day => ({ ...day, price: priceFor(day.date) }),
+});
+// template: {{ day.price }}
+
+// 1.0
+const { useMonthlyCalendar } = useCalendar({
+  meta: date => ({ price: priceFor(date) }),
+});
+// template: {{ day.meta.price }}
+```
+
+Reactive state read inside `meta` is tracked: the value updates when your data does. See
+[Custom metadata](/guide/custom-metadata).
+
+## Options
+
+| 0.0.2 | 1.0 |
+|---|---|
+| `startOn` | `initialDate` |
+| `factory` | `meta` |
+| `infinite` (on `useMonthlyCalendar` / `useWeeklyCalendar`) | deprecated, does nothing: delete it |
+
+Every global option now also accepts a `ref` or a getter and is applied in place when it
+changes. `useCalendar()` can be called with no argument.
+
+### `infinite` is gone
+
+0.0.2 decided how far you could navigate with `infinite`. 1.0 bounds navigation with
+`minDate` and `maxDate` only, and an absent bound means unbounded:
+
+- `infinite: true` (the monthly default): drop it.
+- `infinite: false`: set `minDate` / `maxDate` to the range you meant.
+- `useWeeklyCalendar` defaulted to `infinite: false`. A weekly calendar without `maxDate` was
+  stuck on one week; it now navigates freely.
+
+`infinite` is still accepted so old code compiles. It will be removed in 2.0.
+
+## What the composables return
+
+| 0.0.2 | 1.0 |
+|---|---|
+| `listeners.selectSingle(day)` | `selectSingle(day)` |
+| `listeners.selectRange(day)` | `selectRange(day)` |
+| `listeners.selectMultiple(day)` | `selectMultiple(day)` |
+| `listeners.hoverMultiple(day)` | `hoverRange(day)` |
+| `listeners.resetHover()` | `resetHover()` |
+| `nextMonth` / `prevMonth`, `nextWeek` / `prevWeek` | `next` / `prev` |
+| `nextMonthEnabled` / `prevMonthEnabled`, `nextWeekEnabled` / `prevWeekEnabled` | `nextEnabled` / `prevEnabled` |
+| monthly `days` | `gridDays` |
+| `selectedDates` — reactive `Date[]` | `selectedDates` — `ComputedRef<CalendarDay[]>` |
+| `months` / `weeks` — reactive arrays | `months` / `weeks` — `ComputedRef` |
+| `Month.index`, `Week.index` | `Month.id`, `Week.id` |
+| `Week.month` | `Week.startMonth` |
+| `currentWeekIndex` | removed: use `currentWeek.value.id` or `currentWeekAndYear` |
+| `useWeekdays()` — `string[]` | `useWeekdays()` — `ComputedRef<WeekdayItem[]>` |
+
+`next`/`prev` are the same names on both composables, so one navigation component drives
+either view. `currentMonthAndYear` is unchanged.
+
+### `days` became `gridDays`
+
+::: danger The name `days` still exists, with a new meaning
+On `useMonthlyCalendar`, 0.0.2's `days` — every generated day, padding included — is now
+`gridDays`. `days` is now the **unpadded** list. Code that reads `days` keeps compiling and
+silently loses its padding days. Rename every monthly `days` to `gridDays`, then use `days`
+only where you want the month's own days.
+:::
+
+`currentMonth.days` (`Month.days`) still includes the padding, as before. A week has no
+padding, so on `useWeeklyCalendar` `days` and `gridDays` are the same list.
+
+### `selectedDates` holds days
+
+`selectedDates` is a computed list of `CalendarDay`, sorted chronologically (0.0.2 kept the
+order of the clicks). Map it for plain dates:
+
+```ts
+const dates = computed(() => selectedDates.value.map(day => day.date));
+```
+
+For two-way binding to a `Date[]`, pass [`modelValue`](/guide/v-model) instead.
+
+### A selection mode replaces picking a listener
+
+0.0.2 left it to your template to call the right listener. 1.0 takes a
+[`mode`](/guide/selection-modes) and gives you one handler for it:
 
 ```vue
-<!-- 0.x -->
-<button v-for="day in days" @click="listeners.selectRange(day)"
-        @mouseenter="listeners.hoverRange(day)">
+<!-- 0.0.2 -->
+<button v-for="day in currentMonth.days" :key="day.dayId"
+        :class="{ selected: day.isSelected.value }"
+        @click="listeners.selectRange(day)"
+        @mouseenter="listeners.hoverMultiple(day)">
 
-<!-- 1.0 -->
-<button v-for="day in currentMonth.days" v-bind="dayAttrs(day)" v-on="dayHandlers(day)">
+<!-- 1.0, with useMonthlyCalendar({ mode: 'range' }) -->
+<button v-for="day in currentMonth.days" :key="day.id"
+        v-bind="dayAttrs(day)" v-on="dayHandlers(day)">
 ```
 
-- `select(day)` dispatches on the mode at runtime.
-- `dayHandlers(day)` is a listener map to bind with `v-on`: the click, plus the hover
-  preview in range mode.
-- `selectSingle`, `selectRange`, `selectMultiple`, `hoverRange` and `resetHover` are still
-  there, flat on the return.
+`dayHandlers(day)` returns the click handler, plus the hover preview in range mode.
+`select(day)` does the same from script. The individual gestures are still on the return.
 
-The `ModeHandlers` type and the mode type parameter are removed: `useMonthlyCalendar` and
-`useWeeklyCalendar` no longer narrow their return by `mode`, and the returned `mode` is typed
-`SelectionMode | undefined`. The narrowing only worked when `mode` was a literal, which it
-rarely is in a real component.
-
-## `mode` moved to the calendar
-
-`mode` is an option of `useMonthlyCalendar()` / `useWeeklyCalendar()`, not of `useCalendar()`:
+### `useWeekdays` returns objects
 
 ```ts
-// 0.x
-const { useMonthlyCalendar } = useCalendar({ mode: 'range' });
-const cal = useMonthlyCalendar();
+// 0.0.2
+const weekdays = useWeekdays('iii'); // string[]
 
 // 1.0
-const { useMonthlyCalendar } = useCalendar();
-const cal = useMonthlyCalendar({ mode: 'range' });
-```
-
-## The list composables return objects
-
-`useWeekdays`, `useMonthsList` and `useYearsList` now return items, not strings:
-
-```ts
-// 0.x
-const weekdays = useWeekdays(); // ComputedRef<string[]>
-
-// 1.0
-const weekdays = useWeekdays(); // ComputedRef<WeekdayItem[]>
+const weekdays = useWeekdays('iii'); // ComputedRef<WeekdayItem[]>
 weekdays.value.map(w => w.label);
 ```
 
-Each item carries a `label` plus what a picker needs: a `Date`, `isCurrent`, `disabled`, and
-`abbr` for weekdays. See [`useWeekdays`](/api/use-weekdays),
-[`useMonthsList`](/api/use-months-list), [`useYearsList`](/api/use-years-list).
+Each item also has `abbr` (the full name, for `<th abbr>`), `dayOfWeek` and `isWeekend`.
 
-## `infinite` does nothing
+## Imports
 
-Navigation bounds come from `minDate` / `maxDate` only; an absent bound means unbounded.
-`infinite` is still accepted, deprecated, and will be removed in 2.0. Delete it.
+| 0.0.2 | 1.0 |
+|---|---|
+| `ICalendarDate` | `CalendarDay` |
+| `MontlyOptions` | `MonthlyOptions` |
+| `dateToMonthYear(date)` | `monthIdFromDate(date)` |
+| `dateToMonthYear(year, month)` | `monthIdFromYearMonth(year, month)` |
+| `yearFromMonthYear` / `monthFromMonthYear` | `yearFromMonthId` / `monthFromMonthId` |
+| `Listeners`, `Selectors`, `Computeds`, `WrappedDays`, `WeekdaysComposable`, `NormalizedCalendarOptions` | removed |
 
-## Import from the package only
+The public types are an explicit list; see [Types](/api/types). Import from
+`'vue-use-calendar'` only: the package now has an `exports` map, so `dist/` paths no longer
+resolve.
 
-The public types are an explicit list. `NormalizedCalendarOptions`, `StateProvider` and
-`StringList` are no longer exported. An `exports` map was added: import from
-`'vue-use-calendar'`, never from `dist/` or a source path.
+## Behaviour changes
 
-## Behaviour changes worth checking
+These compile without a change and behave differently. Check each against your app.
 
-- **Date strings are parsed as ISO.** `"2026-06-15"` is June 15 in every timezone; it used
-  to land on June 14 west of Greenwich. An unparseable string now throws instead of becoming
-  `Invalid Date`.
-- **Week numbers follow the locale.** An ISO locale now gets ISO week numbers and week-years.
-- **Navigation respects `minDate` / `maxDate`** in every path, including jumps.
-- **Global options are reactive.** Pass a `ref` or a getter and the calendar updates in
-  place; you no longer need to remount it.
-- **A range cannot cross a blocked day** by default. Opt out with
-  `allowNonContiguousRanges: true`.
-- **Constraints apply on every path.** `minRange`, `maxRange` and `maxSelections` are
-  enforced for clicks, `selectDate` and the keyboard alike, and a refusal reports a
-  [reason](/guide/constraints).
-- **`selectDate` is idempotent.** It used to toggle. Use `toggleDate` for the click-like
-  behaviour.
-- **A `disabled` function is classified by probing it** with a date, not by its arity. A
-  predicate must return a real `boolean`. See
-  [Bounds and availability](/guide/date-bounds#how-a-bare-function-is-classified).
-- **Range decoration follows the mode.** A `single` or `multiple` calendar no longer marks
-  days `inRange`, and a calendar without `mode` no longer shows a hover preview.
+- **Disabled days cannot be selected.** 0.0.2 selected whatever you clicked, and a template
+  had to guard disabled days itself. 1.0 refuses the gesture and reports a
+  [reason](/guide/constraints) through `onReject` / `lastRejection`.
+- **A range cannot cross a blocked day.** Clicking past a disabled day refuses the second
+  endpoint. Opt out with `allowNonContiguousRanges: true`.
+- **Navigation stops at `minDate` / `maxDate`.** In 0.0.2, an infinite calendar navigated
+  past them and only disabled the days.
+- **Date strings are parsed as ISO local days.** `"2022-05-12"` went through `new Date()`,
+  which reads it as UTC midnight: the previous day west of Greenwich. An unparseable string
+  now throws instead of producing `Invalid Date`.
+- **The week starts where the locale says.** With a `locale` and no `firstDayOfWeek`, 0.0.2
+  started on Sunday; 1.0 uses the locale's week start (Monday for `fr`, `de`, `en-GB`…).
+  Pass `firstDayOfWeek: 0` to keep Sunday.
+- **`isWeekend` follows the locale.** 0.0.2 only flagged Sundays, a bug. 1.0 flags the
+  locale's weekend, or Saturday and Sunday; override it with
+  [`weekendDays`](/guide/localization#weekends).
+- **Week numbers follow the locale**, and a week belongs to its week-year: the week of
+  1 January can be week 53 of the previous year.
+- **The calendar knows about the keyboard.** Bind `onKeydown` on the grid to get the arrow,
+  `Home`/`End`, `PageUp`/`PageDown` and `Enter` handling; see
+  [Accessibility](/guide/accessibility).
 
 ## New in 1.0
 
-`unavailable` and `disabledReason`, `onReject` / `lastRejection`, `dayAttrs`, `gridLabel`,
-the full keyboard model, `Month.weeks`, `fixedWeeks`, `goToDate` / `goToToday`, presets,
-`preventDeselect` / `readonly` / `minSelections`, `today`, `weekendDays`, `direction`, and
-paged year lists. The [guide](/guide/introduction) covers each of them.
+Selection modes and `dayHandlers`, `modelValue`, `selectDate` / `toggleDate` /
+`clearSelection`, constraints (`minRange`, `maxRange`, `minSelections`, `maxSelections`,
+`preventDeselect`, `readonly`), `unavailable` and `disabledReason`, `onReject` /
+`lastRejection`, `dayAttrs`, `gridLabel`, the keyboard model, `Month.weeks`, `fixedWeeks`,
+`visibleMonths` / `monthsPerStep` (and their weekly twins), `goToDate` / `goToToday`,
+presets, `today` for SSR, `weekendDays`, `direction`, `useMonthsList` and `useYearsList`
+pickers. The [guide](/guide/introduction) covers each of them.

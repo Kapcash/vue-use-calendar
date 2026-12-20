@@ -18,8 +18,9 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       periodIdOf: date => monthIdFromDate(date) as MonthId,
       generatePeriod: (id, stateProvider) => generateMonth(id, globalOptions, { fullWeeks, fixedWeeks, stateProvider }),
       shiftPeriod: (date, delta) => addMonths(date, delta),
-      windowSize: visibleMonths,
-      step: monthsPerStep,
+      // Normalised here so a warning names the option the consumer passed.
+      windowSize: normalizeInt(visibleMonths, { option: 'visibleMonths', fallback: 1, min: 1 }),
+      step: normalizeInt(monthsPerStep, { option: 'monthsPerStep', fallback: 1, min: 1 }),
     });
 
     // Cached months were laid out under the old week start; month ids don't depend on it, so no re-anchor.

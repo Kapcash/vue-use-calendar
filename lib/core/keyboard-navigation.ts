@@ -25,6 +25,8 @@ interface KeyboardNavigationDeps {
   /** Shift a date by whole periods — months for the monthly view, weeks for the weekly one. */
   shiftPeriod: (date: Date, delta: number) => Date;
   getVisibleDayIds: () => string[];
+  /** The grid's tab stop, ignoring keyboard focus: where `Tab` put the user. */
+  tabStop: () => string | null;
   today: () => Date;
   firstDayOfWeek: () => FirstDayOfWeek;
   direction?: () => TextDirection;
@@ -42,7 +44,7 @@ const DAY_OFFSETS: Partial<Record<FocusDirection, number>> = {
 const MAX_SKIP_ATTEMPTS = 60;
 
 export function createKeyboardNavigation(deps: KeyboardNavigationDeps): KeyboardNavigation {
-  const { stateMap, rules, selectDate, goToDate, shiftPeriod, getVisibleDayIds, today, firstDayOfWeek, direction } = deps;
+  const { stateMap, rules, selectDate, goToDate, shiftPeriod, getVisibleDayIds, tabStop, today, firstDayOfWeek, direction } = deps;
 
   const focusedDayId = ref<string | null>(null);
 
@@ -72,13 +74,15 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
     return null;
   }
 
+  /** Focus on a day of the visible window, or null: a day the view has moved away from no longer counts. */
+  function visibleFocus(): string | null {
+    const id = focusedDayId.value;
+    return id && getVisibleDayIds().includes(id) ? id : null;
+  }
+
+  /** Start from the tab stop, so the first key press does not move focus away from where `Tab` landed. */
   function seedFocus(): boolean {
-    const visibleIds = getVisibleDayIds();
-    const firstEnabled = visibleIds.find(id => {
-      const state = stateMap.get(id);
-      return state && !state.disabled;
-    });
-    const seeded = firstEnabled ?? visibleIds[0] ?? null;
+    const seeded = tabStop() ?? getVisibleDayIds()[0] ?? null;
     if (seeded) { focusedDayId.value = seeded; }
     return seeded !== null;
   }
@@ -103,7 +107,7 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
 
   function moveFocus(requested: FocusDirection) {
     const resolved = resolveDirection(requested);
-    if (!focusedDayId.value) {
+    if (!visibleFocus()) {
       if (!seedFocus()) { return; }
       // The first press only establishes focus, as the ARIA grid pattern expects.
       if (DAY_OFFSETS[resolved] !== undefined) { return; }
@@ -133,15 +137,21 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
   }
 
   function focusToday() {
-    // The calendar's injected clock, not the host's, to agree with `isToday`.
-    const target = firstFocusable(today(), 1) ?? today();
-    goToDate(target);
-    focusedDayId.value = dayIdFromDate(target);
+    // The calendar's injected clock, not the host's, to agree with `isToday`; clamped, so focus stays in bounds.
+    const { minDate, maxDate } = rules();
+    let target = today();
+    let step = 1;
+    if (minDate && target < minDate) { target = minDate; }
+    if (maxDate && target > maxDate) { target = maxDate; step = -1; }
+    const landing = firstFocusable(target, step) ?? target;
+    goToDate(landing);
+    focusedDayId.value = dayIdFromDate(landing);
   }
 
+  /** Toggle the focused day. A focus the view has moved away from is not acted on. */
   function selectFocused() {
-    if (!focusedDayId.value) { return; }
-    selectDate(parseDateInput(focusedDayId.value));
+    const id = visibleFocus();
+    if (id) { selectDate(parseDateInput(id)); }
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -157,7 +167,8 @@ export function createKeyboardNavigation(deps: KeyboardNavigationDeps): Keyboard
       case 'PageDown': moveFocus(event.shiftKey ? 'year-next' : 'period-next'); break;
       case 'Enter':
       case ' ':
-        selectFocused();
+        // `Tab` then `Enter` acts on the tab stop, which is where the user is.
+        if (visibleFocus() || seedFocus()) { selectFocused(); }
         break;
       default:
         handled = false;

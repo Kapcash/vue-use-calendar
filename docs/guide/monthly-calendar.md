@@ -20,7 +20,8 @@ Live: [basic month](/examples/basic-month), [date picker](/examples/date-picker)
 ## Rendering the grid
 
 `currentMonth` is the month on screen. Its `weeks` are the rows of the grid, each with a
-`weekNumber` and seven `days` (when `fullWeeks` is on):
+`weekNumber` and its `days` — seven when `fullWeeks` is on, otherwise the first and last
+rows hold only the month's own days of that week:
 
 ```vue
 <div role="grid" :aria-label="gridLabel" @keydown="onKeydown">

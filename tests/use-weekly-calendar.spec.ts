@@ -1030,13 +1030,13 @@ describe('use-weekly-calendar', () => {
       expect(focusedDayId.value).toBeNull();
     });
 
-    it('should focus first visible day on initial moveFocus', () => {
+    it('should focus the tab stop, today, on initial moveFocus', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const { focusedDayId, moveFocus, currentWeek } = useWeeklyCalendar(defaultWeeklyOptions);
 
       moveFocus('right');
 
-      expect(focusedDayId.value).toBe(currentWeek.value.days[0].id);
+      expect(focusedDayId.value).toBe(currentWeek.value.days.find(day => day.isToday)!.id);
     });
 
     it('should move focus right by 1 day', () => {

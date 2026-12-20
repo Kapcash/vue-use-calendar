@@ -20,26 +20,27 @@ export function buildDayAttributes<T>(
     'data-today': day.isToday || undefined,
     'data-weekend': day.isWeekend || undefined,
     'data-outside-view': day.isPadding || undefined,
-    'data-focused': day.id === focusedDayId || undefined,
+    // A padding copy is a second rendering of a day; focus belongs to the one in its own month.
+    'data-focused': (!day.isPadding && day.id === focusedDayId) || undefined,
     'aria-selected': state.selected,
     'aria-disabled': state.unavailable || state.disabled || undefined,
-    tabindex: day.id === tabbableDayId ? 0 : -1,
+    tabindex: !day.isPadding && day.id === tabbableDayId ? 0 : -1,
   };
 }
 
-/** The grid's single tab stop: focused, else today, else first selected, else first enabled day. */
+/** The grid's single tab stop: focused, else today, else first selected, else first enabled day.
+ *  Padding days never hold it, since every period renders days of its own. */
 export function resolveTabbableDay<T>(
   days: CalendarDay<T>[],
   focusedDayId: CalendarDayId | null,
 ): CalendarDayId | null {
-  if (focusedDayId && days.some(d => d.id === focusedDayId)) { return focusedDayId; }
-  const candidates = days.filter(d => !d.isPadding);
-  const pool = candidates.length > 0 ? candidates : days;
+  const own = days.filter(d => !d.isPadding);
+  if (focusedDayId && own.some(d => d.id === focusedDayId)) { return focusedDayId; }
   return (
-    pool.find(d => d.isToday && !d.state.disabled)?.id
-    ?? pool.find(d => d.state.selected)?.id
-    ?? pool.find(d => !d.state.disabled)?.id
-    ?? pool[0]?.id
+    own.find(d => d.isToday && !d.state.disabled)?.id
+    ?? own.find(d => d.state.selected)?.id
+    ?? own.find(d => !d.state.disabled)?.id
+    ?? own[0]?.id
     ?? null
   );
 }

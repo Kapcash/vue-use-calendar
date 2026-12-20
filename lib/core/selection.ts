@@ -354,7 +354,8 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
   }
 
   function hoverRange(day: CalendarDay<T>) {
-    if (selectedIds.size !== 1) { return; }
+    // Single and multiple mode never decorate a range, so a preview would promise one.
+    if (!decoratesRange || selectedIds.size !== 1) { return; }
     clearHoverStates();
 
     const selectedId = selectedIds.values().next().value as string;

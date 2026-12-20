@@ -108,8 +108,14 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
   // `immediate` covers the pre-selection, which is already in `selectedIds` at this point.
   watch(selectedPeriodIds, (ids) => { ids.forEach(id => nav.ensureCached(id)); }, { flush: 'sync', immediate: true });
 
+  // Only an explicit `initialDate` moves the view: a reactive `minDate` or `today` it defaults to must not.
   // Keyed on the date, not the derived id, so an id that changes meaning does not yank the user back.
-  watch(() => options.initialDate.getTime(), () => { nav.jumpTo(startId()); });
+  watch(() => options.explicitInitialDate?.getTime(), (time) => {
+    if (time !== undefined) { nav.jumpTo(startId()); }
+  });
+
+  // A bound that moves past the view pulls the view back inside; `jumpTo` clamps.
+  watch([minId, maxId], () => { nav.jumpTo(nav.currentPeriodId.value); });
 
   /** Every cached day, padding included. */
   const gridDays = computed(() => nav.allPeriods.value.flatMap(p => p.days));
@@ -185,6 +191,7 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     goToDate,
     shiftPeriod,
     getVisibleDayIds: () => visibleGridDays().filter(d => !d.isPadding).map(d => d.id),
+    tabStop: () => resolveTabbableDay(visibleGridDays(), null),
     today: () => options.today,
     firstDayOfWeek: () => options.firstDayOfWeek,
     direction: () => options.direction,
@@ -200,8 +207,9 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     return buildDayAttributes(day, keyboard.focusedDayId.value, tabbableDayId.value);
   }
 
-  /** Apply a named shortcut, validated like a click: a preset cannot select a disabled date. */
+  /** Apply a named shortcut, validated like a click: a preset cannot select a disabled date, nor change a readonly calendar. */
   function applyPreset(preset: SelectionPreset | string) {
+    if (readonly) { return; }
     const resolved = typeof preset === 'string' ? presets.find(p => p.label === preset) : preset;
     if (!resolved) { return; }
     setSelection(typeof resolved.value === 'function' ? resolved.value() : resolved.value);

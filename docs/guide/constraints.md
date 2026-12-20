@@ -26,7 +26,7 @@ creation.
 | `maxSelections` | `number` | multiple | Cap on selected days. |
 | `minSelections` | `number` | multiple | Floor: deselecting below it is refused. |
 | `preventDeselect` | `boolean` | all | Clicking a selected day does not clear it. For a required field. |
-| `readonly` | `boolean` | all | Display only: every gesture is refused. |
+| `readonly` | `boolean` | all | Display only: every gesture is refused, and `applyPreset` does nothing. |
 | `allowNonContiguousRanges` | `boolean` | range | Permit a range whose interior holds a blocked day. Off by default. |
 | `onReject` | `(rejection) => void` | all | Called whenever a gesture is refused. |
 

@@ -63,7 +63,10 @@ export function normalizeGlobalParameters<T>(opts: CalendarOptions<T> = {}): Nor
       return v ? startOfDay(toValidDate(v, 'today')) : startOfDay(new Date());
     },
     get initialDate(): Date {
-      return optionalDay(toValue(opts.initialDate), 'initialDate') ?? minDate.value ?? this.today;
+      return this.explicitInitialDate ?? minDate.value ?? this.today;
+    },
+    get explicitInitialDate(): Date | undefined {
+      return optionalDay(toValue(opts.initialDate), 'initialDate');
     },
     get minDate(): Date | undefined {
       return minDate.value;

@@ -43,7 +43,7 @@ Plus every [selection option](#selection-options).
 | `maxSelections` | `number` | — | Cap on selected days. Multiple mode. |
 | `minSelections` | `number` | — | Floor: deselecting below it is refused. Multiple mode. |
 | `preventDeselect` | `boolean` | `false` | Clicking a selected day does not clear it. |
-| `readonly` | `boolean` | `false` | Display only: every gesture is refused with reason `readonly`. |
+| `readonly` | `boolean` | `false` | Display only: every gesture is refused with reason `readonly`, and `applyPreset` does nothing. |
 | `allowNonContiguousRanges` | `boolean` | `false` | Permit a range whose interior holds a blocked day. |
 | `presets` | `SelectionPreset[]` | `[]` | Named shortcuts. See [Presets](/guide/presets). |
 | `onSelect` | `(selectedDates: CalendarDay<T>[]) => void` | — | Called once per committed selection change. |
@@ -101,7 +101,7 @@ navigating, or when a bounded range is pre-generated, they hold several months. 
 | `select(day)` | `(day: CalendarDay<T>) => void` | Select, dispatching on `mode` at runtime. |
 | `dayHandlers(day)` | `(day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void }` | A listener map for one cell, to bind with `v-on`. Hover handlers in `range` mode only. |
 | `selectSingle(day)` / `selectRange(day)` / `selectMultiple(day)` | `(day: CalendarDay<T>) => void` | The individual gestures, whatever `mode` is. |
-| `hoverRange(day)` | `(day: CalendarDay<T>) => void` | Paint the range preview from the anchor to `day`. No-op unless exactly one day is selected. |
+| `hoverRange(day)` | `(day: CalendarDay<T>) => void` | Paint the range preview from the anchor to `day`. No-op unless exactly one day is selected, and in `single` and `multiple` mode. |
 | `resetHover()` | `() => void` | Clear the range preview. |
 | `selectedDates` | `ComputedRef<CalendarDay<T>[]>` | Selected days, in chronological order. **In range mode, only the two endpoints** — the days between have `state.inRange`. Count a range from its endpoints (`differenceInCalendarDays(end, start) + 1`), never from `selectedDates.length`. |
 | `mode` | `SelectionMode \| undefined` | The mode the calendar was created with. |

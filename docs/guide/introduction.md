@@ -60,5 +60,5 @@ to read.
 - [Core concepts](/guide/core-concepts) — the day model, ids and the navigation cache.
 - [Examples](/examples/basic-month) — live demos with their source.
 - [API reference](/api/use-calendar) — every option and return value.
-- Upgrading from `0.x`? Read [Migrating from 0.x](/guide/migration) first: some renames
-  compile cleanly and change meaning.
+- Upgrading from `0.0.2`? Read [Migrating from 0.0.2](/guide/migration) first: the day
+  model changed, and some renames compile cleanly and change meaning.

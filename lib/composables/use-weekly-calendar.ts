@@ -23,8 +23,9 @@ export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
       // Adjacent weeks across New Year are 49 apart as ids, so measure real weeks.
       distance: (a, b) => Math.abs(differenceInCalendarWeeks(startOfWeekId(a, globalOptions), startOfWeekId(b, globalOptions), weekOptions(globalOptions))),
       shiftPeriod: (date, delta) => addWeeks(date, delta),
-      windowSize: visibleWeeks,
-      step: weeksPerStep,
+      // Normalised here so a warning names the option the consumer passed.
+      windowSize: normalizeInt(visibleWeeks, { option: 'visibleWeeks', fallback: 1, min: 1 }),
+      step: normalizeInt(weeksPerStep, { option: 'weeksPerStep', fallback: 1, min: 1 }),
     });
 
     // A week id minted under the old week start names a different week under the new one.

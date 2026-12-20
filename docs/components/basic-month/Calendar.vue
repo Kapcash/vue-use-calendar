@@ -30,7 +30,7 @@ const weekdays = useWeekdays('iiiiii');
 const grid = ref<HTMLElement>();
 watch(focusedDayId, async (id) => {
   await nextTick();
-  grid.value?.querySelector<HTMLElement>(`[data-day="${id}"]`)?.focus();
+  grid.value?.querySelector<HTMLElement>(`[data-day="${id}"]:not([data-outside-view])`)?.focus();
 });
 
 /** Without `fullWeeks` the first day must start in its own weekday column. */

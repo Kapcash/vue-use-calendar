@@ -64,7 +64,7 @@ regardless of `mode`:
 | `selectSingle(day)` | The `single` behaviour. |
 | `selectRange(day)` | The `range` behaviour. Also clears the hover preview. |
 | `selectMultiple(day)` | The `multiple` behaviour. |
-| `hoverRange(day)` | Paint the range preview from the anchor to `day`. |
+| `hoverRange(day)` | Paint the range preview from the anchor to `day`. A no-op in `single` and `multiple` mode, which never decorate a range. |
 | `resetHover()` | Clear the preview. |
 
 A calendar created without a `mode` clicks as `single`, but still decorates a range if you

@@ -11,32 +11,38 @@ const monthly = (opts = {}, global = {}) =>
   inScope(() => useCalendar({ initialDate: d(2026, 5, 15), ...global }).useMonthlyCalendar(opts));
 
 describe('S7-05 — keyboard focus on the monthly calendar', () => {
-  it('starts with no focus and lands on the first enabled day', () => {
+  it('starts with no focus and lands on the tab stop, today', () => {
     const cal = monthly();
     expect(cal.focusedDayId.value).toBeNull();
 
     cal.moveFocus('right');
-    expect(cal.focusedDayId.value).toBe('2026-06-01');
+    expect(cal.focusedDayId.value).toBe('2026-06-15');
+  });
+
+  it('with today out of view, the first press lands on the first enabled day', () => {
+    const cal = monthly({}, { initialDate: d(2026, 6, 1), disabled: [d(2026, 6, 1)] });
+    cal.moveFocus('right');
+    expect(cal.focusedDayId.value).toBe('2026-07-02');
   });
 
   it('left and right move by one day', () => {
     const cal = monthly();
     cal.moveFocus('right');
     cal.moveFocus('right');
-    expect(cal.focusedDayId.value).toBe('2026-06-02');
+    expect(cal.focusedDayId.value).toBe('2026-06-16');
     cal.moveFocus('left');
-    expect(cal.focusedDayId.value).toBe('2026-06-01');
+    expect(cal.focusedDayId.value).toBe('2026-06-15');
   });
 
   it('up and down move by a whole week', () => {
     const cal = monthly();
     cal.moveFocus('right');
     cal.moveFocus('down');
-    expect(cal.focusedDayId.value).toBe('2026-06-08');
+    expect(cal.focusedDayId.value).toBe('2026-06-22');
     cal.moveFocus('down');
-    expect(cal.focusedDayId.value).toBe('2026-06-15');
+    expect(cal.focusedDayId.value).toBe('2026-06-29');
     cal.moveFocus('up');
-    expect(cal.focusedDayId.value).toBe('2026-06-08');
+    expect(cal.focusedDayId.value).toBe('2026-06-22');
   });
 
   it('focusToday lands on today', () => {
@@ -181,5 +187,71 @@ describe('S7-05 — selection constraints combined with hover', () => {
     expect(cal.gridDays.value.filter(x => x.state.inRange)).toHaveLength(0);
     expect(cal.gridDays.value.filter(x => x.state.isRangeStart)).toHaveLength(0);
     expect(cal.gridDays.value.filter(x => x.state.isRangeEnd)).toHaveLength(0);
+  });
+});
+
+describe('Keyboard focus starts from the tab stop and stays in view', () => {
+  it('the first arrow press focuses the tab stop, where Tab put the user', () => {
+    const cal = monthly();
+    const tabStop = cal.gridDays.value.find(x => cal.dayAttrs(x).tabindex === 0)!;
+    expect(tabStop.id).toBe('2026-06-15');
+
+    cal.moveFocus('right');
+    expect(cal.focusedDayId.value).toBe('2026-06-15');
+    cal.moveFocus('right');
+    expect(cal.focusedDayId.value).toBe('2026-06-16');
+  });
+
+  it('focus left behind by mouse navigation restarts from the new tab stop', () => {
+    const cal = monthly();
+    cal.focusToday();
+    cal.next();
+    cal.next();
+
+    cal.moveFocus('right');
+    expect(cal.currentMonthAndYear.month).toBe(7);
+    expect(cal.focusedDayId.value).toBe('2026-08-01');
+    cal.moveFocus('right');
+    expect(cal.focusedDayId.value).toBe('2026-08-02');
+  });
+
+  it('Enter right after Tab selects the tab stop, and never a day the view left', () => {
+    const key = (k: string) => ({ key: k, shiftKey: false, preventDefault() {} }) as unknown as KeyboardEvent;
+
+    const fresh = monthly({ mode: 'single' });
+    fresh.onKeydown(key('Enter'));
+    expect(fresh.selectedDates.value.map(x => x.id)).toEqual(['2026-06-15']);
+
+    const moved = monthly({ mode: 'single' });
+    moved.focusToday();
+    moved.next();
+    moved.selectFocused();
+    expect(moved.selectedDates.value).toHaveLength(0);
+    moved.onKeydown(key(' '));
+    expect(moved.selectedDates.value.map(x => x.id)).toEqual(['2026-07-01']);
+  });
+
+  it('focusToday lands on the nearest day inside the bounds when today is outside them', () => {
+    const late = monthly({}, { minDate: d(2026, 8, 1) });
+    late.focusToday();
+    expect(late.focusedDayId.value).toBe('2026-09-01');
+    expect(late.currentMonthAndYear.month).toBe(8);
+
+    const early = monthly({}, { maxDate: d(2026, 2, 31) });
+    early.focusToday();
+    expect(early.focusedDayId.value).toBe('2026-03-31');
+    expect(early.currentMonthAndYear.month).toBe(2);
+  });
+
+  it('a day rendered twice has one tab stop and one focus marker, on its own month', () => {
+    const cal = inScope(() => useCalendar({ today: d(2026, 5, 30) }).useMonthlyCalendar({ visibleMonths: 2 }));
+    const rendered = cal.visibleMonths.value.flatMap(m => m.days);
+
+    const stops = rendered.filter(x => cal.dayAttrs(x).tabindex === 0);
+    expect(stops.map(x => [x.id, x.isPadding])).toEqual([['2026-06-30', false]]);
+
+    cal.focusToday();
+    const marked = rendered.filter(x => cal.dayAttrs(x)['data-focused']);
+    expect(marked.map(x => [x.id, x.isPadding])).toEqual([['2026-06-30', false]]);
   });
 });

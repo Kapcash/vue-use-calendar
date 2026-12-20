@@ -27,7 +27,7 @@ const weekdays = useWeekdays('iii');
 const grid = ref<HTMLElement>();
 watch(focusedDayId, async (id) => {
   await nextTick();
-  grid.value?.querySelector<HTMLElement>(`[data-day="${id}"]`)?.focus();
+  grid.value?.querySelector<HTMLElement>(`[data-day="${id}"]:not([data-outside-view])`)?.focus();
 });
 
 const label = (date: Date) => date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });

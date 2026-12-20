@@ -61,18 +61,24 @@ export function generateMonth<T>(
   };
 }
 
-/** Split a day list into week rows tagged with their week number. First and last rows can be
- *  partial only when `fullWeeks` is off. */
+/** Split a day list into week rows tagged with their week number. A row breaks at the week
+ *  start, so the first and last rows are partial when `fullWeeks` is off. */
 function chunkIntoWeeks<T>(days: CalendarDay<T>[], options: NormalizedCalendarOptions<T>): MonthWeek<T>[] {
   const rows: MonthWeek<T>[] = [];
-  for (let i = 0; i < days.length; i += 7) {
-    const slice = days.slice(i, i + 7);
-    rows.push({
-      weekNumber: weekFromWeekId(weekIdFromDate(slice[0].date, options)),
-      days: slice,
-    });
+  let current: CalendarDay<T>[] = [];
+  for (const day of days) {
+    if (current.length > 0 && day.dayOfWeek === options.firstDayOfWeek) {
+      rows.push(weekRow(current, options));
+      current = [];
+    }
+    current.push(day);
   }
+  if (current.length > 0) { rows.push(weekRow(current, options)); }
   return rows;
+}
+
+function weekRow<T>(days: CalendarDay<T>[], options: NormalizedCalendarOptions<T>): MonthWeek<T> {
+  return { weekNumber: weekFromWeekId(weekIdFromDate(days[0].date, options)), days };
 }
 
 /** Extend a padded month to exactly six weeks. */

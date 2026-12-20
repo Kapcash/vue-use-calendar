@@ -92,13 +92,13 @@ Every option, return value and type is documented in the
 
 ## Migrating to 1.0
 
-`0.x` was never a stable API. Several renames compile cleanly and change meaning: `days` and
-`pureDays` swapped names, so rename `days` → `gridDays` first, then `pureDays` → `days`.
-`date-fns` is now a peer dependency.
+1.0 rewrites the day model of `0.0.2`: per-day refs became one reactive `day.state`,
+`factory` became `meta`, the `listeners` moved flat onto the return, and `date-fns` v4 is a
+peer dependency. One rename compiles cleanly and changes meaning: the monthly `days` is now
+the unpadded list, and the padded one is `gridDays`.
 
-The full rename table is in the
-[migration guide](https://kapcash.github.io/vue-use-calendar/guide/migration), and the
-behavioural changes are in [CHANGELOG.md](./CHANGELOG.md).
+The [migration guide](https://kapcash.github.io/vue-use-calendar/guide/migration) walks
+through every change, and [CHANGELOG.md](./CHANGELOG.md) summarises them.
 
 # Contributing
 

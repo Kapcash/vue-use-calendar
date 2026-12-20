@@ -29,7 +29,7 @@ place, without a remount.
 
 | Option | Type | Default | Reactive | Description |
 |---|---|---|---|---|
-| `initialDate` | `DateInput` | `minDate`, else `today` | yes | Which period the calendar opens on. Changing it navigates there. |
+| `initialDate` | `DateInput` | `minDate`, else `today` | yes | Which period the calendar opens on. Changing it navigates there; a change to the `minDate` or `today` it defaults to does not. |
 | `minDate` | `DateInput` | — | yes | Earliest selectable and navigable date, inclusive. Absent means unbounded. |
 | `maxDate` | `DateInput` | — | yes | Latest selectable and navigable date, inclusive. Absent means unbounded. |
 | `disabled` | `DateInput[] \| DisabledPredicate` | — | yes | Days that are out of bounds: not selectable, and skipped by keyboard navigation. A bare function is classified by [probing it once](/guide/date-bounds#how-a-bare-function-is-classified), so a predicate must return a real `boolean`. |

@@ -35,7 +35,9 @@ by calendar day.
   outside the bounds.
 
 Without `initialDate`, the calendar opens on the period containing `minDate` when one is
-set, otherwise on today.
+set, otherwise on today. After that, only a change to `initialDate` itself moves the view: a
+reactive `minDate` or `maxDate` leaves it where the user put it, unless the new bound shuts
+it out, in which case the view moves to the nearest period inside the bounds.
 
 ::: tip Open on the current month with a past `minDate`
 With a `minDate` in the past — a history view, a report picker — the calendar opens on that

@@ -229,3 +229,25 @@ describe('Review — mode-less hover', () => {
     expect(Object.keys(range.dayHandlers(dayOf(range, 10))).sort()).toEqual(['click', 'mouseenter', 'mouseleave']);
   });
 });
+
+describe('hoverRange and applyPreset honour mode and readonly', () => {
+  it.each(['single', 'multiple'] as const)('hoverRange paints nothing in %s mode', (mode) => {
+    const cal = build({ mode });
+    cal.selectDate(d(2026, 5, 10));
+    cal.hoverRange(dayOf(cal, 14));
+    expect(cal.gridDays.value.filter(x => x.state.hovered)).toHaveLength(0);
+  });
+
+  it('hoverRange still previews a range on a mode-less calendar driven with selectRange', () => {
+    const cal = build();
+    cal.selectRange(dayOf(cal, 10));
+    cal.hoverRange(dayOf(cal, 12));
+    expect(cal.gridDays.value.filter(x => x.state.hovered).map(x => x.id)).toEqual(['2026-06-11', '2026-06-12']);
+  });
+
+  it('applyPreset changes nothing on a readonly calendar', () => {
+    const cal = build({ mode: 'single', readonly: true, presets: [{ label: 'Tenth', value: [d(2026, 5, 10)] }] });
+    cal.applyPreset('Tenth');
+    expect(cal.selectedDates.value).toHaveLength(0);
+  });
+});

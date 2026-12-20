@@ -82,9 +82,9 @@ On the weekly calendar a week has no padding, so `gridDays` is identical to `day
 exist so one component can render either view.
 
 ::: warning Renamed in 1.0
-In `0.x`, `days` meant the padded list; that list is now `gridDays`, and `days` is the
+In `0.0.2`, `days` meant the padded list; that list is now `gridDays`, and `days` is the
 unpadded one. Old code that reads `days` still compiles and quietly loses its padding. See
-[Migrating from 0.x](/guide/migration#days-and-puredays).
+[Migrating from 0.0.2](/guide/migration#days-became-griddays).
 :::
 
 ## Ids

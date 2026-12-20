@@ -45,7 +45,7 @@ export default defineConfig({
         text: '1.0',
         items: [
           { text: 'Changelog', link: `${repo}/blob/main/CHANGELOG.md` },
-          { text: 'Migrating from 0.x', link: '/guide/migration' },
+          { text: 'Migrating from 0.0.2', link: '/guide/migration' },
         ],
       },
     ],
@@ -90,7 +90,7 @@ export default defineConfig({
           items: [
             { text: 'Accessibility and keyboard', link: '/guide/accessibility' },
             { text: 'SSR and the clock', link: '/guide/ssr' },
-            { text: 'Migrating from 0.x', link: '/guide/migration' },
+            { text: 'Migrating from 0.0.2', link: '/guide/migration' },
           ],
         },
       ],
