@@ -1,3 +1,7 @@
+---
+outline: false
+---
+
 # Date Range Picker
 
 Select a start and end date. Hover previews the range between the first pick and the cursor.

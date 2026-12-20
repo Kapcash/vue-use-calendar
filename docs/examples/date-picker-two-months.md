@@ -1,3 +1,7 @@
+---
+outline: false
+---
+
 # Date Picker (2 Sibling Months)
 
 Show two consecutive months side by side while keeping a smooth month-by-month navigation.

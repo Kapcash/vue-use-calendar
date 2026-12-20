@@ -1,65 +1,60 @@
 <template>
-  <div class="calendar-demo-container">
-    <div class="calendar-demo-header">
-      <div class="mac-dots"><span></span><span></span><span></span></div>
-      <div class="header-title">Playground</div>
-      <div class="spacer"></div>
-    </div>
-    <div class="calendar-demo-body">
-    <!-- Navigation -->
-    <div class="nav">
-      <button :disabled="!prevWeekEnabled" @click="prevWeek">‹</button>
-      <span>Week {{ currentWeekAndYear.weekNumber }}, {{ currentWeekAndYear.year }}</span>
-      <button :disabled="!nextWeekEnabled" @click="nextWeek">›</button>
-    </div>
-
-    <!-- Weekday headers -->
-    <div class="grid">
-      <span v-for="wd in weekdays" :key="wd">{{ wd }}</span>
-    </div>
-
-    <!-- 7 day cells -->
-    <div class="grid">
-      <button
-        v-for="day in currentWeek.days"
-        :key="day.id"
-        :class="{
-          selected: day.state.selected,
-          today:    day.isToday,
-          weekend:  day.isWeekend,
-          disabled: day.state.disabled,
-        }"
-        :disabled="day.state.disabled"
-        @click="listeners.selectSingle(day)"
-      >
-        <span class="day-num">{{ day.date.getDate() }}</span>
-        <span class="day-month">{{ day.date.toLocaleDateString(undefined, { month: 'short' }) }}</span>
-      </button>
-    </div>
-
-    <p v-if="selectedDates.length">
-      Selected: {{ selectedDates[0].date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) }}
-    </p>
+  <div class="demo-playground-wrapper">
+    <DemoWeekCalendarInner
+      :key="calendarKey"
+      :firstDayOfWeek="firstDayOfWeek"
+      :count="count"
+      :step="step"
+      :infinite="infinite"
+    />
+    <DemoAsideTeleport>
+      <DemoControlPanel>
+        <div class="demo-control-group">
+        <label class="demo-control-label">First day of week</label>
+        <select v-model="firstDayOfWeek">
+          <option :value="0">Sunday</option>
+          <option :value="1">Monday</option>
+          <option :value="2">Tuesday</option>
+          <option :value="3">Wednesday</option>
+          <option :value="4">Thursday</option>
+          <option :value="5">Friday</option>
+          <option :value="6">Saturday</option>
+        </select>
       </div>
+      <div class="demo-control-group">
+        <label class="demo-control-label">Weeks visible (count)</label>
+        <input type="number" v-model.number="count" min="1" max="4" />
+      </div>
+      <div class="demo-control-group">
+        <label class="demo-control-label">Weeks per nav step</label>
+        <input type="number" v-model.number="step" min="1" :max="count" />
+      </div>
+      <label class="demo-control-checkbox">
+        <input type="checkbox" v-model="infinite" />
+        Infinite navigation
+      </label>
+      </DemoControlPanel>
+
+    </DemoAsideTeleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useCalendar } from '../../lib';
+import { ref, computed, watch } from 'vue';
+import DemoControlPanel from './DemoControlPanel.vue';
+import DemoAsideTeleport from './DemoAsideTeleport.vue';
+import DemoWeekCalendarInner from './DemoWeekCalendarInner.vue';
+import type { FirstDayOfWeek } from '../../lib/types';
 
-const { useWeeklyCalendar, useWeekdays } = useCalendar({ mode: 'single' });
+const firstDayOfWeek = ref<FirstDayOfWeek>(0);
+const count = ref(1);
+const step = ref(1);
+const infinite = ref(true);
 
-const {
-  currentWeek,
-  currentWeekAndYear,
-  prevWeek,
-  nextWeek,
-  prevWeekEnabled,
-  nextWeekEnabled,
-  selectedDates,
-  listeners,
-} = useWeeklyCalendar({ infinite: true });
+watch(count, (newCount) => {
+  if (step.value > newCount) step.value = newCount;
+});
 
-const weekdays = useWeekdays('iiiiii');
+const calendarKey = computed(() => `${count.value}-${step.value}-${infinite.value}`);
 </script>
 

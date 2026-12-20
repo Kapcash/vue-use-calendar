@@ -1,3 +1,7 @@
+---
+outline: false
+---
+
 # Week View
 
 A horizontal 7-day strip with week-by-week navigation. Click any day to select it.

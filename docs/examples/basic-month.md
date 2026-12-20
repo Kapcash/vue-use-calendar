@@ -1,3 +1,7 @@
+---
+outline: false
+---
+
 # Basic Month View
 
 A simple single-selection monthly calendar with prev/next navigation.

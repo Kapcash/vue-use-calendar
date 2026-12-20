@@ -23,9 +23,7 @@
         <button
           v-for="(day, i) in month.days"
           :key="day.id"
-          :style="i === 0 && month.startOffset
-            ? { gridColumnStart: month.startOffset + 1 }
-            : undefined"
+          :style="i === 0 ? { gridColumnStart: monthStartCol(month) } : undefined"
           :class="{
             selected: day.state.selected,
             today:    day.isToday,
@@ -57,10 +55,16 @@ const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
 });
 
 // infinite: false (default) — bounded by min/maxDate
-// fullWeeks: false — no padding, use month.startOffset instead
+// fullWeeks: false — no padding, offset first day via gridColumnStart
 const { months, selectedDates, listeners } = useMonthlyCalendar({ fullWeeks: false });
 
 const weekdays   = useWeekdays('iiiiii');
 const monthNames = useMonthsList();
+
+// DemoDatePicker uses firstDayOfWeek default (Sunday = 0).
+function monthStartCol(month: { days: { dayOfWeek: number }[] }): number {
+  if (!month.days.length) return 1;
+  return month.days[0].dayOfWeek + 1;
+}
 </script>
 

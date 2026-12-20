@@ -102,7 +102,7 @@
 
 .calendar-demo-body .grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(30px, 1fr));
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
   gap: 1px;
 }
 
@@ -207,4 +207,94 @@
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--vp-c-text-1);
+}
+
+/* ── Playground wrapper ──────────────────────────────────────────── */
+
+.demo-playground-wrapper {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin: 2.5rem 0;
+}
+
+.demo-playground-wrapper > .calendar-demo-container {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ── Control inputs (inside DemoControlPanel slot) ───────────────── */
+
+.demo-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.demo-control-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--vp-c-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.demo-control-group select,
+.demo-control-group input[type='date'],
+.demo-control-group input[type='number'] {
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 0.83rem;
+  color: var(--vp-c-text-1);
+  width: 100%;
+  min-height: unset;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+  font-family: inherit;
+}
+
+.demo-control-group select:focus,
+.demo-control-group input:focus {
+  border-color: var(--vp-c-brand-1);
+}
+
+.demo-control-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--vp-c-text-1);
+  user-select: none;
+}
+
+.demo-control-checkbox input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--vp-c-brand-1);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.demo-control-divider {
+  height: 1px;
+  background: var(--vp-c-divider);
+  margin: 2px 0;
+}
+
+@media (max-width: 768px) {
+  .demo-playground-wrapper {
+    flex-direction: column;
+  }
+}
+
+/* Control panel when teleported into the VitePress aside */
+.VPDocAside .demo-cp {
+  width: 100%;
+  position: static;
 }

@@ -1,3 +1,7 @@
+---
+outline: false
+---
+
 # Multiple Selection
 
 Click individual dates to toggle them on and off. There is no range concept — each click independently adds or removes a date.

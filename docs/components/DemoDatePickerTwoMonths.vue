@@ -1,128 +1,76 @@
 <template>
-  <div class="calendar-demo-container">
-    <div class="calendar-demo-header">
-      <div class="mac-dots"><span></span><span></span><span></span></div>
-      <div class="header-title">Playground</div>
-      <div class="spacer"></div>
-    </div>
-    <div class="calendar-demo-body">
-      <p v-if="selectedDates.length">
-        Selected: {{ fmt(selectedDates[0].date) }}
-      </p>
-
-      <div class="nav">
-        <button :disabled="!prevMonthEnabled" @click="prevMonth">‹</button>
-        <span>{{ visibleRangeLabel }}</span>
-        <button :disabled="!nextMonthEnabled" @click="nextMonth">›</button>
-      </div>
-
-      <div class="months-row">
-        <div v-for="month in visibleMonths" :key="month.id" class="month-card">
-          <h3 class="month-title">{{ monthNames[month.month] }} {{ month.year }}</h3>
-
-          <div class="grid month-weekdays">
-            <span v-for="wd in weekdays" :key="`${month.id}-${wd}`">{{ wd }}</span>
-          </div>
-
-          <div class="grid">
-            <button
-              v-for="day in month.days"
-              :key="day.id"
-              :class="{
-                selected: day.state.selected,
-                today: day.isToday,
-                weekend: day.isWeekend,
-                disabled: day.state.disabled,
-                'other-month': day.otherMonth,
-              }"
-              :disabled="day.state.disabled"
-              @click="listeners.selectSingle(day)"
-            >
-              {{ day.date.getDate() }}
-            </button>
-          </div>
+  <div class="demo-playground-wrapper">
+    <DemoDatePickerTwoMonthsCalendar
+      :key="calendarKey"
+      :firstDayOfWeek="firstDayOfWeek"
+      :fullWeeks="fullWeeks"
+      :count="count"
+      :step="step"
+      :minDate="minDate"
+      :maxDate="maxDate"
+    />
+    <DemoAsideTeleport>
+      <DemoControlPanel>
+        <div class="demo-control-group">
+          <label class="demo-control-label">Months visible (count)</label>
+          <input type="number" v-model.number="count" min="1" max="4" />
         </div>
-      </div>
-    </div>
+        <div class="demo-control-group">
+          <label class="demo-control-label">Months per nav step</label>
+          <input type="number" v-model.number="step" min="1" :max="count" />
+        </div>
+        <div class="demo-control-group">
+          <label class="demo-control-label">First day of week</label>
+          <select v-model="firstDayOfWeek">
+            <option :value="0">Sunday</option>
+            <option :value="1">Monday</option>
+            <option :value="2">Tuesday</option>
+            <option :value="3">Wednesday</option>
+            <option :value="4">Thursday</option>
+            <option :value="5">Friday</option>
+            <option :value="6">Saturday</option>
+          </select>
+        </div>
+        <label class="demo-control-checkbox">
+          <input type="checkbox" v-model="fullWeeks" />
+          Full weeks (pad with adjacent month days)
+        </label>
+        <div class="demo-control-divider" />
+        <div class="demo-control-group">
+          <label class="demo-control-label">Min date</label>
+          <input type="date" v-model="minDateRaw" />
+        </div>
+        <div class="demo-control-group">
+          <label class="demo-control-label">Max date</label>
+          <input type="date" v-model="maxDateRaw" />
+        </div>
+      </DemoControlPanel>
+    </DemoAsideTeleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useCalendar } from '../../lib';
+import { ref, computed, watch } from 'vue';
+import DemoControlPanel from './DemoControlPanel.vue';
+import DemoAsideTeleport from './DemoAsideTeleport.vue';
+import DemoDatePickerTwoMonthsCalendar from './DemoDatePickerTwoMonthsCalendar.vue';
+import type { FirstDayOfWeek } from '../../lib/types';
 
-const { useMonthlyCalendar, useWeekdays, useMonthsList } = useCalendar({
-  mode: 'single',
+const firstDayOfWeek = ref<FirstDayOfWeek>(0);
+const fullWeeks = ref(true);
+const count = ref(2);
+const step = ref(1);
+const minDateRaw = ref('');
+const maxDateRaw = ref('');
+
+const minDate = computed(() => minDateRaw.value || undefined);
+const maxDate = computed(() => maxDateRaw.value || undefined);
+
+// clamp step when count decreases
+watch(count, (newCount) => {
+  if (step.value > newCount) step.value = newCount;
 });
 
-const {
-  visibleMonths,
-  prevMonth,
-  nextMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
-  selectedDates,
-  listeners,
-} = useMonthlyCalendar({
-  infinite: true,
-  fullWeeks: true,
-  count: 2,
-  step: 1,
-});
-
-const weekdays = useWeekdays('iiiiii');
-const monthNames = useMonthsList();
-
-const visibleRangeLabel = computed(() => {
-  const months = visibleMonths.value;
-
-  if (!months.length) {
-    return '';
-  }
-
-  const first = months[0];
-  const last = months[months.length - 1];
-  const firstLabel = `${monthNames.value[first.month]} ${first.year}`;
-
-  if (first.id === last.id) {
-    return firstLabel;
-  }
-
-  return `${firstLabel} - ${monthNames.value[last.month]} ${last.year}`;
-});
-
-const fmt = (date: Date) =>
-  date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const calendarKey = computed(() => `${count.value}-${step.value}-${fullWeeks.value}`);
 </script>
 
-<style scoped>
-.months-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: 0.25rem;
-  width: 100%;
-}
-
-.month-card {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  padding: 0.5rem;
-  background: var(--vp-c-bg-soft);
-}
-
-.month-title {
-  margin: 0 0 0.25rem;
-  text-align: center;
-  font-size: 0.95rem;
-}
-
-.month-weekdays {
-  margin-bottom: 0.25rem;
-}
-
-@media (max-width: 960px) {
-  .months-row {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
