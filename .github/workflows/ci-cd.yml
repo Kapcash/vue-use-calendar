@@ -38,11 +38,18 @@ jobs:
       - name: Type-check the demo 🔎
         run: yarn typecheck:example
 
+      - name: Type-check the docs examples 🔎
+        run: yarn typecheck:docs
+
       - name: Build 📦
         run: yarn build
 
       - name: Run tests 🧪
         run: yarn test:run
+
+      # Fails on dead links, and runs every example's source through the build.
+      - name: Build the docs 📚
+        run: yarn docs:build
 
   # Date logic is the whole library, so a green suite in one timezone proves little.
   # UTC, a negative offset with southern-hemisphere DST, and a +14 offset.
@@ -67,7 +74,7 @@ jobs:
         env:
           TZ: ${{ matrix.tz }}
 
-  demo:
+  docs:
     needs: [ci, timezones]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -76,7 +83,8 @@ jobs:
       - name: Checkout 🛎
         uses: actions/checkout@v4
         with:
-          submodules: true
+          # `lastUpdated` reads each page's git history.
+          fetch-depth: 0
 
       - name: Setup node env 🏗
         uses: actions/setup-node@v4
@@ -87,14 +95,14 @@ jobs:
       - name: Install dependencies 👨🏻‍💻
         run: yarn install --frozen-lockfile
 
-      - name: Build demo
-        run: yarn build:example
+      - name: Build docs
+        run: yarn docs:build
 
-      - name: Deploy demo
+      - name: Deploy docs
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./example/dist
+          publish_dir: ./docs/.vitepress/dist
 
   publish:
     needs: [ci, timezones]
