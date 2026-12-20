@@ -1,7 +1,7 @@
-import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from "./date-lib";
-import { CalendarDay, Month, MonthWeek, NormalizedCalendarOptions, MonthId, StateProvider } from "../types";
-import { generateConsecutiveDays } from "../core/calendar-day";
-import { weekFromWeekId, weekIdFromDate, weekOptions } from "./week";
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from './date-lib';
+import { CalendarDay, Month, MonthWeek, NormalizedCalendarOptions, MonthId, StateProvider } from '../types';
+import { generateConsecutiveDays } from '../core/calendar-day';
+import { weekFromWeekId, weekIdFromDate, weekOptions } from './week';
 
 // ── Month ID arithmetic ──────────────────────────────────────────────────────
 

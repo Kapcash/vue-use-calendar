@@ -1,12 +1,12 @@
-import { computed, getCurrentScope, isReadonly, watch, watchEffect, Ref } from "vue";
-import { CalendarDay, NormalizedCalendarOptions, SelectionMode, SelectionOptions, SelectionPreset, StateProvider } from "../types";
-import { createNavigation } from "./navigation";
-import { createSelectionState } from "./selection";
-import { createKeyboardNavigation } from "./keyboard-navigation";
-import { createCalendarDay, pruneMeta } from "./calendar-day";
-import { buildDayAttributes, resolveTabbableDay } from "./day-attrs";
-import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from "../utils/date";
-import { warnDev } from "../utils/validate";
+import { computed, getCurrentScope, isReadonly, watch, watchEffect, Ref } from 'vue';
+import { CalendarDay, NormalizedCalendarOptions, SelectionMode, SelectionOptions, SelectionPreset, StateProvider } from '../types';
+import { createNavigation } from './navigation';
+import { createSelectionState } from './selection';
+import { createKeyboardNavigation } from './keyboard-navigation';
+import { createCalendarDay, pruneMeta } from './calendar-day';
+import { buildDayAttributes, resolveTabbableDay } from './day-attrs';
+import { dayAvailability, dayIdFromDate, parseDateInput, toValidDate } from '../utils/date';
+import { warnDev } from '../utils/validate';
 
 /** What the monthly and weekly views differ on. Everything else is shared, and lives here. */
 export interface PeriodCalendarConfig<TId extends number, TPeriod extends { days: CalendarDay<T>[] }, T> {
@@ -165,22 +165,22 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
   } else if (model) {
     // Only write when the days actually differ, so navigation — which invalidates
     // `selectedDates` without changing the selection — never round-trips the parent's value.
-    const writeBack = () => {
+    function writeBack(target: Ref<Date[]>) {
       const next = selectedDates.value.map(d => d.date);
-      if (!sameDays(next, model.value)) { model.value = next; }
-    };
+      if (!sameDays(next, target.value)) { target.value = next; }
+    }
 
     // Seed at construction: a ref that holds dates wins over `preSelection`; an empty one
     // means "nothing chosen yet", defers to `preSelection` and is handed it.
     if (model.value.length > 0) { setSelection(model.value); }
-    writeBack();
+    writeBack(model);
 
     // External → internal. `deep`, so a `push` into the array is honoured. `setSelection`
     // applies the whole value in one commit; `writeBack` converges when it was not honoured
     // in full.
-    watch(model, (dates) => { setSelection(dates); writeBack(); }, { deep: true });
+    watch(model, (dates) => { setSelection(dates); writeBack(model); }, { deep: true });
     // Internal → external, on committed selection changes only.
-    onSelectionCommit(writeBack);
+    onSelectionCommit(() => writeBack(model));
   }
 
   // Subscribed after the modelValue seed, which is not a selection change. Every mutation goes

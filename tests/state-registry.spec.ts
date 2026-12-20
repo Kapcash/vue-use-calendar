@@ -30,13 +30,13 @@ function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {})
     maxCacheSize: 13,
     onCacheShrink: () => sel.pruneStates(livePeriodDayIds()),
   });
-  const livePeriodDayIds = () => {
+  function livePeriodDayIds() {
     const live = new Set<string>();
     for (const month of nav.allPeriods.value) {
       for (const day of month.days) { live.add(day.id); }
     }
     return live;
-  };
+  }
   return { options, sel, nav };
 }
 

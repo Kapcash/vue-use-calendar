@@ -18,7 +18,14 @@ const rules = {
   'no-inner-declarations': 'off',
   'vue/no-v-html': 'off',
   semi: ['error', 'always'],
+  quotes: ['error', 'single', { avoidEscape: true }],
   'comma-dangle': ['error', 'always-multiline'],
+  // Named functions are declarations. Arrows stay for callbacks and one-line getters.
+  'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+  'no-restricted-syntax': ['error', {
+    selector: 'VariableDeclarator > ArrowFunctionExpression[body.type="BlockStatement"]',
+    message: 'Use a `function` declaration. Arrows are for callbacks and one-line getters.',
+  }],
   'lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
 };
 

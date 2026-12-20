@@ -1,5 +1,5 @@
-import { format, isToday as dateFnsIsToday, isSameDay, parseISO } from "./date-lib";
-import { DateInput, DisabledPredicate } from "../types";
+import { format, isToday as dateFnsIsToday, isSameDay, parseISO } from './date-lib';
+import { DateInput, DisabledPredicate } from '../types';
 
 /**
  * Parse a date input.

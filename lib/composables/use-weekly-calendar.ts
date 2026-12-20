@@ -1,9 +1,9 @@
-import { reactive, watch, computed, Ref } from "vue";
-import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, WeekSettings } from "../types";
-import { createPeriodCalendar } from "../core/period-calendar";
-import { addWeeks, differenceInCalendarWeeks, format } from "../utils/date-lib";
-import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from "../utils/week";
-import { normalizeInt } from "../utils/validate";
+import { reactive, watch, computed, Ref } from 'vue';
+import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, WeekSettings } from '../types';
+import { createPeriodCalendar } from '../core/period-calendar';
+import { addWeeks, differenceInCalendarWeeks, format } from '../utils/date-lib';
+import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from '../utils/week';
+import { normalizeInt } from '../utils/validate';
 
 export function weeklyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
   return function useWeeklyCalendar<

@@ -1,4 +1,4 @@
-import { addMonths, endOfMonth, format as dateFormat, startOfMonth } from "../utils/date-lib";
+import { addMonths, endOfMonth, format as dateFormat, startOfMonth } from '../utils/date-lib';
 import { computed, ComputedRef, toValue } from 'vue';
 import { NormalizedCalendarOptions, MonthInputFormat, MonthListItem, MonthsListOptions } from '../types';
 import { isPeriodOutsideBounds } from '../utils/date';

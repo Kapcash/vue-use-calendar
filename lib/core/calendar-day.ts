@@ -1,7 +1,7 @@
-import { computed, shallowReactive, ComputedRef } from "vue";
-import { addDays, startOfDay, isAfter, differenceInCalendarDays } from "../utils/date-lib";
-import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from "../types";
-import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from "../utils/date";
+import { computed, shallowReactive, ComputedRef } from 'vue';
+import { addDays, startOfDay, isAfter, differenceInCalendarDays } from '../utils/date-lib';
+import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from '../types';
+import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from '../utils/date';
 
 /**
  * Create a single CalendarDay object with reactive state.

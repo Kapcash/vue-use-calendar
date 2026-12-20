@@ -1,8 +1,8 @@
-import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from "vue";
-import { addDays, differenceInCalendarDays, parseISO } from "../utils/date-lib";
-import { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection, StateProvider } from "../types";
-import { dayAvailability, dayIdFromDate, isDateBlocked } from "../utils/date";
-import { normalizeInt } from "../utils/validate";
+import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from 'vue';
+import { addDays, differenceInCalendarDays, parseISO } from '../utils/date-lib';
+import { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection } from '../types';
+import { dayAvailability, dayIdFromDate, isDateBlocked } from '../utils/date';
+import { normalizeInt } from '../utils/validate';
 
 export interface SelectionConstraints {
   minRange?: number;
@@ -76,7 +76,7 @@ export function createSelectionState<T>(
 
   // ── State provider (shared with calendar-day creation) ───────────
 
-  const getOrCreateState: StateProvider = (id: string, availability: DayAvailability): CalendarDayState => {
+  function getOrCreateState(id: string, availability: DayAvailability): CalendarDayState {
     let state = stateMap.get(id);
     if (!state) {
       state = shallowReactive<CalendarDayState>({
@@ -92,7 +92,7 @@ export function createSelectionState<T>(
       stateMap.set(id, state);
     }
     return state;
-  };
+  }
 
   // ── Derived computeds ────────────────────────────────────────────
 

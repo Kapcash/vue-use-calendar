@@ -1,4 +1,4 @@
-import { addYears, endOfYear, format as formatDate, setYear } from "../utils/date-lib";
+import { addYears, endOfYear, format as formatDate, setYear } from '../utils/date-lib';
 import { computed, ComputedRef, toValue } from 'vue';
 import { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
 import { isPeriodOutsideBounds } from '../utils/date';

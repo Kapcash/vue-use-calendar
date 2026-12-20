@@ -1,4 +1,4 @@
-import { addDays, format } from "../utils/date-lib";
+import { addDays, format } from '../utils/date-lib';
 import { computed, ComputedRef, MaybeRefOrGetter, toValue } from 'vue';
 import { WeekdayInputFormat, NormalizedCalendarOptions, WeekdayItem } from '../types';
 

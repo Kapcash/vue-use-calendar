@@ -49,7 +49,10 @@ describe('S5-07 — no scope cleanup anywhere', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const cutoff = ref(10);
     let calls = 0;
-    const disabled = (date: Date) => { calls++; return date.getDate() > cutoff.value; };
+    function disabled(date: Date) {
+      calls++;
+      return date.getDate() > cutoff.value;
+    }
 
     const scope = effectScope();
     scope.run(() => { useCalendar({ initialDate: new Date(2026, 4, 1), disabled }).useMonthlyCalendar(); });

@@ -1,6 +1,6 @@
-import { endOfWeek, getWeek, getWeekYear, addDays, addWeeks, setYear, startOfWeekYear } from "./date-lib";
-import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from "../types";
-import { generateConsecutiveDays } from "../core/calendar-day";
+import { endOfWeek, getWeek, getWeekYear, addDays, addWeeks, setYear, startOfWeekYear } from './date-lib';
+import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from '../types';
+import { generateConsecutiveDays } from '../core/calendar-day';
 
 // ── Week ID arithmetic ───────────────────────────────────────────────────────
 

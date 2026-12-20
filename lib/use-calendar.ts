@@ -1,10 +1,10 @@
 import { CalendarOptions, CalendarComposables, NormalizedCalendarOptions, FirstDayOfWeek, DateInput, DisabledPredicate, TextDirection } from './types';
-import { useWeekdays } from "./composables/use-weekdays";
-import { monthlyCalendar } from "./composables/use-monthly-calendar";
-import { weeklyCalendar } from "./composables/use-weekly-calendar";
+import { useWeekdays } from './composables/use-weekdays';
+import { monthlyCalendar } from './composables/use-monthly-calendar';
+import { weeklyCalendar } from './composables/use-weekly-calendar';
 import { useMonthsList } from './composables/use-months-list';
 import { useYearsList } from './composables/use-years-list';
-import { startOfDay } from "./utils/date-lib";
+import { startOfDay } from './utils/date-lib';
 import { computed, toValue } from 'vue';
 import { dayIdFromDate, toValidDate, weekendDaysOfLocale, DEFAULT_WEEKEND_DAYS } from './utils/date';
 import { warnDev } from './utils/validate';

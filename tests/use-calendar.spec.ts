@@ -79,11 +79,11 @@ describe('use-calendar main composable', () => {
   describe('mode narrowing — monthly calendar', () => {
     // `listeners` is gone in 1.0: `select` is mode-agnostic and `dayHandlers` carries only
     // the DOM handlers the mode actually needs, so hover is not wired where it means nothing.
-    const handlerKeys = (mode?: 'single' | 'range' | 'multiple') => {
+    function handlerKeys(mode?: 'single' | 'range' | 'multiple') {
       const { useMonthlyCalendar } = useCalendar({ initialDate: new Date(2022, 2, 1) });
       const cal = useMonthlyCalendar(mode ? { infinite: true, mode } : { infinite: true });
       return Object.keys(cal.dayHandlers(cal.days.value[0]));
-    };
+    }
 
     it('should expose only a click handler for mode: single', () => {
       expect(handlerKeys('single')).toEqual(['onClick']);

@@ -25,13 +25,13 @@ describe('isDev — dev-only warnings', () => {
   });
 
   it('treats a runtime with no `process` (unbundled browser ESM) as development', () => {
-    const realProcess: unknown = Reflect.get(globalThis, "process");
+    const realProcess: unknown = Reflect.get(globalThis, 'process');
     // Simulate the browser: the global is absent, so reading `process.env` throws.
-    Reflect.set(globalThis, "process", undefined);
+    Reflect.set(globalThis, 'process', undefined);
     try {
       expect(isDev()).toBe(true);
     } finally {
-      Reflect.set(globalThis, "process", realProcess);
+      Reflect.set(globalThis, 'process', realProcess);
     }
   });
 });

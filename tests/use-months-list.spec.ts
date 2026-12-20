@@ -18,7 +18,7 @@ describe('useMonthsList', () => {
     const monthsList = useMonthsList();
 
     expect(labels(monthsList)).toEqual(
-      ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     );
   });
 
@@ -27,7 +27,7 @@ describe('useMonthsList', () => {
     const monthsList = useMonthsList({ format: 'MMM'});
 
     expect(labels(monthsList)).toEqual(
-      ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     );
   });
 

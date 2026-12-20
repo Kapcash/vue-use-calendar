@@ -126,11 +126,11 @@ describe('X-01 — focusToday honours the injected clock and moves the viewport'
 });
 
 describe('S9-04 — the APG keyboard model', () => {
-  const press = (cal: ReturnType<typeof build>, key: string, shiftKey = false) => {
+  function press(cal: ReturnType<typeof build>, key: string, shiftKey = false) {
     const event = { key, shiftKey, preventDefault: vi.fn() } as unknown as KeyboardEvent;
     cal.onKeydown(event);
     return event;
-  };
+  }
 
   it('Home and End move to the ends of the week', () => {
     const cal = build();

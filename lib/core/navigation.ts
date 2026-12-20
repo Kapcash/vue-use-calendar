@@ -1,5 +1,5 @@
-import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter } from "vue";
-import { normalizeInt } from "../utils/validate";
+import { computed, shallowReactive, ref, toValue, ComputedRef, MaybeRefOrGetter } from 'vue';
+import { normalizeInt } from '../utils/validate';
 
 export interface NavigationOptions<TId extends number, TPeriod> {
   /** The initial period ID. */

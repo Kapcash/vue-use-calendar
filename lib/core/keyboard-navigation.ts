@@ -1,7 +1,7 @@
-import { ref, Ref } from "vue";
-import { addDays, addYears, endOfWeek, startOfWeek } from "../utils/date-lib";
-import { CalendarDayState, FirstDayOfWeek, FocusDirection, TextDirection } from "../types";
-import { dayAvailability, dayIdFromDate, parseDateInput, AvailabilityRules } from "../utils/date";
+import { ref, Ref } from 'vue';
+import { addDays, addYears, endOfWeek, startOfWeek } from '../utils/date-lib';
+import { CalendarDayState, FirstDayOfWeek, FocusDirection, TextDirection } from '../types';
+import { dayAvailability, dayIdFromDate, parseDateInput, AvailabilityRules } from '../utils/date';
 
 export interface KeyboardNavigation {
   /** The day ID currently focused, or null if nothing is focused yet. */

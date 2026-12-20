@@ -1,7 +1,7 @@
-import { Locale } from "date-fns";
-import type { AvailabilityRules, DayAvailability, DisabledReason } from "./utils/date";
-import { ComputedRef, MaybeRefOrGetter, Ref, WritableComputedRef } from "vue";
-import type { UnwrapNestedRefs } from "vue";
+import { Locale } from 'date-fns';
+import type { AvailabilityRules, DayAvailability, DisabledReason } from './utils/date';
+import { ComputedRef, MaybeRefOrGetter, Ref, WritableComputedRef } from 'vue';
+import type { UnwrapNestedRefs } from 'vue';
 
 type Reactive<T> = UnwrapNestedRefs<T>;
 
