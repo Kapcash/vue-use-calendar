@@ -408,9 +408,9 @@ export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, c
     // A mode-less calendar clicks as single-select, so a hover band would preview a range it never builds.
     const tracksHover = mode === 'range';
     return {
-      onClick: () => select(day),
+      click: () => select(day),
       ...(tracksHover
-        ? { onMouseenter: () => hoverRange(day), onMouseleave: () => resetHover() }
+        ? { mouseenter: () => hoverRange(day), mouseleave: () => resetHover() }
         : {}),
     };
   }

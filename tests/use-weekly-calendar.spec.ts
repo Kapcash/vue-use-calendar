@@ -50,7 +50,7 @@ describe('use-weekly-calendar', () => {
       // With no mode a click selects a single day, so a day cell gets no hover handlers:
       // a hover band would preview a range the next click throws away.
       const handlers = cal.dayHandlers(cal.days.value[0]);
-      expect(Object.keys(handlers)).toEqual(['onClick']);
+      expect(Object.keys(handlers)).toEqual(['click']);
       Object.values(handlers).forEach(fn => expect(fn).toBeTypeOf('function'));
     });
 
@@ -589,7 +589,7 @@ describe('use-weekly-calendar', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'single' as const });
 
-      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['onClick']);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['click']);
     });
 
     it('should expose hover handlers for mode: range', () => {
@@ -597,7 +597,7 @@ describe('use-weekly-calendar', () => {
       const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'range' as const });
 
       expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(
-        ['onClick', 'onMouseenter', 'onMouseleave'],
+        ['click', 'mouseenter', 'mouseleave'],
       );
     });
 
@@ -605,14 +605,14 @@ describe('use-weekly-calendar', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const cal = useWeeklyCalendar({ ...defaultWeeklyOptions, mode: 'multiple' as const });
 
-      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['onClick']);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['click']);
     });
 
     it('should not track hover when no mode is provided', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);
       const cal = useWeeklyCalendar(defaultWeeklyOptions);
 
-      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['onClick']);
+      expect(Object.keys(cal.dayHandlers(cal.days.value[0]))).toEqual(['click']);
     });
   });
 

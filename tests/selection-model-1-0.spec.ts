@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { effectScope } from 'vue';
+import { effectScope, toHandlers } from 'vue';
 import { useCalendar } from '../lib';
 import type { SelectionRejection } from '../lib/types';
 
@@ -147,23 +147,33 @@ describe('S9-01 / S9-02 — dayHandlers and select', () => {
     const cal = build({ mode: 'range' });
     const handlers = cal.dayHandlers(dayOf(cal, 10));
 
-    expect(Object.keys(handlers).sort()).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
-    handlers.onClick();
+    expect(Object.keys(handlers).sort()).toEqual(['click', 'mouseenter', 'mouseleave']);
+    handlers.click();
     expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10']);
 
     // Hovering the anchor marks just the anchor.
-    handlers.onMouseenter!();
+    handlers.mouseenter!();
     expect(cal.gridDays.value.filter(x => x.state.hovered).map(x => x.id)).toEqual(['2026-06-10']);
 
-    cal.dayHandlers(dayOf(cal, 14)).onMouseenter!();
+    cal.dayHandlers(dayOf(cal, 14)).mouseenter!();
     expect(cal.gridDays.value.filter(x => x.state.hovered).length).toBeGreaterThan(0);
-    cal.dayHandlers(dayOf(cal, 14)).onMouseleave!();
+    cal.dayHandlers(dayOf(cal, 14)).mouseleave!();
     expect(cal.gridDays.value.filter(x => x.state.hovered)).toHaveLength(0);
+  });
+
+  it('binds through v-on: Vue adds the `on` prefix itself', () => {
+    const cal = build({ mode: 'range' });
+    // `toHandlers` is what the compiler emits for `v-on="obj"`; a key already prefixed would become `onOnClick`.
+    const bound = toHandlers(cal.dayHandlers(dayOf(cal, 10)));
+
+    expect(Object.keys(bound).sort()).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
+    (bound.onClick as () => void)();
+    expect(cal.selectedDates.value.map(x => x.id)).toEqual(['2026-06-10']);
   });
 
   it('omits hover handlers where hovering means nothing', () => {
     const cal = build({ mode: 'single' });
-    expect(Object.keys(cal.dayHandlers(dayOf(cal, 10)))).toEqual(['onClick']);
+    expect(Object.keys(cal.dayHandlers(dayOf(cal, 10)))).toEqual(['click']);
   });
 
   it('select works without knowing the mode at the type level', () => {
@@ -213,9 +223,9 @@ describe('Review — programmatic refusals', () => {
 describe('Review — mode-less hover', () => {
   it('dayHandlers attach hover only in range mode', () => {
     const modeless = build();
-    expect(Object.keys(modeless.dayHandlers(dayOf(modeless, 10)))).toEqual(['onClick']);
+    expect(Object.keys(modeless.dayHandlers(dayOf(modeless, 10)))).toEqual(['click']);
 
     const range = build({ mode: 'range' });
-    expect(Object.keys(range.dayHandlers(dayOf(range, 10))).sort()).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
+    expect(Object.keys(range.dayHandlers(dayOf(range, 10))).sort()).toEqual(['click', 'mouseenter', 'mouseleave']);
   });
 });

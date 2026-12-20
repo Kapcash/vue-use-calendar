@@ -328,7 +328,7 @@ export interface MonthlyCalendarComposable<T = unknown> {
   /** Clear the range preview. A no-op outside range mode. */
   resetHover: () => void;
   /** DOM event handlers for one day cell: `v-on="dayHandlers(day)"`. */
-  dayHandlers: (day: CalendarDay<T>) => { onClick: () => void; onMouseenter?: () => void; onMouseleave?: () => void };
+  dayHandlers: (day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void };
   /** The most recent refused gesture, with the reason, or null. */
   lastRejection: Ref<SelectionRejection | null>;
   /** Select a date. Idempotent — a date that is already selected stays selected. */
@@ -394,7 +394,7 @@ export interface WeeklyCalendarComposable<T = unknown> {
   /** Clear the range preview. A no-op outside range mode. */
   resetHover: () => void;
   /** DOM event handlers for one day cell: `v-on="dayHandlers(day)"`. */
-  dayHandlers: (day: CalendarDay<T>) => { onClick: () => void; onMouseenter?: () => void; onMouseleave?: () => void };
+  dayHandlers: (day: CalendarDay<T>) => { click: () => void; mouseenter?: () => void; mouseleave?: () => void };
   /** The most recent refused gesture, with the reason, or null. */
   lastRejection: Ref<SelectionRejection | null>;
   /** Select a date. Idempotent — a date that is already selected stays selected. */

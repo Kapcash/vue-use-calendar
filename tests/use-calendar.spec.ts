@@ -86,19 +86,19 @@ describe('use-calendar main composable', () => {
     }
 
     it('should expose only a click handler for mode: single', () => {
-      expect(handlerKeys('single')).toEqual(['onClick']);
+      expect(handlerKeys('single')).toEqual(['click']);
     });
 
     it('should expose hover handlers for mode: range', () => {
-      expect(handlerKeys('range')).toEqual(['onClick', 'onMouseenter', 'onMouseleave']);
+      expect(handlerKeys('range')).toEqual(['click', 'mouseenter', 'mouseleave']);
     });
 
     it('should expose only a click handler for mode: multiple', () => {
-      expect(handlerKeys('multiple')).toEqual(['onClick']);
+      expect(handlerKeys('multiple')).toEqual(['click']);
     });
 
     it('should not track hover when no mode is provided — a mode-less click selects a single day', () => {
-      expect(handlerKeys()).toEqual(['onClick']);
+      expect(handlerKeys()).toEqual(['click']);
     });
   });
 });
