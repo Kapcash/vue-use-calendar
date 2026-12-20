@@ -52,13 +52,18 @@ lib/                        # Published source
     validate.ts             # normalizeInt(), warnDev(), warnCorrected() — dev-only warnings
 
 tests/                      # Vitest specs, monthly and weekly
-example/                    # Vue 3 + Vite demo, deployed to GitHub Pages
+example/                    # Vue 3 + Vite demo: a local playground and type-check target
+docs/                       # VitePress site, deployed to GitHub Pages from main
+  .vitepress/               # config, theme, playground.ts (Vue Playground links)
+  guide/ api/ examples/     # the pages
+  components/<example>/     # Calendar.vue (shown verbatim, standalone) + Demo.vue (controls)
 reports/                    # The 1.0 release plan and audit. GITIGNORED — local only.
 ```
 
-`docs/` is untracked VitePress build output. The VitePress sources live on the
-`feature/documentation` branch and are **stale and abandoned** — they describe the pre-1.0
-API. `README.md` is the canonical documentation. Do not merge that branch without being asked.
+The VitePress site in `docs/` is the canonical documentation; `README.md` is a short pitch
+that links into it. Each example's `Calendar.vue` is rendered live, shown verbatim on its page
+and encoded into an "Open in Playground" link, so it must stay standalone: props with
+defaults, its own scoped styles, imports only from `vue`, `vue-use-calendar` and `date-fns`.
 
 ## Key Commands
 
@@ -70,8 +75,10 @@ API. `README.md` is the canonical documentation. Do not merge that branch withou
 | Lint (style included) | `yarn lint` / `yarn lint:fix` |
 | Type-check the library | `yarn typecheck` |
 | Type-check the demo | `yarn typecheck:example` |
+| Type-check the docs examples | `yarn typecheck:docs` |
 | Build the library | `yarn build` |
 | Run the demo | `yarn dev:example` |
+| Run / build the docs | `yarn docs:dev` / `yarn docs:build` |
 
 CI runs all of these on Node 18/20/22, plus the three-timezone matrix. Publishing is gated on
 a `v*` tag whose version matches `package.json`.
@@ -193,7 +200,7 @@ The structural ones, in short:
 - **Stay in scope.** Do not restyle, rename or "tidy" code you are not otherwise changing.
   A style clean-up is its own commit, and only when asked.
 - **A public change touches three places:** `lib/types.ts`, the export list in `lib/index.ts`
-  (when exported), and `README.md`.
+  (when exported), and its pages under `docs/` (API reference, and the guide that covers it).
 - **Do not trust this file over the code.** If they disagree, the code wins: say so and fix
   the doc in the same change.
 - `reports/` is gitignored and local to the maintainer's machine. Never cite it in anything
@@ -219,8 +226,12 @@ The structural ones, in short:
   added by navigation.
 - **`currentMonthAndYear` / `currentWeekAndYear` are getter/setter objects** backed by
   `nav.currentPeriodId`. Do not add watchers on top of them.
-- **The demo must import `vue-use-calendar`**, aliased in `example/vite.config.js`. Deep
-  imports into `lib/` are how a missing export went unnoticed for a whole release.
+- **The demo and the docs must import `vue-use-calendar`**, aliased in
+  `example/vite.config.js` and `docs/.vitepress/config.mts`. Deep imports into `lib/` are how
+  a missing export went unnoticed for a whole release.
+- **A sub-composable option is read once.** `mode`, `fullWeeks`, `visibleMonths` and the
+  selection options are plain values; only `useCalendar`'s options are reactive. A docs demo
+  that changes one remounts its calendar with `:key`.
 - **Never weaken a test to make a change pass.** If one fails, that is information.
 
 ## Decisions settled during the 1.0 release
@@ -234,7 +245,9 @@ These were answered by the maintainer and should not be re-litigated:
 - `date-fns` is a **peer** dependency.
 - Tests run in three timezones: UTC, one negative offset, one positive.
 - The period cache is pre-generated only when the range fits; evicted day state is pruned.
-- The VitePress branch is abandoned; `README.md` is canonical.
+- The VitePress docs are canonical and replace the demo on GitHub Pages; `README.md` links
+  into them. Live examples show their source and open in the Vue Playground. The API
+  reference is hand-written.
 - `reports/` stays gitignored — the audit is internal.
 - A bare function passed as `disabled`/`unavailable` is classified by probing it once with an
   arbitrary date; a predicate must return a real `boolean` (documented, warned about in dev).
@@ -251,4 +264,4 @@ These were answered by the maintainer and should not be re-litigated:
 - `modelValue` is watched `deep`, so an in-place `push` syncs. A non-empty `modelValue` at
   construction wins over `preSelection`; an empty one defers to it and receives it.
 - `startOn` became `initialDate`, not `initialMonth` as first agreed: the option is global and
-  also seeds the weekly view. The full rename table is in `CHANGELOG.md` and `README.md`.
+  also seeds the weekly view. The full rename table is in `CHANGELOG.md` and `docs/guide/migration.md`.
