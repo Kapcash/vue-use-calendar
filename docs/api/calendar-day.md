@@ -1,101 +1,131 @@
 # CalendarDay
 
-The core data object representing a single calendar day. Created internally — never instantiated directly.
+The day model, and the periods that hold days: `Month`, `MonthWeek` and `Week`. All are plain
+objects; the generic `T` is the type of your [`meta`](/guide/custom-metadata).
 
-## Interface
+## CalendarDay
 
 ```ts
 interface CalendarDay<T = unknown> {
-  /** The underlying Date (immutable) */
   readonly date: Date;
-
-  /** Stable "YYYY-MM-DD" string ID */
-  readonly id: string;
-
-  /** Reactive UI state */
+  readonly id: CalendarDayId;
   readonly state: CalendarDayState;
-
-  /** True for days from adjacent months when fullWeeks: true */
-  readonly otherMonth: boolean;
-
-  /** Custom metadata from the meta() option */
+  readonly isPadding: boolean;
   readonly meta: T;
-
-  /** True when this date equals today */
   readonly isToday: boolean;
-
-  /** True for Saturday (6) or Sunday (0) */
   readonly isWeekend: boolean;
-
-  /** 0 = Sunday … 6 = Saturday */
   readonly dayOfWeek: number;
 }
+
+type CalendarDayId = string;
 ```
+
+| Field | Type | Description |
+|---|---|---|
+| `date` | `Date` | The day at local midnight. Treat it as immutable. |
+| `id` | `CalendarDayId` | `"YYYY-MM-DD"`. Stable, unique per calendar day, sorts chronologically. Use it as `:key`; `dayAttrs` puts it on `data-day`. |
+| `state` | `CalendarDayState` | Reactive selection and availability flags, below. |
+| `isPadding` | `boolean` | A day shown from an adjacent month to fill a week row. Never true in the weekly view. |
+| `meta` | `T` | Whatever your `meta` option returned for this date. Computed lazily, cached per day id, reactive. |
+| `isToday` | `boolean` | The day is the calendar's [`today`](/guide/ssr). |
+| `isWeekend` | `boolean` | The day is in [`weekendDays`](/guide/localization#weekends). |
+| `dayOfWeek` | `number` | `0` = Sunday … `6` = Saturday. |
 
 ## CalendarDayState
 
-Each day has a `shallowReactive` state object that drives visual UI states:
-
 ```ts
 interface CalendarDayState {
-  selected: boolean;  // day is in the selection set
-  hovered:  boolean;  // day is the active hover target in range mode
-  between:  boolean;  // day is inside the selected/hovered range
-  disabled: boolean;  // day is disabled (minDate, maxDate, or disabled array)
+  selected: boolean;
+  hovered: boolean;
+  inRange: boolean;
+  disabled: boolean;
+  unavailable: boolean;
+  disabledReason?: DisabledReason;
+  isRangeStart: boolean;
+  isRangeEnd: boolean;
 }
 ```
 
-::: info Shared State
-When `fullWeeks: true`, the same calendar day can appear as an `otherMonth` day in two adjacent months. Both instances **share the same `CalendarDayState` reference** — mutating the state in one month instantly updates the other.
-:::
+| Field | Type | Meaning |
+|---|---|---|
+| `selected` | `boolean` | The day is selected. |
+| `hovered` | `boolean` | The day is in the range hover preview. |
+| `inRange` | `boolean` | The day lies strictly between two range endpoints. |
+| `disabled` | `boolean` | Out of bounds or listed in `disabled`. Not selectable, skipped by keyboard focus. |
+| `unavailable` | `boolean` | Matched by `unavailable`. Not selectable, but focusable. |
+| `disabledReason` | `DisabledReason \| undefined` | `'before-min' \| 'after-max' \| 'listed' \| 'predicate' \| 'unavailable'`, or `undefined` when selectable. |
+| `isRangeStart` / `isRangeEnd` | `boolean` | The earlier / later range endpoint. Range decoration only. |
 
-## Usage in Templates
+`state` is shared: the same calendar day appearing twice (a padding day and the same day in
+its own month) points at **one** state object, so both copies always agree. It is updated by
+the library; treat it as read-only.
 
-```vue
-<button
-  v-for="day in currentMonth.days"
-  :key="day.id"
-  :class="{
-    'selected':     day.state.selected,
-    'between':      day.state.between,
-    'hovered':      day.state.hovered,
-    'today':        day.isToday,
-    'weekend':      day.isWeekend,
-    'disabled':     day.state.disabled,
-    'other-month':  day.otherMonth,
-  }"
-  :disabled="day.state.disabled"
-  @click="!day.state.disabled && listeners.selectSingle(day)"
->
-  {{ day.date.getDate() }}
-</button>
-```
+`dayAttrs(day)` turns `state` into attributes; see [dayAttrs](/api/day-attrs).
 
-## The `id` Property
-
-`day.id` is always a `"YYYY-MM-DD"` string. It is stable and sortable:
+## Month
 
 ```ts
-// Check if a specific date is selected
-selectedDates.value.some(d => d.id === '2026-12-25');
+interface Month<T = unknown> {
+  readonly id: MonthId;
+  readonly month: number; // 0-11
+  readonly year: number;
+  readonly days: CalendarDay<T>[];
+  readonly weeks: MonthWeek<T>[];
+}
 
-// Sort days chronologically (already sorted in the grid, but useful externally)
-days.sort((a, b) => a.id.localeCompare(b.id));
+type MonthId = number;
 ```
 
-## Utility Functions
+| Field | Type | Description |
+|---|---|---|
+| `id` | `MonthId` | `year * 12 + month`. |
+| `month` | `number` | 0-indexed. |
+| `year` | `number` | |
+| `days` | `CalendarDay<T>[]` | Every day in the grid, in order — padding included when `fullWeeks` or `fixedWeeks` is on. |
+| `weeks` | `MonthWeek<T>[]` | The same days split into rows of seven. Use them for `role="row"`. |
 
-The following ID utility functions are exported from `vue-use-calendar`:
+Note the difference with the composable: `Month.days` is one month's grid, padding included;
+the composable's `days` / `gridDays` span every cached month.
+
+## MonthWeek
+
+One row of a month grid.
 
 ```ts
-import {
-  dayIdFromDate,          // (date: Date) => "YYYY-MM-DD"
-  monthIdFromDate,        // (date: Date) => MonthId
-  monthIdFromYearMonth,   // (year, month) => MonthId
-  yearFromMonthId,        // (id: MonthId) => number
-  monthFromMonthId,       // (id: MonthId) => number
-  weekIdFromYearWeek,     // (year, week) => WeekId
-  yearFromWeekId,         // (id: WeekId) => number
-  weekFromWeekId,         // (id: WeekId) => number
-} from 'vue-use-calendar';
+interface MonthWeek<T = unknown> {
+  readonly weekNumber: number;
+  readonly days: CalendarDay<T>[];
+}
 ```
+
+| Field | Type | Description |
+|---|---|---|
+| `weekNumber` | `number` | The row's week number, under the locale's numbering scheme. |
+| `days` | `CalendarDay<T>[]` | Seven days; fewer in the first and last rows when `fullWeeks` is off. |
+
+## Week
+
+```ts
+interface Week<T = unknown> {
+  readonly id: WeekId;
+  readonly weekNumber: number;
+  readonly startMonth: number;
+  readonly year: number;
+  readonly days: CalendarDay<T>[];
+}
+
+type WeekId = number;
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `WeekId` | `weekYear * 100 + weekNumber`. |
+| `weekNumber` | `number` | Under the locale's numbering scheme (ISO for ISO locales, US otherwise). |
+| `startMonth` | `number` | The month the week **starts** in, 0-indexed. A week can span two. |
+| `year` | `number` | The week-year, matching `id`. Can differ from the calendar year of some of its days. |
+| `days` | `CalendarDay<T>[]` | Seven days, from `firstDayOfWeek`. |
+
+## See also
+
+- [Core concepts](/guide/core-concepts)
+- [Utilities](/api/utilities) — converting between dates and ids

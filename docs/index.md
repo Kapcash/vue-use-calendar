@@ -3,38 +3,41 @@ layout: home
 
 hero:
   name: vue-use-calendar
-  text: Renderless Calendar Composables
-  tagline: Build any calendar or date-picker UI with zero styling constraints. Pure Vue 3 logic, fully typed.
+  text: Headless calendar composables for Vue 3
+  tagline: The date logic, selection state and keyboard model of a calendar or date picker. You write the markup and the CSS.
   image:
     src: /logo.svg
     alt: vue-use-calendar
   actions:
     - theme: brand
-      text: Get Started
+      text: Get started
       link: /guide/getting-started
     - theme: alt
       text: View on GitHub
       link: https://github.com/kapcash/vue-use-calendar
 
 features:
-  - icon: 🎨
-    title: Renderless & Headless
-    details: Exposes only state and handlers. You own the template — apply any CSS framework, animation library, or design system.
+  - icon: 🧩
+    title: Headless
+    details: No components, no markup, no CSS. The library returns reactive days and functions; every pixel is yours.
   - icon: 📅
-    title: Monthly & Weekly Views
-    details: First-class support for month-grid calendars and week-strip views, with the same selection logic and API shape.
+    title: Monthly and weekly views
+    details: Month grids and week strips with the same API shape. Show several months or weeks at once, and step by any number of them.
   - icon: ✅
-    title: Three Selection Modes
-    details: Single date, multi-date, or a hover-aware date range — all with TypeScript-narrowed handler types.
-  - icon: 🔒
-    title: Strict TypeScript
-    details: Generic <T> flows through every CalendarDay so custom metadata is fully typed end-to-end.
+    title: Three selection modes
+    details: Single, range and multiple, with min/max range, selection caps, read-only and required fields. Every refused gesture reports a typed reason.
+  - icon: ♿
+    title: Accessible by default
+    details: dayAttrs gives each cell its data and ARIA attributes and a roving tabindex. One onKeydown implements the full ARIA grid keyboard model.
+  - icon: 🖥️
+    title: SSR-safe
+    details: No DOM access anywhere. Inject today and the server and the client render the same calendar.
+  - icon: 🔤
+    title: Typed metadata
+    details: Attach prices, availability or anything else to every day with meta. Its type flows through every CalendarDay.
   - icon: 🌍
-    title: i18n & First Day of Week
-    details: Pass any date-fns locale and configure the week start day (Sunday, Monday, or any ISO day).
-  - icon: ⚡
-    title: Powered by date-fns v4
-    details: Tree-shakeable, immutable date arithmetic. No Moment.js, no heavy runtime — just the functions you use.
+    title: date-fns v4 locales
+    details: Month and weekday names, week numbering and the default week start all follow the date-fns locale you pass.
 ---
 
 <div style="max-width:900px; margin:40px auto 0; padding:0 24px; text-align:center">

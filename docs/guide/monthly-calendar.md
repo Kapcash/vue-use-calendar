@@ -1,145 +1,145 @@
-# Monthly Calendar
+# Monthly calendar
 
-`useMonthlyCalendar` renders a month-grid view with navigation and selection state.
-
-## Basic Usage
+`useMonthlyCalendar()` builds a month grid: the month's days, optionally padded with days from
+the adjacent months so every row holds seven, plus navigation, selection and the keyboard.
 
 ```ts
 import { useCalendar } from 'vue-use-calendar';
 
-const { useMonthlyCalendar, useWeekdays, useMonthsList, useYearsList } = useCalendar({
-  mode: 'single',
-});
+const { useMonthlyCalendar } = useCalendar({ firstDayOfWeek: 1 });
 
 const {
-  // Current view
-  currentMonth,          // ComputedRef<Month<T>> — the active month object
-  currentMonthAndYear,   // Reactive<{ month: number, year: number }> with setter support
-  months,                // ComputedRef<Month<T>[]> — all cached months
-  visibleMonths,         // ComputedRef<Month<T>[]> — current visible month window
-
-  // Days
-  days,                  // ComputedRef<CalendarDay<T>[]> — all days incl. otherMonth padding
-  pureDays,              // ComputedRef<CalendarDay<T>[]> — same without otherMonth days
-
-  // Navigation
-  nextMonth,             // () => void
-  prevMonth,             // () => void
-  nextMonthEnabled,      // ComputedRef<boolean>
-  prevMonthEnabled,      // ComputedRef<boolean>
-
-  // Selection
-  selectedDates,         // ComputedRef<CalendarDay<T>[]>
-  listeners,             // ModeHandlers<T, M>
-  selectDate,            // (date: Date) => void — programmatic selection
-  clearSelection,        // () => void
-} = useMonthlyCalendar({ infinite: true, fullWeeks: true });
+  currentMonth, gridLabel,
+  prev, next, prevEnabled, nextEnabled,
+  dayAttrs, dayHandlers, onKeydown,
+} = useMonthlyCalendar({ mode: 'single' });
 ```
 
-## Options
+Live: [basic month](/examples/basic-month), [date picker](/examples/date-picker).
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `infinite` | `boolean` | `false` | When `true`, navigation has no bounds. When `false`, bounded by `minDate`/`maxDate` from global options. |
-| `fullWeeks` | `boolean` | `true` | Pad each month with days from adjacent months to form complete 7-day rows. Those days have `otherMonth: true`. |
-| `count` | `number` | `1` | Number of consecutive months shown at once (for sibling multi-month UIs). |
-| `step` | `number` | `1` | Number of months to move per `nextMonth` / `prevMonth` navigation. |
+## Rendering the grid
 
-## The `Month<T>` Object
+`currentMonth` is the month on screen. Its `weeks` are the rows of the grid, each with a
+`weekNumber` and seven `days` (when `fullWeeks` is on):
 
-```ts
-interface Month<T> {
-  id: number;              // MonthId = year * 12 + month
-  month: number;           // 0-indexed (0 = January)
-  year: number;
-  days: CalendarDay<T>[]; // all days in the month (+ padding if fullWeeks)
-  startOffset: number;     // how many empty cells before day 1 (for CSS grid-column-start)
-}
+```vue
+<div role="grid" :aria-label="gridLabel" @keydown="onKeydown">
+  <div v-for="week in currentMonth.weeks" :key="week.weekNumber" role="row">
+    <button
+      v-for="day in week.days"
+      :key="day.id"
+      role="gridcell"
+      v-bind="{ ...dayAttrs(day), ...dayHandlers(day) }"
+    >
+      {{ day.date.getDate() }}
+    </button>
+  </div>
+</div>
 ```
+
+If you would rather lay the grid out with CSS (`grid-template-columns: repeat(7, 1fr)`),
+iterate `currentMonth.days` instead — the same days, flat. For an ARIA grid, rows are
+better: `role="row"` needs an element to sit on.
+
+::: tip Why not `gridDays`?
+`gridDays` and `days` span every month in the navigation cache, not just the visible one.
+Render from `currentMonth` (or `visibleMonths` for [several months](/guide/multiple-periods)),
+and use `days` / `gridDays` to search across everything loaded. See
+[Core concepts](/guide/core-concepts#days-vs-griddays).
+:::
+
+## Padding: `fullWeeks` and `fixedWeeks`
+
+| Option | Default | Effect |
+|---|---|---|
+| `fullWeeks` | `true` | Pad the first and last rows with days from the adjacent months, so every row holds seven days. |
+| `fixedWeeks` | `false` | Always render six rows, so the grid's height does not change as you navigate. Implies padding. |
+
+With `fullWeeks: false` the month has only its own days: the first and last rows can be
+partial, and you position the first day yourself (for instance with
+`grid-column-start: day.dayOfWeek + 1`, adjusted for `firstDayOfWeek`).
+
+Padding days are flagged `isPadding: true` and get `data-outside-view` from `dayAttrs`. They
+are real days: they can be selected, and they share their state with the same day in its own
+month.
+
+```css
+[data-outside-view] { opacity: 0.4; }
+```
+
+## Where it opens
+
+The calendar opens on the month of `initialDate`. Its default is `minDate` when one is set,
+otherwise `today`.
+
+::: tip
+With a `minDate` in the past, pass `initialDate: new Date()` (or your injected `today`) to
+open on the current month rather than on the `minDate` month.
+:::
 
 ## Navigation
 
-### Simple next/prev
+| Return | Description |
+|---|---|
+| `next()` / `prev()` | Move by `monthsPerStep` months (default 1). Safe to bind directly: `@click="next"`. |
+| `nextEnabled` / `prevEnabled` | `false` when the step would cross `maxDate` / `minDate`. |
+| `goToDate(date)` | Bring a date's month into view, clamped to the bounds. |
+| `goToToday()` | Bring the calendar's `today` into view. |
+| `currentMonthAndYear` | A reactive `{ month, year }`. Writable: setting either jumps. |
 
 ```ts
-const { nextMonth, prevMonth, nextMonthEnabled, prevMonthEnabled } = useMonthlyCalendar();
+const { currentMonthAndYear, goToDate } = useMonthlyCalendar();
+
+currentMonthAndYear.month = 11;    // jump to December of the current year
+currentMonthAndYear.year = 2030;   // jump to the same month in 2030
+goToDate(new Date(2027, 1, 14));   // jump to February 2027
+```
+
+`currentMonthAndYear.month` is 0-indexed; an out-of-range value is clamped to 0–11, with a
+warning in development. Every jump is clamped to `minDate`/`maxDate`, and none of them
+generates the months in between.
+
+The weekly composable uses the same `next`/`prev`/`nextEnabled`/`prevEnabled` names, so one
+navigation component can drive either view.
+
+## The label
+
+`gridLabel` is the visible month, formatted with the locale: `"June 2026"`, or
+`"June 2026 – July 2026"` when several months are visible. Use it for the visible heading, the
+grid's accessible name, and a polite live region that announces navigation:
+
+```vue
+<h2 aria-live="polite">{{ gridLabel }}</h2>
+```
+
+## Month and year pickers
+
+The "click the title to pick a month" pattern uses the list composables:
+[`useMonthsList`](/api/use-months-list) and [`useYearsList`](/api/use-years-list). Each item
+carries a `date` you can pass straight to `goToDate`, and a `disabled` flag when the whole
+month or year is out of bounds.
+
+```ts
+const { useMonthlyCalendar, useMonthsList } = useCalendar({ minDate: '2026-03-01' });
+const { goToDate, currentMonthAndYear } = useMonthlyCalendar();
+const months = useMonthsList({ year: () => currentMonthAndYear.year, format: 'MMM' });
 ```
 
 ```vue
-<button :disabled="!prevMonthEnabled" @click="prevMonth">‹ Prev</button>
-<button :disabled="!nextMonthEnabled" @click="nextMonth">Next ›</button>
-```
-
-### Jump to month/year
-
-`currentMonthAndYear` is a reactive object with **getter/setter** properties. Setting `.month` or `.year` instantly jumps the calendar:
-
-```ts
-// Jump to December 2026
-currentMonthAndYear.month = 11; // 0-indexed
-currentMonthAndYear.year = 2026;
-```
-
-This is perfect for `<select>` dropdowns:
-
-```vue
-<select v-model.number="currentMonthAndYear.month">
-  <option v-for="(name, i) in monthNames" :key="i" :value="i">{{ name }}</option>
-</select>
-<select v-model.number="currentMonthAndYear.year">
-  <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-</select>
-```
-
-### Show 2 sibling months and slide by 1
-
-Use `visibleMonths` instead of `currentMonth` when rendering side-by-side months:
-
-```ts
-const {
-  visibleMonths,
-  prevMonth,
-  nextMonth,
-  prevMonthEnabled,
-  nextMonthEnabled,
-  listeners,
-} = useMonthlyCalendar({
-  count: 2,
-  step: 1,
-  fullWeeks: true,
-  infinite: true,
-});
-```
-
-You can see the full example in [Date Picker (2 Sibling Months)](/examples/date-picker-two-months).
-
-## The `fullWeeks` Option
-
-When `fullWeeks: true` (default), months are padded with trailing and leading days from adjacent months so every row is exactly 7 cells:
-
-```
-Mon Tue Wed Thu Fri Sat Sun
- 30  31   1   2   3   4   5   ← days 30-31 are from prev month (otherMonth: true)
-  6   7   8   9  10  11  12
-...
-```
-
-These padding days have `day.otherMonth === true` — useful for styling them differently or filtering them out with `pureDays`.
-
-::: tip Shared State
-When `fullWeeks: true`, the same date can appear in two adjacent months as an `otherMonth` day. Both copies **share the same reactive state** — selecting a day in one month instantly reflects in the other.
-:::
-
-When `fullWeeks: false`, each month only includes its own days. The `startOffset` property on `Month` tells you how many empty columns to add before the first day (useful for `grid-column-start`):
-
-```vue
-<div
-  v-for="(day, i) in month.days"
-  :key="day.id"
-  :style="i === 0 && month.startOffset ? { gridColumnStart: month.startOffset + 1 } : undefined"
+<button
+  v-for="m in months"
+  :key="m.month"
+  :disabled="m.disabled"
+  @click="goToDate(m.date)"
 >
+  {{ m.label }}
+</button>
 ```
 
-## Live Demo
+Live: [month and year picker](/examples/month-year-picker).
 
-<DemoBasicMonth />
+## Options and returns
+
+The full list is on the [`useMonthlyCalendar` reference](/api/use-monthly-calendar). Selection
+options are covered in [Selection modes](/guide/selection-modes) and
+[Constraints](/guide/constraints).

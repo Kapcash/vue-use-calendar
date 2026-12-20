@@ -1,104 +1,138 @@
-# Date Bounds & Disabled Dates
+# Bounds and availability
 
-Control which dates are navigable and selectable by passing `minDate`, `maxDate`, and `disabled` to `useCalendar()`.
-
-## minDate and maxDate
+Four global options decide which days can be selected: `minDate`, `maxDate`, `disabled` and
+`unavailable`. They are all reactive — pass a getter or a `ref` and the calendar
+re-classifies its days in place.
 
 ```ts
+import { ref } from 'vue';
 import { addMonths } from 'date-fns';
+import { useCalendar } from 'vue-use-calendar';
+
+const bookedNights = ref<Date[]>([]);
 
 const { useMonthlyCalendar } = useCalendar({
-  minDate: new Date(),                  // today — nothing before
-  maxDate: addMonths(new Date(), 3),    // 3 months from now
-  mode: 'single',
+  minDate: new Date(),
+  maxDate: addMonths(new Date(), 6),
+  disabled: (date) => date.getDay() === 0,        // closed on Sundays
+  unavailable: () => bookedNights.value,          // a reactive list of booked dates
 });
 ```
 
-- Days **before `minDate`** and **after `maxDate`** get `day.state.disabled = true`.
-- Navigation buttons (`prevMonthEnabled`, `nextMonthEnabled`) are automatically disabled when the boundary is reached.
-- When `infinite: false` (default), the calendar pre-generates all months between start and `maxDate`.
+## `minDate` and `maxDate`
 
-::: warning Note on `infinite: false`
-When `infinite` is `false`, the calendar is bounded by `minDate` (defaults to `startOn`) and `maxDate`. If neither is provided, only the starting month is generated. Set `infinite: true` to allow free navigation.
+The earliest and latest selectable **and navigable** dates. Both are inclusive and compared
+by calendar day.
+
+- Days before `minDate` or after `maxDate` are `disabled`, with `disabledReason` `'before-min'`
+  or `'after-max'`.
+- Navigation stops at the bounds: `prevEnabled` / `nextEnabled` turn `false`, and `next()` /
+  `prev()` do nothing past them.
+- `goToDate()`, `goToToday()` and writes to `currentMonthAndYear` / `currentWeekAndYear` are
+  clamped to the bounds.
+- The keyboard refuses a move that would leave them: focus stays where it is.
+- `useMonthsList` / `useYearsList` mark a month or year `disabled` when it lies **entirely**
+  outside the bounds.
+
+Without `initialDate`, the calendar opens on the period containing `minDate` when one is
+set, otherwise on today.
+
+::: tip Open on the current month with a past `minDate`
+With a `minDate` in the past — a history view, a report picker — the calendar opens on that
+month. Pass `initialDate: today` (or `new Date()`) to open on the current month instead.
 :::
 
-## Disabled Dates
+An absent bound means unbounded: there is no other switch for "infinite" navigation.
 
-Pass an array of specific dates to disable:
+## `disabled` vs `unavailable`
 
-```ts
-import { addDays } from 'date-fns';
+Both make a day unselectable. They differ in what they mean, and in how the keyboard and
+assistive technology treat the day.
 
-const { useMonthlyCalendar } = useCalendar({
-  disabled: [
-    addDays(new Date(), 3),
-    addDays(new Date(), 7),
-    new Date('2026-12-25'), // Christmas
-  ],
-  mode: 'single',
-});
-```
+| | `disabled` | `unavailable` |
+|---|---|---|
+| Meaning | Out of bounds, or not a real option | A real option that is taken |
+| Example | Before today, Sundays when closed | A booked night, a sold-out show |
+| Selectable | No | No |
+| Keyboard focus | **Skipped** | **Stops on it** |
+| `state` flag | `disabled` | `unavailable` |
+| `dayAttrs` | `data-disabled`, `aria-disabled` | `data-unavailable`, `aria-disabled` |
+| Rejection reason | `'disabled'` | `'unavailable'` |
 
-Disabled days have `day.state.disabled = true`. They are excluded from `minDate`/`maxDate` — meaning a day can be within bounds but still explicitly disabled.
+An unavailable day stays focusable so a screen-reader user can reach it and be told why it
+cannot be chosen — "June 14, unavailable" — instead of having it silently skipped.
 
-Internally, disabled dates are stored as a `Set<string>` of `"YYYY-MM-DD"` IDs for O(1) lookup:
+If a day matches both, `disabled` wins.
 
-```ts
-// This is what happens under the hood:
-const disabledIds = new Set(disabled.map(d => dayIdFromDate(d)));
-// isDateDisabled(date, disabledIds, minDate, maxDate) → O(1)
-```
+## Array or predicate
 
-## Handling Disabled Days in the Template
-
-Always guard against clicks on disabled days:
-
-```vue
-<button
-  v-for="day in currentMonth.days"
-  :key="day.id"
-  :disabled="day.state.disabled"
-  @click="!day.state.disabled && listeners.selectSingle(day)"
->
-  {{ day.date.getDate() }}
-</button>
-```
-
-Or, since `listeners.selectSingle` is a no-op for disabled days, you can rely on the `disabled` HTML attribute to block clicks:
-
-```vue
-<button
-  v-for="day in currentMonth.days"
-  :key="day.id"
-  :disabled="day.state.disabled"
-  @click="listeners.selectSingle(day)"
->
-```
-
-## Live Demo — Bounded Date Picker
-
-The demo below is bounded to today → today + 2 months, with one disabled date (today + 3 days) and today + 7 days pre-selected.
-
-<DemoDatePicker />
-
-## Pre-Selecting Dates
-
-`preSelection` accepts an array of dates that are selected on mount:
+`disabled` and `unavailable` accept the same forms:
 
 ```ts
-const { useMonthlyCalendar } = useCalendar({
-  preSelection: [addDays(new Date(), 5)],
-  mode: 'single',
-});
+// A list of dates or ISO strings
+useCalendar({ disabled: [new Date(2026, 11, 25), '2026-12-26'] });
+
+// A predicate, called per day
+useCalendar({ disabled: (date) => isWeekend(date) });
+
+// A ref or a getter returning either of the above
+useCalendar({ unavailable: () => booked.value });
+useCalendar({ unavailable: bookedRef });
 ```
 
-For range mode, pass two dates:
+A list is matched by calendar day. A predicate receives each day's `Date` (local midnight) and
+returns whether it is blocked. Reactive state the predicate reads is tracked, so it is
+re-evaluated when that state changes.
+
+### How a bare function is classified
+
+A bare function is ambiguous: it could be a predicate (`(date) => boolean`) or a getter
+returning a list (`() => Date[]`). The library tells them apart by **calling it once with an
+arbitrary date** and looking at the result:
+
+- a `boolean` → it is a predicate;
+- an array → it is a getter for a list;
+- a function → it is a getter returning a predicate.
+
+So a predicate must return a real `boolean`. One that returns `undefined`, a number or a date
+for some inputs cannot be classified; it is ignored and a warning is printed in development.
 
 ```ts
-const { useMonthlyCalendar } = useCalendar({
-  preSelection: [addDays(new Date(), 2), addDays(new Date(), 9)],
-  mode: 'range',
-});
+// Wrong: returns undefined for most dates
+disabled: (date) => holidays.get(dayIdFromDate(date))?.closed,
+
+// Right
+disabled: (date) => holidays.get(dayIdFromDate(date))?.closed === true,
 ```
 
-Pre-selected months are eagerly cached so `selectedDates` is accurate even before the user navigates there.
+## `disabledReason`
+
+Every day carries why it cannot be selected, in `day.state.disabledReason`, and on the cell
+as `data-disabled-reason`:
+
+| Value | Cause |
+|---|---|
+| `'before-min'` | Before `minDate`. |
+| `'after-max'` | After `maxDate`. |
+| `'listed'` | In the `disabled` list. |
+| `'predicate'` | The `disabled` predicate returned `true`. |
+| `'unavailable'` | Matched by `unavailable`. |
+| `undefined` | The day is selectable. |
+
+Use it to style or explain a day differently depending on the cause:
+
+```css
+[data-disabled-reason="before-min"] { color: #bbb; }
+[data-unavailable] { text-decoration: line-through; }
+```
+
+## Ranges and blocked days
+
+By default a range cannot span a `disabled` or `unavailable` day. See
+[Constraints: ranges cannot cross blocked days](/guide/constraints#ranges-cannot-cross-blocked-days).
+
+## See also
+
+- Live: [booking calendar](/examples/booking-calendar), [date picker](/examples/date-picker)
+- [Accessibility: focus rules](/guide/accessibility#focus-rules)
+- [`useCalendar` options](/api/use-calendar#options)

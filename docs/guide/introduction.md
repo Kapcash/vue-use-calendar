@@ -1,32 +1,64 @@
 # What is vue-use-calendar?
 
-`vue-use-calendar` is a Vue 3 set of composables that handles the logic to build calendar and date pickers for you.
+vue-use-calendar is a set of Vue 3 composables for building calendars and date pickers. It
+owns the date logic and the selection state; you own every pixel.
 
-It's completely headless: it doesn't provide anything related to the presentation (no styles, no components).
-This is your responsibility, use the exported data and functions to create your own components on top of it.
+It is **headless**: there are no components, no markup and no CSS. You call a composable, get
+back reactive days and a handful of functions, and render them however your design system
+wants — a month grid, a week strip, a two-month range picker, a booking calendar with prices
+on each night.
 
-## What exactly does it provide
+## What the library does
 
-You get:
-- A reactive, stateful, `CalendarDay` object per day.
-- Navigation composables (`nextMonth()`, `prevWeek()`…)
-- Selection handlers for date pickers (handles hover, selection modes `single`, `range`, `multiple`)
-- Formatted weekday names and month names (locale-aware)
+- **Builds the periods.** Months and weeks as arrays of `CalendarDay` objects, with padding
+  days from adjacent months, week rows for an ARIA grid, and week numbers that follow the
+  locale.
+- **Holds the selection.** Single, range and multiple modes, with constraints
+  (`minRange`, `maxRange`, `maxSelections`, …), presets, `v-model` binding, and a typed reason
+  every time a gesture is refused.
+- **Knows which days are blocked.** `minDate`/`maxDate`, `disabled` and `unavailable`, each
+  day carrying the reason it cannot be selected.
+- **Implements the keyboard.** One `onKeydown` handler covers the ARIA grid pattern: arrows,
+  `Home`/`End`, `PageUp`/`PageDown`, `Shift+PageUp`/`PageDown`, `Enter`/`Space`.
+- **Hands you the attributes.** `dayAttrs(day)` returns data attributes to style with plain
+  CSS, plus `aria-selected`, `aria-disabled` and a roving `tabindex`.
 
-You write:
-- The layout (row, grid, flat…)
-- The visual states (classes, inline styles, Tailwind utilities…)
-- Any animations or transitions
+## What it leaves to you
 
-## What It Is Not
+- The markup: grid roles, rows, cells, headers, buttons.
+- The styling, animations and transitions.
+- Moving real DOM focus. The library tells you which day should be focused
+  (`focusedDayId`); calling `.focus()` on an element is yours. See
+  [Accessibility](/guide/accessibility#moving-real-dom-focus).
+- The live region that announces the visible period (`gridLabel` gives you the text).
 
-- Not a component library (no `<Calendar />` component shipped)
-- Not a date formatting utility — use `date-fns` directly for formatting (which is already a peer dependency)
+The library never touches `window`, `document` or an element ref, which is what makes it
+[safe to render on the server](/guide/ssr).
+
+## Design goals
+
+- **Headless** — state and behaviour only.
+- **SSR-safe** — nothing reads the DOM, and the clock is injectable.
+- **Fully typed** — strict TypeScript, with your own day metadata typed end to end through
+  the `meta` option.
+- **Small** — Vue and `date-fns` are peer dependencies; nothing else is pulled in.
 
 ## Requirements
 
-| | |
+| Dependency | Version |
 |---|---|
-| **Vue** | `>=3.4` (peer dep) |
-| **date-fns** | `^4` (direct dep) |
-| **TypeScript** | Recommended, strict mode supported |
+| Vue | `>=3.4` |
+| date-fns | `^4` (peer dependency) |
+
+`date-fns` is a peer rather than a direct dependency because its `Locale` type crosses this
+library's public API: two copies in one dependency tree produce type errors that are very hard
+to read.
+
+## Where to go next
+
+- [Getting started](/guide/getting-started) — install it and render a month.
+- [Core concepts](/guide/core-concepts) — the day model, ids and the navigation cache.
+- [Examples](/examples/basic-month) — live demos with their source.
+- [API reference](/api/use-calendar) — every option and return value.
+- Upgrading from `0.x`? Read [Migrating from 0.x](/guide/migration) first: some renames
+  compile cleanly and change meaning.

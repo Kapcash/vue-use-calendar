@@ -1,45 +1,78 @@
 # useWeekdays
 
-Returns an array of 7 day-name strings for the current locale, starting from `firstDayOfWeek`.
-
-## Signature (simplified)
+The seven weekday headers, ordered from the calendar's `firstDayOfWeek`, formatted with its
+locale. Returned by [`useCalendar()`](/api/use-calendar).
 
 ```ts
-function useWeekdays(format?: WeekdayInputFormat): string[]
+useWeekdays(format?: MaybeRefOrGetter<WeekdayInputFormat>): ComputedRef<WeekdayItem[]>;
 ```
 
 ## Parameters
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `format` | `WeekdayInputFormat` | `'iiiiii'` | A [date-fns format token](https://date-fns.org/v4/docs/format) for day names. |
-
-### Format Options
-
-| Token | Output (English) | Output (French) |
-|-------|-----------------|----------------|
-| `'i'` | `'1'`–`'7'` | — (numeric) |
-| `'ii'` | `'01'`–`'07'` | — (padded numeric) |
-| `'iii'` | `'Mon'`, `'Tue'`… | `'lun.'`, `'mar.'`… |
-| `'iiii'` | `'Monday'`, `'Tuesday'`… | `'lundi'`, `'mardi'`… |
-| `'iiiii'` | `'M'`, `'T'`… | `'L'`, `'M'`… |
-| `'iiiiii'` | `'Mo'`, `'Tu'`… | `'lu'`, `'ma'`… |
-
-## Return Value
-
-`string[]` — array of 7 day name strings starting from `firstDayOfWeek`.
-
-## Usage
+| Parameter | Type | Default | Reactive | Description |
+|---|---|---|---|---|
+| `format` | `WeekdayInputFormat` | `'iiiii'` | yes | A date-fns weekday token for `label`. |
 
 ```ts
-import { useCalendar } from 'vue-use-calendar';
+type WeekdayInputFormat = 'i' | 'io' | 'ii' | 'iii' | 'iiii' | 'iiiii' | 'iiiiii';
+```
 
-const { useWeekdays } = useCalendar({ firstDayOfWeek: 1 }); // Monday first
-const weekdays = useWeekdays('iii'); // ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+| Format | English |
+|---|---|
+| `'iiiii'` | `M` |
+| `'iiiiii'` | `Mo` |
+| `'iii'` | `Mon` |
+| `'iiii'` | `Monday` |
+| `'i'` / `'io'` / `'ii'` | `1` / `1st` / `01` (ISO day number) |
+
+## Returns
+
+A `ComputedRef<WeekdayItem[]>` of seven items. It updates when `format`, `locale`,
+`firstDayOfWeek` or `weekendDays` change.
+
+```ts
+interface WeekdayItem {
+  /** The formatted name, in the requested format. */
+  label: string;
+  /** The full weekday name, for `<th abbr="...">`. */
+  abbr: string;
+  /** 0 = Sunday … 6 = Saturday */
+  dayOfWeek: number;
+  isWeekend: boolean;
+}
+```
+
+| Field | Description |
+|---|---|
+| `label` | The name in `format`. |
+| `abbr` | Always the full name (`'iiii'`). Put it on the header's `abbr`: a screen reader announcing a column as "M" is not usable. |
+| `dayOfWeek` | JS day number. Use it as the `:key`. |
+| `isWeekend` | Whether the day is in `weekendDays`. |
+
+## Example
+
+```ts
+const { useWeekdays } = useCalendar({ firstDayOfWeek: 1 });
+const weekdays = useWeekdays('iii');
+// [{ label: 'Mon', abbr: 'Monday', dayOfWeek: 1, isWeekend: false }, …,
+//  { label: 'Sun', abbr: 'Sunday', dayOfWeek: 0, isWeekend: true }]
 ```
 
 ```vue
-<div class="grid" style="grid-template-columns: repeat(7, 1fr)">
-  <span v-for="wd in weekdays" :key="wd">{{ wd }}</span>
+<div role="row">
+  <span
+    v-for="wd in weekdays"
+    :key="wd.dayOfWeek"
+    role="columnheader"
+    :abbr="wd.abbr"
+    :class="{ weekend: wd.isWeekend }"
+  >
+    {{ wd.label }}
+  </span>
 </div>
 ```
+
+## See also
+
+- [Localization](/guide/localization#weekday-headers-useweekdays)
+- [Accessibility](/guide/accessibility#what-you-own)
