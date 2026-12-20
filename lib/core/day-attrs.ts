@@ -1,4 +1,4 @@
-import { CalendarDay, CalendarDayId, DayAttributes } from '../types';
+import type { CalendarDay, CalendarDayId, DayAttributes } from '../types';
 
 /**
  * Attributes for one day cell.

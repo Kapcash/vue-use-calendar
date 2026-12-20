@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getDaysInMonth, addMonths, endOfMonth, isSameDay } from 'date-fns';
 import { isReactive, isRef, nextTick, ref } from 'vue';
-import { MonthlyOptions } from '../lib/types';
+import type { MonthlyOptions } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 import { areConsecutiveDays } from './helpers';
 import { monthIdFromDate } from '../lib/utils/month';
@@ -1214,7 +1214,6 @@ describe('use-monthly-calendar', () => {
     });
   });
 
-  // ── Cache eviction ──────────────────────────────────────────────────────────
   //
   // Default cache size = 13. Navigating far enough evicts the oldest non-pinned
   // months. We use `currentMonthAndYear.year += 10` as a large jump that guarantees
@@ -1424,7 +1423,6 @@ describe('use-monthly-calendar', () => {
     });
   });
 
-  // ── Shared state between isPadding padding and real month days ─────────────
   //
   // With fullWeeks: true, March 2022 (starts Tuesday, ends Thursday) is padded:
   //   Start: Feb 27 (Sun) Feb 28 (Mon) — isPadding
@@ -1585,7 +1583,6 @@ describe('use-monthly-calendar', () => {
     });
   });
 
-  // ── Multi-month visible window (count / step) ───────────────────────────────
   describe('count and step options (visibleMonths)', () => {
     it('visibleMonths returns exactly count consecutive months on initialisation', () => {
       const { useMonthlyCalendar } = useCalendar(defaultOptions);

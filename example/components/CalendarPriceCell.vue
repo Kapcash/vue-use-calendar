@@ -25,9 +25,9 @@
 </template>
 
 <script setup lang="ts">
-import { PropType } from 'vue';
-import { CalendarDay } from 'vue-use-calendar';
-import { PriceMeta } from './CustomDate';
+import type { PropType } from 'vue';
+import type { CalendarDay } from 'vue-use-calendar';
+import type { PriceMeta } from './CustomDate';
 
 defineProps({
   day: { type: Object as PropType<CalendarDay<PriceMeta>>, required: true },

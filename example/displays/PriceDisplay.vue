@@ -107,11 +107,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { format } from 'date-fns';
-import type { Locale } from 'date-fns';
-import { useCalendar } from 'vue-use-calendar';
+import { format, type Locale } from 'date-fns';
+import { useCalendar, type FirstDayOfWeek } from 'vue-use-calendar';
 import CalendarPriceCell from '../components/CalendarPriceCell.vue';
-import type { FirstDayOfWeek } from 'vue-use-calendar';
 import type { PriceMeta } from '../components/CustomDate';
 
 const props = defineProps<{

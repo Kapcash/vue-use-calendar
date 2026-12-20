@@ -1,8 +1,6 @@
 import { endOfWeek, getWeek, getWeekYear, addDays, addWeeks, setYear, startOfWeekYear } from './date-lib';
-import { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from '../types';
+import type { Week, NormalizedCalendarOptions, WeekId, StateProvider, WeekSettings } from '../types';
 import { generateConsecutiveDays } from '../core/calendar-day';
-
-// ── Week ID arithmetic ───────────────────────────────────────────────────────
 
 /**
  * The numeric base used to pack year and week number into a single integer WeekId.
@@ -59,7 +57,7 @@ export function generateWeek<T>(
   const weekStart = startOfWeekId(weekId, options);
   const weekEnd = endOfWeek(weekStart, weekOptions(options));
 
-  const days = generateConsecutiveDays(weekStart, weekEnd, options, undefined, stateProvider);
+  const days = generateConsecutiveDays({ from: weekStart, to: weekEnd }, options, { stateProvider });
 
   const id = weekIdFromDate(weekStart, options);
   const weekNumber = weekFromWeekId(id);

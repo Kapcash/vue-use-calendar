@@ -27,7 +27,7 @@ export function isDev(): boolean {
 }
 
 /** Report a corrected option value. Silent in production builds. */
-export function warnCorrected(option: string, received: unknown, used: unknown, expected: string): void {
+export function warnCorrected({ option, received, used, expected }: { option: string; received: unknown; used: unknown; expected: string }): void {
   if (!isDev()) { return; }
   console.warn(`${LOG_PREFIX} \`${option}\` expects ${expected}, received ${String(received)}. Using ${String(used)} instead.`);
 }
@@ -72,7 +72,7 @@ export function normalizeInt(
   }
 
   if (normalized !== value) {
-    warnCorrected(option, value, normalized, describeRange(min, max));
+    warnCorrected({ option, received: value, used: normalized, expected: describeRange(min, max) });
   }
   return normalized;
 }

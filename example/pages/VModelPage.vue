@@ -141,9 +141,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { format, addDays } from 'date-fns';
-import { useCalendar } from 'vue-use-calendar';
+import { useCalendar, type CalendarDay, type SelectionMode } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { CalendarDay, SelectionMode } from 'vue-use-calendar';
 
 // The external model ref — this is what consumers would bind with v-model
 const model = ref<Date[]>([]);
@@ -183,7 +182,6 @@ function handleClick(day: CalendarDay) {
   (mode.value === 'multiple' ? selectMultiple : selectSingle)(day);
 }
 
-// ── External controls ──────────────────────────────────────────────
 function setToday() {
   model.value = [new Date()];
 }

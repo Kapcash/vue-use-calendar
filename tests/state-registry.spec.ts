@@ -23,10 +23,10 @@ function inScope<R>(fn: () => R): R {
  *  deliberately do not expose it. The public-API tests below cover the behaviour that matters. */
 function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {}) {
   const options = normalizeGlobalParameters(opts);
-  const sel = createSelectionState(options.preSelection, undefined, {}, options);
+  const sel = createSelectionState(options);
   const nav = createNavigation<MonthId, Month<unknown>>({
     startId: monthIdFromDate(options.initialDate) as MonthId,
-    generatePeriod: (mid) => sel.batchStateInserts(() => generateMonth(mid, options, true, sel.getOrCreateState)),
+    generatePeriod: (mid) => sel.batchStateInserts(() => generateMonth(mid, options, { fullWeeks: true, stateProvider: sel.getOrCreateState })),
     maxCacheSize: 13,
     onCacheShrink: () => sel.pruneStates(livePeriodDayIds()),
   });
@@ -43,7 +43,7 @@ function wireMonthly(opts: Parameters<typeof normalizeGlobalParameters>[0] = {})
 describe('S6-01 — the day-state registry is bounded', () => {
   it('prunes states for days no longer in any cached period', () => {
     const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
-    const sel = createSelectionState(options.preSelection, undefined, {}, options);
+    const sel = createSelectionState(options);
 
     for (let day = 1; day <= 28; day++) {
       const p = String(day).padStart(2, '0');
@@ -63,7 +63,7 @@ describe('S6-01 — the day-state registry is bounded', () => {
 
   it('never prunes a selected day, even when its period is gone', () => {
     const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
-    const sel = createSelectionState(options.preSelection, undefined, {}, options);
+    const sel = createSelectionState(options);
 
     sel.getOrCreateState('2026-01-10', free);
     sel.getOrCreateState('2026-03-10', free);
@@ -77,7 +77,7 @@ describe('S6-01 — the day-state registry is bounded', () => {
 
   it('never prunes a hovered day', () => {
     const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
-    const sel = createSelectionState(options.preSelection, 'range', {}, options);
+    const sel = createSelectionState(options, { mode: 'range' });
     sel.getOrCreateState('2026-01-10', free);
     sel.getOrCreateState('2026-01-15', free);
     sel.getOrCreateState('2026-03-01', free);
@@ -128,7 +128,7 @@ describe('S6-01 — pruning does not cost correctness (public API)', () => {
 describe('S6-02 — the between-sync runs once per period, not once per day', () => {
   it('batches state inserts during period generation', () => {
     const options = normalizeGlobalParameters({ initialDate: d(2026, 0, 1) });
-    const sel = createSelectionState(options.preSelection, 'range', {}, options);
+    const sel = createSelectionState(options, { mode: 'range' });
 
     sel.getOrCreateState('2026-01-01', free);
     sel.getOrCreateState('2026-03-01', free);

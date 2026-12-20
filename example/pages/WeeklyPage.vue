@@ -134,9 +134,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { addDays } from 'date-fns';
+import { addDays, type Locale } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
-import type { Locale } from 'date-fns';
 import type { FirstDayOfWeek } from 'vue-use-calendar';
 import WeekDisplay from '../displays/WeekDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';

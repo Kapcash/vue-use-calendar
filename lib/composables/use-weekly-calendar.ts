@@ -1,7 +1,7 @@
-import { reactive, watch, computed, Ref } from 'vue';
-import { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, WeekSettings } from '../types';
-import { createPeriodCalendar } from '../core/period-calendar';
+import { reactive, watch, computed, type Ref } from 'vue';
 import { addWeeks, differenceInCalendarWeeks, format } from '../utils/date-lib';
+import type { Week, WeeklyCalendarComposable, WeeklyOptions, NormalizedCalendarOptions, WeekId, WeekSettings } from '../types';
+import { createPeriodCalendar } from '../core/period-calendar';
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId, generateWeek, makeNextWeekId, makePrevWeekId, weekOptions, startOfWeekId, startOfYearWeeks } from '../utils/week';
 import { normalizeInt } from '../utils/validate';
 

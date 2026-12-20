@@ -1,9 +1,7 @@
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays } from './date-lib';
-import { CalendarDay, Month, MonthWeek, NormalizedCalendarOptions, MonthId, StateProvider } from '../types';
+import type { CalendarDay, Month, MonthWeek, NormalizedCalendarOptions, MonthId, StateProvider } from '../types';
 import { generateConsecutiveDays } from '../core/calendar-day';
 import { weekFromWeekId, weekIdFromDate, weekOptions } from './week';
-
-// ── Month ID arithmetic ──────────────────────────────────────────────────────
 
 /** Compute MonthId from year and month (0-indexed). */
 export function monthIdFromYearMonth(year: number, month: number): MonthId {
@@ -25,15 +23,19 @@ export function monthFromMonthId(monthId: MonthId): number {
   return monthId % 12;
 }
 
+interface MonthLayout {
+  fullWeeks: boolean;
+  fixedWeeks?: boolean;
+  stateProvider?: StateProvider;
+}
+
 /**
  * Generate a Month object for a given MonthId.
  */
 export function generateMonth<T>(
   monthId: MonthId,
   options: NormalizedCalendarOptions<T>,
-  fullWeeks: boolean,
-  stateProvider?: StateProvider,
-  fixedWeeks = false,
+  { fullWeeks, fixedWeeks = false, stateProvider }: MonthLayout,
 ): Month<T> {
   const year = yearFromMonthId(monthId);
   const month = monthFromMonthId(monthId);
@@ -42,10 +44,10 @@ export function generateMonth<T>(
   const monthStart = startOfMonth(refDate);
   const monthEnd = endOfMonth(refDate);
 
-  const monthDays = generateConsecutiveDays(monthStart, monthEnd, options, undefined, stateProvider);
+  const monthDays = generateConsecutiveDays({ from: monthStart, to: monthEnd }, options, { stateProvider });
 
   if (fullWeeks || fixedWeeks) {
-    padFullWeeks(monthDays, monthStart, monthEnd, options, stateProvider);
+    padFullWeeks(monthDays, options, { monthStart, monthEnd, stateProvider });
   }
 
   // A month spans four to six weeks, so an unpadded grid changes height as you navigate.
@@ -90,7 +92,7 @@ function padToSixWeeks<T>(
   if (days.length >= TARGET) { return; }
   const missing = TARGET - days.length;
   const from = addDays(days[days.length - 1].date, 1);
-  const extra = generateConsecutiveDays(from, addDays(from, missing - 1), options, { isPadding: true }, stateProvider);
+  const extra = generateConsecutiveDays({ from, to: addDays(from, missing - 1) }, options, { isPadding: true, stateProvider });
   days.push(...extra);
 }
 
@@ -100,23 +102,21 @@ function padToSixWeeks<T>(
  */
 function padFullWeeks<T>(
   days: CalendarDay<T>[],
-  monthStart: Date,
-  monthEnd: Date,
   options: NormalizedCalendarOptions<T>,
-  stateProvider?: StateProvider,
+  { monthStart, monthEnd, stateProvider }: { monthStart: Date; monthEnd: Date; stateProvider?: StateProvider },
 ): void {
   const weekStart = startOfWeek(monthStart, weekOptions(options));
 
   // Pad before
   if (weekStart < monthStart) {
-    const beforeDays = generateConsecutiveDays(weekStart, addDays(monthStart, -1), options, { isPadding: true }, stateProvider);
+    const beforeDays = generateConsecutiveDays({ from: weekStart, to: addDays(monthStart, -1) }, options, { isPadding: true, stateProvider });
     days.unshift(...beforeDays);
   }
 
   // Pad after
   const weekEnd = endOfWeek(monthEnd, weekOptions(options));
   if (weekEnd > monthEnd) {
-    const afterDays = generateConsecutiveDays(addDays(monthEnd, 1), weekEnd, options, { isPadding: true }, stateProvider);
+    const afterDays = generateConsecutiveDays({ from: addDays(monthEnd, 1), to: weekEnd }, options, { isPadding: true, stateProvider });
     days.push(...afterDays);
   }
 }

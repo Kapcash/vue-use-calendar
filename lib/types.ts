@@ -1,11 +1,8 @@
-import { Locale } from 'date-fns';
+import type { ComputedRef, MaybeRefOrGetter, Ref, UnwrapNestedRefs, WritableComputedRef } from 'vue';
+import type { Locale } from './utils/date-lib';
 import type { AvailabilityRules, DayAvailability, DisabledReason } from './utils/date';
-import { ComputedRef, MaybeRefOrGetter, Ref, WritableComputedRef } from 'vue';
-import type { UnwrapNestedRefs } from 'vue';
 
 type Reactive<T> = UnwrapNestedRefs<T>;
-
-// ── Date Input ──────────────────────────────────────────────────────
 
 export type DateInput = Date | string;
 
@@ -13,8 +10,6 @@ export type DateInput = Date | string;
 export type DisabledPredicate = (date: Date) => boolean;
 
 export type { AvailabilityRules, DayAvailability, DisabledReason };
-
-// ── Format types ────────────────────────────────────────────────────
 
 export type FirstDayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -27,8 +22,6 @@ export interface WeekSettings {
 export type WeekdayInputFormat = 'i' | 'io' | 'ii' | 'iii' | 'iiii' | 'iiiii' | 'iiiiii';
 export type MonthInputFormat = 'M' | 'Mo' | 'MM' | 'MMM' | 'MMMM' | 'MMMMM' | 'Lo' | 'LL' | 'LLL' | 'LLLL' | 'LLLLL';
 export type YearInputFormat = `y${string}` | `Y${string}` | `R${string}` | `u${string}`;
-
-// ── CalendarDay ─────────────────────────────────────────────────────
 
 export interface CalendarDayState {
   selected: boolean;
@@ -69,8 +62,6 @@ export interface CalendarDay<T = unknown> {
   readonly dayOfWeek: number;
 }
 
-// ── Period identifiers ──────────────────────────────────────────────
-
 /** Unique index of a month: year * 12 + month (0-indexed month). */
 export type MonthId = number;
 
@@ -78,8 +69,6 @@ export type MonthId = number;
  *  Numbering follows the `locale`: a locale that specifies ISO rules (most of Europe)
  *  produces ISO week numbers, and without a locale the US scheme applies. */
 export type WeekId = number;
-
-// ── Month / Week containers ─────────────────────────────────────────
 
 /** One row of a month grid. */
 export interface MonthWeek<T = unknown> {
@@ -109,8 +98,6 @@ export interface Week<T = unknown> {
   readonly days: CalendarDay<T>[];
 }
 
-// ── Selection mode ──────────────────────────────────────────────────
-
 export type SelectionMode = 'single' | 'range' | 'multiple';
 
 export interface SingleSelectionHandlers<T = unknown> {
@@ -126,8 +113,6 @@ export interface RangeSelectionHandlers<T = unknown> {
 export interface MultipleSelectionHandlers<T = unknown> {
   selectMultiple: (day: CalendarDay<T>) => void;
 }
-
-// ── Selection handlers ──────────────────────────────────────────────
 
 /** All selection handlers. Returned when no mode is specified. */
 export interface SelectionHandlers<T = unknown> {
@@ -207,8 +192,6 @@ export interface SelectionOptions<T = unknown> {
   onSelect?: (selectedDates: CalendarDay<T>[]) => void;
 }
 
-// ── Options ─────────────────────────────────────────────────────────
-
 export interface CalendarOptions<T = unknown> {
   initialDate?: MaybeRefOrGetter<DateInput | undefined>;
   minDate?: MaybeRefOrGetter<DateInput | undefined>;
@@ -255,8 +238,6 @@ export interface NormalizedCalendarOptions<T = unknown> {
   direction: TextDirection;
   meta: (date: Date) => T;
 }
-
-// ── Composable return types ─────────────────────────────────────────
 
 /**
  * A `modelValue` the library can write to.

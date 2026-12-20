@@ -1,6 +1,6 @@
+import { computed, type ComputedRef, toValue } from 'vue';
 import { addMonths, endOfMonth, format as dateFormat, startOfMonth } from '../utils/date-lib';
-import { computed, ComputedRef, toValue } from 'vue';
-import { NormalizedCalendarOptions, MonthInputFormat, MonthListItem, MonthsListOptions } from '../types';
+import type { NormalizedCalendarOptions, MonthInputFormat, MonthListItem, MonthsListOptions } from '../types';
 import { isPeriodOutsideBounds } from '../utils/date';
 
 const NB_OF_MONTHS = 12;

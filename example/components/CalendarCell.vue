@@ -26,8 +26,8 @@
 </template>
 
 <script setup lang="ts">
-import { PropType } from 'vue';
-import { CalendarDay } from 'vue-use-calendar';
+import type { PropType } from 'vue';
+import type { CalendarDay } from 'vue-use-calendar';
 
 defineProps({
   day: { type: Object as PropType<CalendarDay>, required: true },

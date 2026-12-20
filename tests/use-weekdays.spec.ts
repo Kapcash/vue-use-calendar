@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fr } from 'date-fns/locale';
 import { ref } from 'vue';
-import { FirstDayOfWeek, WeekdayInputFormat } from '../lib/types';
+import type { FirstDayOfWeek, WeekdayInputFormat } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 
 const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);

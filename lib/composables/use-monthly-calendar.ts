@@ -1,8 +1,8 @@
-import { computed, reactive, watch, Ref } from 'vue';
-import { Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId } from '../types';
+import { computed, reactive, watch, type Ref } from 'vue';
+import { addMonths, format } from '../utils/date-lib';
+import type { Month, MonthlyCalendarComposable, MonthlyOptions, NormalizedCalendarOptions, MonthId } from '../types';
 import { monthIdFromDate, monthIdFromYearMonth, monthFromMonthId, yearFromMonthId, generateMonth } from '../utils/month';
 import { createPeriodCalendar } from '../core/period-calendar';
-import { addMonths, format } from '../utils/date-lib';
 import { normalizeInt } from '../utils/validate';
 
 export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) {
@@ -16,7 +16,7 @@ export function monthlyCalendar<T>(globalOptions: NormalizedCalendarOptions<T>) 
       options: globalOptions,
       selection: opts,
       periodIdOf: date => monthIdFromDate(date) as MonthId,
-      generatePeriod: (id, stateProvider) => generateMonth(id, globalOptions, fullWeeks, stateProvider, fixedWeeks),
+      generatePeriod: (id, stateProvider) => generateMonth(id, globalOptions, { fullWeeks, fixedWeeks, stateProvider }),
       shiftPeriod: (date, delta) => addMonths(date, delta),
       windowSize: visibleMonths,
       step: monthsPerStep,

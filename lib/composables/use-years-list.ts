@@ -1,6 +1,6 @@
+import { computed, type ComputedRef, toValue } from 'vue';
 import { addYears, endOfYear, format as formatDate, setYear } from '../utils/date-lib';
-import { computed, ComputedRef, toValue } from 'vue';
-import { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
+import type { NormalizedCalendarOptions, YearListItem, YearsListOptions } from '../types';
 import { isPeriodOutsideBounds } from '../utils/date';
 import { normalizeInt } from '../utils/validate';
 

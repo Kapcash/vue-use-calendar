@@ -1,5 +1,5 @@
-import { computed, getCurrentScope, isReadonly, watch, watchEffect, Ref } from 'vue';
-import { CalendarDay, NormalizedCalendarOptions, SelectionMode, SelectionOptions, SelectionPreset, StateProvider } from '../types';
+import { computed, getCurrentScope, isReadonly, watch, watchEffect, type Ref } from 'vue';
+import type { CalendarDay, NormalizedCalendarOptions, SelectionMode, SelectionOptions, SelectionPreset, StateProvider } from '../types';
 import { createNavigation } from './navigation';
 import { createSelectionState } from './selection';
 import { createKeyboardNavigation } from './keyboard-navigation';
@@ -50,12 +50,17 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
     );
   }
 
-  const selection = createSelectionState<T>(
-    options.preSelection,
+  const selection = createSelectionState<T>(options, {
     mode,
-    { minRange, maxRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject },
-    options,
-  );
+    minRange,
+    maxRange,
+    maxSelections,
+    minSelections,
+    preventDeselect,
+    readonly,
+    allowNonContiguousRanges,
+    onReject,
+  });
   const { selectedIds, getOrCreateState, stateMap, toggleDate, setSelection, onSelectionCommit, batchStateInserts, pruneStates } = selection;
 
   // Getters over the normalized options rather than values captured at construction, so a
@@ -151,7 +156,7 @@ export function createPeriodCalendar<TId extends number, TPeriod extends { days:
       if (selectedIds.has(day.id) && !cached.has(day.id)) { cached.set(day.id, day); }
     }
     return Array.from(selectedIds).sort().map(id =>
-      cached.get(id) ?? createCalendarDay<T>(parseDateInput(id), options, undefined, getOrCreateState));
+      cached.get(id) ?? createCalendarDay<T>(parseDateInput(id), options, { stateProvider: getOrCreateState }));
   });
 
   // Bidirectional modelValue sync. The option type rejects a getter-only computed, but a

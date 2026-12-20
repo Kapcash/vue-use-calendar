@@ -19,6 +19,13 @@ const rules = {
   'vue/no-v-html': 'off',
   semi: ['error', 'always'],
   quotes: ['error', 'single', { avoidEscape: true }],
+  // Type-only names are `import type`; a module imported for both gets one import with
+  // inline `type` specifiers.
+  '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports', fixStyle: 'inline-type-imports' }],
+  '@typescript-eslint/no-import-type-side-effects': 'error',
+  'no-duplicate-imports': 'error',
+  // More than three parameters means an options object.
+  'max-params': ['error', 3],
   'comma-dangle': ['error', 'always-multiline'],
   // Named functions are declarations. Arrows stay for callbacks and one-line getters.
   'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
@@ -41,6 +48,16 @@ export default [
     },
     plugins: { '@typescript-eslint': tsPlugin },
     rules: { ...tsPlugin.configs.recommended.rules, ...rules },
+  },
+  {
+    // `utils/date-lib.ts` is the library's only door to `date-fns`.
+    files: ['lib/**/*.ts'],
+    ignores: ['lib/utils/date-lib.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['date-fns', 'date-fns/*'], message: 'Import date helpers from `utils/date-lib`.' }],
+      }],
+    },
   },
   // Spread the plugin's own flat configs rather than cherry-picking their rules: they also
   // install the .vue processor, without which every eslint-disable comment in a SFC is

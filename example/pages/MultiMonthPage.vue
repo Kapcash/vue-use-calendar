@@ -212,9 +212,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { addMonths } from 'date-fns';
+import { addMonths, type Locale } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
-import type { Locale } from 'date-fns';
 import type { FirstDayOfWeek, SelectionMode } from 'vue-use-calendar';
 import MultiMonthDisplay from '../displays/MultiMonthDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';

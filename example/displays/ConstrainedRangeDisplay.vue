@@ -87,11 +87,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { format, differenceInCalendarDays } from 'date-fns';
-import type { Locale } from 'date-fns';
-import { useCalendar } from 'vue-use-calendar';
+import { format, differenceInCalendarDays, type Locale } from 'date-fns';
+import { useCalendar, type FirstDayOfWeek, type CalendarDay } from 'vue-use-calendar';
 import CalendarCell from '../components/CalendarCell.vue';
-import type { FirstDayOfWeek, CalendarDay } from 'vue-use-calendar';
 
 const props = defineProps<{
   minDate?: Date;

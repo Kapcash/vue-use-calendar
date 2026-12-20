@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeAll } from 'vitest';
 import { addDays, addWeeks, isSameDay, startOfWeek } from 'date-fns';
 import { isReactive, isRef, nextTick, ref } from 'vue';
-import { WeeklyOptions } from '../lib/types';
+import type { WeeklyOptions } from '../lib/types';
 import { useCalendar } from '../lib/use-calendar';
 import { areConsecutiveDays } from './helpers';
 import { weekIdFromDate, weekFromWeekId, yearFromWeekId } from '../lib/utils/week';
@@ -616,7 +616,6 @@ describe('use-weekly-calendar', () => {
     });
   });
 
-  // ── Multi-week visible window (count / step) ────────────────────────────────
   describe('count and step options (visibleWeeks)', () => {
     it('visibleWeeks returns exactly count consecutive weeks on initialisation', () => {
       const { useWeeklyCalendar } = useCalendar(defaultOptions);

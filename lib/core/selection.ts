@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, reactive, ref, shallowReactive, watchEffect } from 'vue';
 import { addDays, differenceInCalendarDays, parseISO } from '../utils/date-lib';
-import { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection } from '../types';
+import type { CalendarDay, CalendarDayState, DayAvailability, NormalizedCalendarOptions, SelectionMode, SelectionRejection } from '../types';
 import { dayAvailability, dayIdFromDate, isDateBlocked } from '../utils/date';
 import { normalizeInt } from '../utils/validate';
 
@@ -13,6 +13,10 @@ export interface SelectionConstraints {
   readonly?: boolean;
   allowNonContiguousRanges?: boolean;
   onReject?: (rejection: SelectionRejection) => void;
+}
+
+export interface SelectionConfig extends SelectionConstraints {
+  mode?: SelectionMode;
 }
 
 /**
@@ -32,18 +36,13 @@ export interface SelectionConstraints {
  * so days in newly navigated months are immediately flagged as `inRange: true` without
  * requiring a user interaction.
  */
-export function createSelectionState<T>(
-  preSelection: Date[],
-  mode: SelectionMode | undefined,
-  constraints: SelectionConstraints,
-  options: NormalizedCalendarOptions<T>,
-) {
-  const { minRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject } = constraints;
+export function createSelectionState<T>(options: NormalizedCalendarOptions<T>, config: SelectionConfig = {}) {
+  const { mode, minRange, maxSelections, minSelections, preventDeselect, readonly, allowNonContiguousRanges, onReject } = config;
   // A maxRange below 1 is not a meaningful configuration: the hover clamp would land on
   // the opposite side of the anchor from the cursor.
-  const maxRange = constraints.maxRange === undefined
+  const maxRange = config.maxRange === undefined
     ? undefined
-    : normalizeInt(constraints.maxRange, { option: 'maxRange', fallback: 1, min: 1 });
+    : normalizeInt(config.maxRange, { option: 'maxRange', fallback: 1, min: 1 });
   // A pre-selection must be a state the user could have reached by clicking. Anything the
   // calendar's own constraints refuse is dropped, and what is left is truncated to what the
   // mode can hold — first N as written, so `[start, end]` reads as written in range mode.
@@ -61,7 +60,7 @@ export function createSelectionState<T>(
     )).slice(0, selectionLimit);
   }
 
-  const preSelectedIds = admissibleIds(preSelection);
+  const preSelectedIds = admissibleIds(options.preSelection);
 
   // Range decoration — `between`, `isRangeStart`, `isRangeEnd` — is meaningful only when the
   // calendar is actually driving a range. A `single` or `multiple` calendar that happens to hold
@@ -73,8 +72,6 @@ export function createSelectionState<T>(
   const hoveredIds = reactive(new Set<string>());
   // shallowReactive so computed()s that iterate it re-run when entries are added/removed
   const stateMap = shallowReactive(new Map<string, CalendarDayState>());
-
-  // ── State provider (shared with calendar-day creation) ───────────
 
   function getOrCreateState(id: string, availability: DayAvailability): CalendarDayState {
     let state = stateMap.get(id);
@@ -94,8 +91,6 @@ export function createSelectionState<T>(
     return state;
   }
 
-  // ── Derived computeds ────────────────────────────────────────────
-
   /** Compute the set of day IDs strictly between the two selected endpoints.
    *  Reacts to both selectedIds and stateMap, so newly navigated months that
    *  fall within the range get flagged immediately without a user interaction. */
@@ -113,8 +108,6 @@ export function createSelectionState<T>(
     }
     return result;
   });
-
-  // ── Reactive between-state sync ──────────────────────────────────
 
   // watchEffect with flush: 'sync' propagates between-state to the stateMap
   // immediately on every reactive change (no component flush cycle to wait for).
@@ -224,8 +217,6 @@ export function createSelectionState<T>(
     }
   }
 
-  // ── Targeted state helpers ───────────────────────────────────────
-
   function setSelected(id: string, value: boolean) {
     const state = stateMap.get(id);
     if (state) { state.selected = value; }
@@ -238,8 +229,6 @@ export function createSelectionState<T>(
     }
     hoveredIds.clear();
   }
-
-  // ── Atomic commits ───────────────────────────────────────────────
 
   // A handler mutates the id set and the per-day `state` in several steps. Observers running
   // at `flush: 'sync'` would otherwise see every intermediate — an empty selection between the
@@ -279,8 +268,6 @@ export function createSelectionState<T>(
     }
   }
 
-  // ── Refusals ─────────────────────────────────────────────────────
-
   /** The most recent refusal, so a consumer can surface it without wiring a callback. */
   const lastRejection = ref<SelectionRejection | null>(null);
 
@@ -319,8 +306,6 @@ export function createSelectionState<T>(
     if (blocked) { reject({ reason: blocked, day: day.id }); return true; }
     return false;
   }
-
-  // ── Listeners ────────────────────────────────────────────────────
 
   function selectSingle(day: CalendarDay<T>) {
     if (refuseGesture(day)) { return; }
@@ -483,8 +468,6 @@ export function createSelectionState<T>(
         : {}),
     };
   }
-
-  // ── Programmatic API ─────────────────────────────────────────────
 
   /** Select `date`. Idempotent: a date that is already selected stays selected.
    *  Use `toggleDate` for the click-like behaviour, or `clearSelection` to deselect. */

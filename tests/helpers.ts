@@ -1,5 +1,5 @@
 import { differenceInDays } from 'date-fns';
-import { CalendarDay } from '../lib/types';
+import type { CalendarDay } from '../lib/types';
 
 export function areConsecutiveDays (calendarDays: Array<CalendarDay>): boolean {
   return calendarDays.every((day, index, all) => {

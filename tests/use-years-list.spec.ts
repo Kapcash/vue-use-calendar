@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { enUS } from 'date-fns/locale';
 import { ref } from 'vue';
-import { YearInputFormat } from '../lib/types';
+import type { YearInputFormat } from '../lib/types';
 import { useCalendar } from '../lib';
 
 const labels = (list: { value: { label: string }[] }) => list.value.map(i => i.label);

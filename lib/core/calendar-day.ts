@@ -1,7 +1,18 @@
-import { computed, shallowReactive, ComputedRef } from 'vue';
+import { computed, shallowReactive, type ComputedRef } from 'vue';
 import { addDays, startOfDay, isAfter, differenceInCalendarDays } from '../utils/date-lib';
-import { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from '../types';
+import type { CalendarDay, CalendarDayState, NormalizedCalendarOptions, StateProvider } from '../types';
 import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from '../utils/date';
+
+interface DayExtras {
+  isPadding?: boolean;
+  disabled?: boolean;
+  stateProvider?: StateProvider;
+}
+
+interface DayRange {
+  from: Date;
+  to: Date;
+}
 
 /**
  * Create a single CalendarDay object with reactive state.
@@ -14,13 +25,11 @@ import { dayIdFromDate, checkIsToday, checkIsWeekend, dayAvailability } from '..
 export function createCalendarDay<T>(
   date: Date,
   options: NormalizedCalendarOptions<T>,
-  overrides?: { isPadding?: boolean; disabled?: boolean },
-  stateProvider?: StateProvider,
+  { isPadding = false, disabled, stateProvider }: DayExtras = {},
 ): CalendarDay<T> {
   const d = startOfDay(date);
   const id = dayIdFromDate(d);
-  const isPadding = overrides?.isPadding ?? false;
-  const availability = availabilityOf(d, options, overrides?.disabled);
+  const availability = availabilityOf(d, options, disabled);
 
   const state: CalendarDayState = stateProvider
     ? stateProvider(id, availability)
@@ -113,11 +122,9 @@ export function pruneMeta<T>(options: NormalizedCalendarOptions<T>, keep: (id: s
  * Throws if `from > to`.
  */
 export function generateConsecutiveDays<T>(
-  from: Date,
-  to: Date,
+  { from, to }: DayRange,
   options: NormalizedCalendarOptions<T>,
-  overrides?: { isPadding?: boolean },
-  stateProvider?: StateProvider,
+  { isPadding, stateProvider }: Pick<DayExtras, 'isPadding' | 'stateProvider'> = {},
 ): CalendarDay<T>[] {
   const start = startOfDay(from);
   const end = startOfDay(to);
@@ -138,7 +145,7 @@ export function generateConsecutiveDays<T>(
 
   const days: CalendarDay<T>[] = [];
   for (let i = 0; i < dayCount; i++) {
-    days.push(createCalendarDay(addDays(anchor, i), options, overrides, stateProvider));
+    days.push(createCalendarDay(addDays(anchor, i), options, { isPadding, stateProvider }));
   }
 
   return days;

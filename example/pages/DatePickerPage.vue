@@ -147,14 +147,12 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { addMonths } from 'date-fns';
+import { addMonths, type Locale } from 'date-fns';
 import { enGB, fr, de, es, ja } from 'date-fns/locale';
-import type { Locale } from 'date-fns';
 import type { FirstDayOfWeek } from 'vue-use-calendar';
 import MonthDisplay from '../displays/MonthDisplay.vue';
 import ControlPanel from '../components/ControlPanel.vue';
 
-// ── Locale options ───────────────────────────────────────────────────
 const LOCALE_OPTIONS = [
   { key: '', label: 'Default (en-US)' },
   { key: 'enGB', label: 'English (GB)' },
@@ -173,7 +171,6 @@ const LOCALE_MAP: Record<string, Locale | undefined> = {
   ja,
 };
 
-// ── Option refs ──────────────────────────────────────────────────────
 const firstDayOfWeek = ref<FirstDayOfWeek>(1);
 const localeKey = ref('');
 const fullWeeks = ref(true);
@@ -182,18 +179,15 @@ const maxDateStr = ref(toInputDate(addMonths(new Date(), 2)));
 const disabledDateStrs = ref<string[]>([]);
 const newDisabledStr = ref('');
 
-// ── Computed values ──────────────────────────────────────────────────
 const localeObj = computed<Locale | undefined>(() => LOCALE_MAP[localeKey.value]);
 const minDateObj = computed(() => minDateStr.value ? new Date(minDateStr.value + 'T00:00:00') : undefined);
 const maxDateObj = computed(() => maxDateStr.value ? new Date(maxDateStr.value + 'T00:00:00') : undefined);
 const disabledDates = computed(() => disabledDateStrs.value.map(s => new Date(s + 'T00:00:00')));
 
-// ── Remount key: changes whenever any option changes ─────────────────
 // Only the sub-composable options remain: those are read once at setup by design.
 // Everything global is passed as a getter and updates in place.
 const reinitKey = computed(() => [fullWeeks.value].join('|'));
 
-// ── Disabled dates management ────────────────────────────────────────
 function addDisabled() {
   if (newDisabledStr.value && !disabledDateStrs.value.includes(newDisabledStr.value)) {
     disabledDateStrs.value.push(newDisabledStr.value);
@@ -205,7 +199,6 @@ function removeDisabled(i: number) {
   disabledDateStrs.value.splice(i, 1);
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────
 function toInputDate(d: Date): string {
   return d.toISOString().split('T')[0];
 }

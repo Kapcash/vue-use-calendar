@@ -1,6 +1,6 @@
+import { computed, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue';
 import { addDays, format } from '../utils/date-lib';
-import { computed, ComputedRef, MaybeRefOrGetter, toValue } from 'vue';
-import { WeekdayInputFormat, NormalizedCalendarOptions, WeekdayItem } from '../types';
+import type { WeekdayInputFormat, NormalizedCalendarOptions, WeekdayItem } from '../types';
 
 // A fixed Sunday reference date — stable regardless of when the composable is called.
 const FIXED_SUNDAY = new Date(2000, 0, 2);
